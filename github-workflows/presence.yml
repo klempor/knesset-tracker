@@ -1,0 +1,32 @@
+name: Presence sample
+
+# The Knesset only publishes who is inside the building *right now*. Sampling every
+# 15 minutes on working days builds the history that the presence index needs.
+on:
+  schedule:
+    - cron: "*/15 5-18 * * 0-4"   # Sun–Thu, 07:00–20:45 Israel winter time
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: presence
+  cancel-in-progress: false
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python pipeline/poll_presence.py
+      - run: |
+          git config user.name "knesset-tracker-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/presence
+          git diff --cached --quiet || git commit -m "presence sample"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done

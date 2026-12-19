@@ -1,0 +1,48 @@
+"""Committee schedules and agendas (current Knesset) and MKs' office-expense reports.
+Writes data/cache/committees.json and data/cache/expenses.json.
+"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+from knesset_api import odata_all, lobby, site_to_person  # noqa: E402
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+C = os.path.join(ROOT, "data", "cache")
+
+
+def main():
+    k = max(r["KnessetNum"] for r in odata_all("KNS_KnessetDates", "IsCurrent eq true", "KnessetNum"))
+    sessions = odata_all("KNS_CommitteeSession", f"KnessetNum eq {k}",
+                         "Id,CommitteeID,Number,TypeDesc,StatusDesc,Location,StartDate,FinishDate,SessionUrl,BroadcastUrl")
+    ids = {s["Id"] for s in sessions}
+    items = [i for i in odata_all("KNS_CmtSessionItem", f"CommitteeSessionID ge {min(ids)}",
+                                  "CommitteeSessionID,ItemID,Ordinal,Name,ItemTypeID,StatusID")
+             if i["CommitteeSessionID"] in ids] if ids else []
+    committees = odata_all("KNS_Committee", f"KnessetNum eq {k}",
+                           "Id,Name,CategoryDesc,CommitteeTypeDesc,StartDate,FinishDate,IsCurrent,ParentCommitteeID,Email")
+    json.dump({"sessions": sessions, "items": items, "committees": committees},
+              open(os.path.join(C, "committees.json"), "w"), ensure_ascii=False)
+    site = site_to_person()
+    L = lobby()
+    exp = [{"pid": site.get(e["MkId"]), "siteId": e["MkId"], "name": e["Fullname"], "year": e["Year"],
+            "total": e["TotalCost"], "budget": e["TotalBudget"],
+            "items": [[i["Description"], i["Cost"]] for i in e.get("items") or []]}
+           for e in L.get("mksExcpences", [])]
+    json.dump({"years": L.get("distinctedYears"), "expenses": exp},
+              open(os.path.join(C, "expenses.json"), "w"), ensure_ascii=False)
+    # detailed spending (Excel files per year / half-year)
+    try:
+        from expenses_xlsx import build as build_xlsx
+        act = json.load(open(os.path.join(C, "activity.json")))
+        rep = build_xlsx(act["people"])
+        json.dump({"reports": rep}, open(os.path.join(C, "expenses_xlsx.json"), "w"), ensure_ascii=False)
+        print(len(rep), "detailed expense reports")
+    except Exception as e:  # keep the older summary if the Excel files can't be read
+        print("expense spreadsheets skipped:", e)
+    print(len(sessions), "sessions,", len(items), "agenda items,", len(exp), "expense reports")
+
+
+if __name__ == "__main__":
+    main()

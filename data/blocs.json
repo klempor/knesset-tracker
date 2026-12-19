@@ -1,0 +1,14 @@
+{
+  "_about": "When each faction was part of the coalition, per Knesset. The score compares every MK only with MKs of the same bloc (coalition / not coalition), because the coalition passes most laws, chairs most committees and must show up to votes, while the opposition's tools are queries and motions. An MK's bloc is the one their faction(s) were in for most of their days in the Knesset. Dates follow press reports of each faction joining or leaving the government; correct them here if needed and run build.py again. A faction not listed was in the opposition the whole term. The current Knesset takes the side of each MK from the Knesset website and data/overrides.json instead.",
+  "25": {
+    "הליכוד": [["2022-12-29", null]],
+    "ש\"ס": [["2022-12-29", null]],
+    "הציונות הדתית": [["2022-12-29", null]],
+    "נעם": [["2022-12-29", null]],
+    "עוצמה יהודית": [["2022-12-29", "2025-01-19"], ["2025-03-18", null]],
+    "יהדות התורה": [["2022-12-29", "2025-07-15"]],
+    "המחנה הממלכתי": [["2023-10-11", "2024-06-09"]],
+    "כחול לבן": [["2023-10-11", "2024-06-09"]],
+    "הימין הממלכתי": [["2024-09-29", null]]
+  }
+}

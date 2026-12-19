@@ -1,0 +1,101 @@
+{
+  "_about": "Political changes announced in public but not yet registered in the Knesset's official data. Each entry applies only while the official record still shows the old state (official data always wins once it changes). Edit this file by hand when politics moves; every entry needs a source. A 'coalition' entry may name 'factions' instead of (or as well as) 'pids'. Its value is true (coalition), false (opposition), 'outside' (not in the coalition but not in the opposition either: supports or abstains) or 'neutral' (unaffiliated); 'label' is the short wording shown on the site.",
+  "asOf": "2026-12-19",
+  "factionMoves": [
+    {
+      "pids": [
+        30693,
+        30927,
+        30990,
+        30928
+      ],
+      "from": "ביחד",
+      "to": "ישר!",
+      "since": "2026-12-05",
+      "note": "פרשו מסיעת 'ביחד' של נפתלי בנט והודיעו על הצטרפות ל'ישר!' – טרם עודכן ברישומי הכנסת",
+      "source": "https://www.timesofisrael.com/all-six-members-of-bennetts-byachad-to-join-yashar-bringing-it-even-with-likud/"
+    },
+    {
+      "pids": [
+        30776,
+        30102,
+        30691,
+        30686,
+        30854
+      ],
+      "from": "ביחד",
+      "to": "יש עתיד",
+      "since": "2026-12-05",
+      "note": "עם פירוק הרשימה המשותפת 'ביחד' שבה יש עתיד לפעול כמפלגה עצמאית – טרם עודכן ברישומי הכנסת",
+      "source": "https://www.timesofisrael.com/all-six-members-of-bennetts-byachad-to-join-yashar-bringing-it-even-with-likud/"
+    },
+    {
+      "pids": [
+        23511
+      ],
+      "from": "ביחד",
+      "to": "בנט (יחיד)",
+      "since": "2026-12-05",
+      "note": "נותר לבדו לאחר פרישת חברי סיעתו והודיע שיישאר בכנסת כחבר כנסת יחיד",
+      "source": "https://www.timesofisrael.com/all-six-members-of-bennetts-byachad-to-join-yashar-bringing-it-even-with-likud/"
+    }
+  ],
+  "coalition": [
+    {
+      "pids": [
+        563,
+        30954
+      ],
+      "coalition": false,
+      "note": "הודיעו שההסכם הקואליציוני שחתם יו\"ר יהדות התורה אינו מחייב אותם",
+      "source": "https://www.hidabroot.org/article/1230532"
+    },
+    {
+      "pids": [
+        23511
+      ],
+      "coalition": "neutral",
+      "note": "נותר חבר כנסת יחיד אחרי פרישת חברי סיעתו; אינו חלק מהקואליציה ואינו מזוהה עם האופוזיציה",
+      "source": "https://www.timesofisrael.com/all-six-members-of-bennetts-byachad-to-join-yashar-bringing-it-even-with-likud/",
+      "label": "חבר כנסת יחיד"
+    },
+    {
+      "factions": [
+        "רע\"ם"
+      ],
+      "pids": [],
+      "coalition": "outside",
+      "label": "תומכת מבחוץ",
+      "note": "רע\"ם אינה חלק מהקואליציה, אבל שמונת חבריה הצביעו בעד הממשלה בהצבעת האמון, וקולותיהם הבטיחו לה את הרוב",
+      "source": "https://www.makorrishon.co.il/news/politcal/article/403592",
+      "since": "2026-12-10"
+    },
+    {
+      "factions": [
+        "הרשימה המשותפת"
+      ],
+      "pids": [],
+      "coalition": "outside",
+      "label": "נמנעה",
+      "note": "הרשימה המשותפת הודיעה שלא תהיה חלק מהממשלה, ונמנעה בהצבעת האמון",
+      "source": "https://www.emess.co.il/radio/1979387",
+      "since": "2026-12-10"
+    }
+  ],
+  "notes": [
+    {
+      "pids": [
+        31005
+      ],
+      "note": "נכנס לכנסת במקום שר שהתפטר; לפי הדיווחים צפוי להצטרף לפורשי 'ביחד' ב'ישר!'",
+      "source": "https://www.kipa.co.il/חדשות/1238782-0/"
+    }
+  ],
+  "confidence": {
+    "date": "2026-12-10",
+    "for": 58,
+    "against": 50,
+    "source": "https://www.srugim.co.il/newsflash/147107",
+    "note": "הכנסת הביעה אמון בממשלה ברוב של 58 מול 50"
+  }
+}

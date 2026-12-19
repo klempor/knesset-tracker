@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<!-- the site runs only its own script and loads only its own files; the one outside request is the Knesset's live presence feed -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://knesset.gov.il; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>זרקור · הכנסת בשקיפות מלאה</title>
+<meta name="description" content="כל חברי הכנסת והשרים במקום אחד: מי יושב איפה במליאה, מי נוכח, מי מצביע, מי מחוקק, מי עונה לציבור וכמה זה עולה. לפי הנתונים הרשמיים של הכנסת, מתעדכן כל יום.">
+<meta name="theme-color" content="#0b1828">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta property="og:title" content="זרקור · הכנסת בשקיפות מלאה">
+<meta property="og:description" content="120 נבחרים. כל מה שהם עושים בשבילך – נוכחות, הצבעות, חקיקה, פיקוח והוצאות, לפי נתוני הכנסת הרשמיים.">
+<meta property="og:image" content="og/site.jpg">
+<meta name="twitter:image" content="og/site.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="assets/fonts/heebo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/frank-ruhl-libre.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/app.css">
+<link rel="preload" href="data.json" as="fetch" crossorigin>
+</head>
+<body>
+<a class="skip" href="#main">דלגו לתוכן</a>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#home" aria-label="זרקור – לדף הבית">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="zb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4d6" stop-opacity=".9"/><stop offset="1" stop-color="#e9cf94" stop-opacity=".12"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#13283f"/><path d="M29.8 10.0L34.2 10.0L46.3 47Q32 51 17.7 47Z" fill="url(#zb)"/><circle cx="21.2" cy="51.9" r="2.3" fill="#f3dca4"/><circle cx="25.0" cy="45.5" r="2.3" fill="#f3dca4"/><circle cx="32.0" cy="43.0" r="2.3" fill="#f3dca4"/><circle cx="39.0" cy="45.5" r="2.3" fill="#f3dca4"/><circle cx="42.8" cy="51.9" r="2.3" fill="#f3dca4"/><circle cx="14.3" cy="50.6" r="2.1" fill="#4d6a8f"/><circle cx="17.7" cy="43.1" r="2.1" fill="#4d6a8f"/><circle cx="24.0" cy="37.9" r="2.3" fill="#f3dca4"/><circle cx="32.0" cy="36.0" r="2.3" fill="#f3dca4"/><circle cx="40.0" cy="37.9" r="2.3" fill="#f3dca4"/><circle cx="46.3" cy="43.1" r="2.1" fill="#4d6a8f"/><circle cx="49.7" cy="50.6" r="2.1" fill="#4d6a8f"/><circle cx="7.4" cy="49.3" r="2.1" fill="#4d6a8f"/><circle cx="10.5" cy="41.3" r="2.1" fill="#4d6a8f"/><circle cx="16.1" cy="34.7" r="2.1" fill="#4d6a8f"/><circle cx="23.5" cy="30.5" r="2.1" fill="#4d6a8f"/><circle cx="32.0" cy="29.0" r="2.3" fill="#f3dca4"/><circle cx="40.5" cy="30.5" r="2.1" fill="#4d6a8f"/><circle cx="47.9" cy="34.7" r="2.1" fill="#4d6a8f"/><circle cx="53.5" cy="41.3" r="2.1" fill="#4d6a8f"/><circle cx="56.6" cy="49.3" r="2.1" fill="#4d6a8f"/><rect x="27" y="4" width="10" height="6.5" rx="2" fill="#e9cf94"/></svg>
+    <span><b>זרקור</b><small>הכנסת בשקיפות מלאה</small></span>
+  </a>
+  <nav class="nav" aria-label="ניווט ראשי">
+    <a href="#plenum" data-r="plenum">המליאה</a>
+    <a href="#government" data-r="government">הממשלה</a>
+    <a href="#mks" data-r="mks">חברי הכנסת</a>
+    <a href="#parties" data-r="parties">מפלגות</a>
+    <a href="#rankings" data-r="rankings">דירוגים</a>
+    <a href="#committees" data-r="committees">ועדות</a>
+    <details class="morenav" id="moreNav"><summary data-r="more">עוד</summary><div class="menu">
+      <a href="#compare" data-r="compare"><b>השוואה</b><small>שני חברי כנסת זה מול זה</small></a>
+      <a href="#press" data-r="press"><b>לעיתונאים ולארגונים</b><small>הורדת נתונים, הטמעה, שיתופי פעולה</small></a>
+      <a href="#method" data-r="method"><b>איך מודדים</b><small>השיטה, המקורות והמגבלות</small></a>
+    </div></details>
+  </nav>
+  <details class="kswitch" id="kSwitch"><summary aria-label="בחירת כנסת"><span class="kn" id="kNow">הכנסת ה-26</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="menu" id="kMenu"></div></details>
+  <button class="kbtn" id="openPalette" type="button" aria-label="חיפוש מהיר"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>חיפוש</span><kbd>/</kbd></button>
+</div></header>
+<div class="archbar" id="archBar" hidden><div class="wrap"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg><span id="archTxt"></span><a class="btn sm" id="archBack" href="#">חזרה לכנסת הנוכחית</a></div></div>
+
+<main id="main">
+
+<!-- ============ HOME: WHERE TO GO ============ -->
+<section class="view" id="v-home">
+  <div class="landing"><div class="wrap">
+    <div class="l-hero">
+      <div>
+        <p class="kick"><span class="live-dot off" id="liveDot2"></span><span id="homeKick">הכנסת ה-26 · מתעדכן כל יום</span></p>
+        <h1 id="homeH">120 נבחרים.<br><em>כל מה שהם עושים בשבילך.</em></h1>
+        <p class="lede">נוכחות, הצבעות, חקיקה, פיקוח על הממשלה והוצאות של כל חבר כנסת ושר, לפי הנתונים הרשמיים של הכנסת.</p>
+        <div class="bigfind">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input id="homeFind" type="search" placeholder="חפשו חבר כנסת, שר, מפלגה או ועדה" aria-label="חיפוש באתר" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="homeSugg">
+          <div class="sugg" id="homeSugg" role="listbox" hidden></div>
+        </div>
+      </div>
+      <div class="l-now" id="homeNow"></div>
+    </div>
+    <div class="gates" id="gates"></div>
+  </div></div>
+
+  <section class="band" style="padding-top:44px"><div class="wrap"><div class="figs rv" id="figs"></div></div></section>
+
+  <section class="band"><div class="wrap">
+    <div class="sh"><div><p class="ey sumK">סיכום הכנסת ה-25 · 2022–2026</p><h2>המצטיינים והמאכזבים</h2><p>לפי ציון הפעילות המשוקלל של <span class="sumKn">הכנסת ה-25</span>. כל חבר כנסת מושווה לחברי הגוש שלו (קואליציה או אופוזיציה), והציון מודד כמה עבודה מתועדת, לא את העמדות ולא את האיכות שלה.</p></div><a class="more" href="#rankings">לכל הדירוגים ←</a></div>
+    <div class="duo">
+      <div class="panel rv"><h3><span class="dot" style="background:var(--good)"></span>הכי פעילים</h3><p class="cap">חמשת הציונים הגבוהים</p><div class="rows" id="topMk"></div></div>
+      <div class="panel rv"><h3><span class="dot" style="background:var(--bad)"></span>הכי פחות פעילים</h3><p class="cap">חמשת הציונים הנמוכים, מבין מי שכיהן לפחות חצי שנה</p><div class="rows" id="botMk"></div></div>
+    </div>
+  </div></section>
+
+  <section class="band alt"><div class="wrap">
+    <div class="sh"><div><p class="ey"><span class="sumKn">הכנסת ה-25</span> · פיקוח על הממשלה</p><h2>השרים: מי עונה לכנסת?</h2><p>שרי <span class="sumGov">הממשלה ה-37</span> נמדדים בנפרד: כמה מהשאילתות שהופנו למשרד שלהם קיבלו תשובה, כמה מהר, וכמה הם השתתפו בהצבעות.</p></div><a class="more" href="#rankings-minister">לדירוג השרים ←</a></div>
+    <div class="duo">
+      <div class="panel rv"><h3><span class="dot" style="background:var(--good)"></span>השרים שעונים</h3><div class="rows" id="topMin"></div></div>
+      <div class="panel rv"><h3><span class="dot" style="background:var(--bad)"></span>השרים שלא עונים</h3><div class="rows" id="botMin"></div></div>
+    </div>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <div class="sh"><div><p class="ey"><span class="sumKn">הכנסת ה-25</span> · מפלגות</p><h2>איזו מפלגה עבדה הכי קשה?</h2><p>ציון המפלגה הוא ממוצע הציונים של חבריה ב<span class="sumKn">כנסת ה-25</span>, משוקלל לפי משך הכהונה של כל אחד.</p></div><a class="more" href="#parties">לדפי המפלגות ←</a></div>
+    <div class="pbars rv" id="pbars"></div>
+  </div></section>
+
+  <section class="band alt"><div class="wrap">
+    <div class="sh"><div><p class="ey">כסף ציבורי</p><h2>כמה עולה הלשכה?</h2><p id="expSub"></p></div><a class="more" href="#rankings-exp">לדירוג ההוצאות ←</a></div>
+    <div class="duo"><div class="panel rv"><h3>ההוצאות הגבוהות</h3><div class="rows" id="expTop"></div></div><div class="panel rv"><h3>על מה הוציאו</h3><div class="funnel" id="expCat" style="margin-top:12px"></div></div></div>
+  </div></section>
+
+  <section class="band dark"><div class="wrap cta">
+    <div><p class="kick">לעיתונאים, חוקרים וארגוני שקיפות</p><h2>הנתונים פתוחים. קחו, בדקו, פרסמו.</h2><p>כל מספר באתר מגיע ממקור רשמי של הכנסת, עם קישור לאימות. אפשר להוריד את כל הנתונים, להטמיע כרטיס של חבר כנסת בכתבה ולשתף כרטיס מוכן לרשתות.</p><p style="margin-top:20px"><a class="btn gold" href="#press">לעמוד העיתונאים ←</a></p></div>
+    <ul>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg><span><b>הורדת הנתונים</b>JSON מלא וקובצי CSV לכל חברי הכנסת וההוצאות</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 8-5 4 5 4M16 8l5 4-5 4"/></svg><span><b>הטמעה בכתבה</b>כרטיס חי של כל חבר כנסת, שמתעדכן לבד</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span><b>כרטיס לשיתוף</b>תמונה מוכנה לוואטסאפ, X, פייסבוק ואינסטגרם</span></li>
+    </ul>
+  </div></section>
+</section>
+
+<!-- ============ THE PLENUM ============ -->
+<section class="view" id="v-plenum" hidden>
+  <div class="chamber">
+    <div class="wrap">
+      <div class="hero-hd">
+        <div>
+          <p class="kick"><span class="live-dot off" id="liveDot"></span><span id="kickTxt">הכנסת ה-26 · מליאת הכנסת</span></p>
+          <h1 id="plenH">מליאת הכנסת</h1>
+          <p class="lede" id="plenLede">כל חבר כנסת במושב שלו, והשרים סביב שולחן הממשלה. צבעו את האולם לפי סיעה, גוש, תפקיד, הצבעות או נוכחות עכשיו, ורחפו מעל מושב כדי לראות מי יושב בו.</p>
+        </div>
+        <div class="hero-side">
+          <div class="finder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input id="seatFind" type="search" placeholder="איפה יושב/ת…? הקלידו שם" aria-label="מצאו חבר כנסת במליאה" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="seatSugg">
+            <div class="sugg" id="seatSugg" role="listbox" hidden></div>
+          </div>
+          <div class="tally" id="tally"></div>
+        </div>
+      </div>
+
+      <div class="hallwrap">
+        <div class="hallbar">
+          <div class="modes" role="group" aria-label="מה להציג על המושבים">
+            <button type="button" data-m="faction" aria-pressed="true">סיעות</button>
+            <button type="button" data-m="side" aria-pressed="false">קואליציה / אופוזיציה</button>
+            <button type="button" data-m="role" aria-pressed="false">בעלי תפקידים</button>
+            <button type="button" data-m="score" aria-pressed="false">ציון פעילות</button>
+            <button type="button" data-m="vote" aria-pressed="false">הצבעות</button>
+            <button type="button" data-m="live" aria-pressed="false"><span class="ld"></span>במשכן עכשיו</button>
+            <button type="button" data-m="women" aria-pressed="false">נשים</button>
+            <button type="button" data-m="new" aria-pressed="false">חדשים</button>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center">
+            <label class="tog"><input type="checkbox" id="photosTog" checked> תמונות</label>
+            <div class="zoom"><button type="button" id="zin" aria-label="התקרבות">+</button><button type="button" id="zout" aria-label="התרחקות">−</button><button type="button" id="zreset" aria-label="תצוגה מלאה" style="font-size:15px">⤢</button></div>
+          </div>
+        </div>
+        <div class="hall" id="hall">
+          <svg id="plenum" role="group" aria-label="מפת אולם המליאה של הכנסת: כל חבר כנסת במושבו"></svg>
+          <div class="pop" id="pop" role="dialog" aria-live="polite"></div>
+        </div>
+        <p class="mleg" id="mleg"></p>
+        <div class="meter" id="meter" aria-hidden="true"></div>
+        <div class="legend" id="legend"></div>
+        <details class="changes" id="changes" hidden><summary>שינויים פוליטיים שהוכרזו ועוד לא עודכנו ברישומי הכנסת</summary><ul id="changesL"></ul></details>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ============ GOVERNMENT ============ -->
+<section class="view" id="v-government" hidden>
+  <div class="room-wrap"><div class="wrap">
+    <div class="ph"><div><p class="kick" id="govEy">ממשלת ישראל ה-38</p><h1>חדר הממשלה</h1><p class="sub" id="govSub"></p></div></div>
+    <div class="gphases" id="govPh" hidden></div>
+    <div class="cab" id="cabBox"><svg id="cab" role="img" aria-label="שולחן הממשלה"></svg><div class="pop" id="cpop" role="dialog"></div></div>
+  </div></div>
+  <div class="page" style="padding-top:44px"><div class="wrap">
+    <div class="sh" id="govGridH"><div><p class="ey">השרים</p><h2>כל חברי הממשלה</h2><p>לפי הסדר הרשמי של הממשלה. ליד כל שר: התפקידים, טלפון הלשכה, והציון שלו בכנסת הקודמת (אם כיהן).</p></div></div>
+    <div class="mingrid" id="govGrid"></div>
+    <div class="sh" style="margin-top:56px"><div><p class="ey" id="minEy">הממשלה ה-37 · 2022–2026</p><h2>דוח השרים: מי ענה לכנסת</h2><p>ציון השר מודד אחריותיות מול הכנסת: כמה מהשאילתות למשרד נענו ותוך כמה זמן (70%), והשתתפות בהצבעות ובמשכן (30%). הוא אינו מודד את תוצאות המדיניות של המשרד.</p></div><a class="more" href="#rankings-minister">לדירוג המלא ←</a></div>
+    <div class="mgrid" id="minGrid"></div>
+  </div></div>
+</section>
+
+<!-- ============ MKs ============ -->
+<section class="view page" id="v-mks" hidden><div class="wrap">
+  <div class="ph"><div><h1>חברי הכנסת</h1><p class="sub">לחצו על חבר כנסת לדף אישי עם כל הנתונים: נוכחות, הצבעות, חקיקה, שאילתות, הוצאות ופרטי קשר.</p></div></div>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="כנסת" id="mkK"></div>
+    <input id="mq" type="search" placeholder="חיפוש לפי שם" aria-label="חיפוש לפי שם">
+    <select id="ms" aria-label="מיון">
+      <option value="score">מיון: ציון פעילות</option>
+      <option value="vote">מיון: השתתפות בהצבעות</option>
+      <option value="bills">מיון: הצעות חוק</option>
+      <option value="laws">מיון: חוקים שעברו</option>
+      <option value="exp">מיון: הוצאות לשכה</option>
+      <option value="seat">מיון: מושב במליאה</option>
+      <option value="name">מיון: א–ת</option>
+    </select>
+    <span class="cnt" id="mc"></span>
+  </div>
+  <div class="fchips" id="mf" role="group" aria-label="סינון לפי מפלגה"></div>
+  <p class="note" id="mksNote"></p>
+  <div class="pgrid" id="mgrid"></div>
+</div></section>
+
+<!-- ============ MK PROFILE ============ -->
+<section class="view" id="v-mk" hidden><div id="mkBody"></div></section>
+
+<!-- ============ PARTIES ============ -->
+<section class="view page" id="v-parties" hidden><div class="wrap">
+  <div class="ph"><div><h1>המפלגות</h1><p class="sub" id="partiesNote"></p></div></div>
+  <div class="ctl"><div class="seg" role="group" aria-label="כנסת" id="partyK"></div><div class="seg" role="group" aria-label="מיון" id="partySort"></div></div>
+  <div class="partygrid" id="partyGrid"></div>
+</div></section>
+<section class="view page" id="v-party" hidden><div class="wrap" id="partyBody"></div></section>
+
+<!-- ============ RANKINGS ============ -->
+<section class="view page" id="v-rankings" hidden><div class="wrap">
+  <div class="ph"><div><h1>דירוגים</h1><p class="sub" id="rankSub"></p></div></div>
+  <div class="seg" id="rankK" role="group" aria-label="כנסת" style="margin-bottom:12px"></div>
+  <div class="seg rank-tabs" id="rankTabs" role="group" aria-label="מדד"></div>
+  <p class="sub" id="rankNote" style="margin:0 0 16px"></p>
+  <div class="rlist" id="rankList"></div>
+</div></section>
+
+<!-- ============ COMPARE ============ -->
+<section class="view page" id="v-compare" hidden><div class="wrap">
+  <div class="ph"><div><h1>השוואה</h1><p class="sub">בחרו שני חברי כנסת או שרים, והנתונים יוצגו זה מול זה. אפשר לשתף את ההשוואה בקישור.</p></div></div>
+  <div id="cmpBody"></div>
+</div></section>
+
+<!-- ============ COMMITTEES ============ -->
+<section class="view page" id="v-committees" hidden><div class="wrap">
+  <div class="ph"><div><h1>הוועדות</h1><p class="note" id="cmtArch" hidden></p><p class="sub">רוב העבודה של הכנסת נעשית בוועדות. לכל ועדה: מי יושב בראש, מי החברים, איך מתחלקים המושבים בין הסיעות, ומה על סדר היום.</p></div></div>
+  <div class="cgrid" id="cgrid"></div>
+</div></section>
+<section class="view page" id="v-committee" hidden><div class="wrap" id="cmtBody"></div></section>
+
+<!-- ============ PRESS ============ -->
+<section class="view page" id="v-press" hidden><div class="wrap">
+  <div class="press-hero"><p class="kick">לעיתונאים, חוקרים וארגוני שקיפות</p><h1>הנתונים שלכם. בחינם. בלי הרשמה.</h1><p>האתר נבנה כדי שכל אחד יוכל לבדוק את נבחרי הציבור. כל הנתונים פתוחים להורדה, להטמעה ולציטוט. מצאתם טעות? רוצים לשתף פעולה? נשמח לשמוע.</p></div>
+  <div class="sh"><div><h2>הורדת נתונים</h2><p id="dlSub"></p></div></div>
+  <div class="dl" id="dl"></div>
+  <div class="sh" style="margin-top:46px"><div><h2>הטמעת כרטיס בכתבה</h2><p>כרטיס חי של חבר כנסת, שמתעדכן לבד כשהנתונים מתעדכנים. בחרו חבר כנסת והעתיקו את הקוד.</p></div></div>
+  <div class="duo">
+    <div class="panel"><div class="finder cmp" style="display:block;box-shadow:none;border:0;background:none"><div class="pick"><input id="embPick" type="search" placeholder="בחרו חבר כנסת…" aria-label="בחירת חבר כנסת להטמעה" autocomplete="off"><div class="sugg" id="embSugg" hidden></div></div></div><p class="sub" style="margin:14px 0 8px">קוד להטמעה:</p><div class="code" id="embCode"></div><p style="margin-top:12px"><button type="button" class="btn dark" id="embCopy">העתקת הקוד</button></p></div>
+    <div class="embed-prev"><iframe id="embPrev" title="תצוגה מקדימה של כרטיס מוטמע" loading="lazy"></iframe></div>
+  </div>
+  <div class="sh" style="margin-top:46px"><div><h2>איך לצטט</h2></div></div>
+  <div class="panel"><p style="margin:0" id="cite"></p></div>
+  <div class="sh" style="margin-top:46px"><div><h2>שיתופי פעולה</h2><p>ארגוני שקיפות, כלי תקשורת ומוסדות מחקר: אנחנו פתוחים לשיתוף נתונים, תחקירים משותפים, הטמעה באתרים והוספת מדדים חדשים. האתר עצמאי ואינו קשור לשום מפלגה.</p></div></div>
+  <div class="panel" id="partnerBox"></div>
+</div></section>
+
+<!-- ============ METHOD ============ -->
+<section class="view page" id="v-method" hidden><div class="wrap meth">
+  <h1>איך מודדים?</h1>
+  <p class="sub" style="font-size:18px">כל מספר באתר מגיע ממקור רשמי של הכנסת ומתעדכן אוטומטית. כך מחושב הציון, ואלה המגבלות שחשוב להכיר.</p>
+  <h2>מקורות הנתונים</h2>
+  <ul>
+    <li><b>מאגר הנתונים הפתוח של הכנסת (OData)</b>: הצעות חוק והיוזמים שלהן, חוקים, שאילתות, הצעות לסדר היום, הצבעות במליאה, תפקידים וחברות בוועדות.</li>
+    <li><b>פרוטוקולי הוועדות</b>: בראש כל פרוטוקול מופיעה רשימת "נכחו". האתר קורא את הרשימה ומצליב אותה עם חברי הכנסת. <span id="mAtt"></span></li>
+    <li><b>נוכחות במשכן</b>: הכנסת מפרסמת בזמן אמת מי נמצא בבניין, אבל לא שומרת היסטוריה. האתר דוגם את הנתון כל 15 דקות בימי עבודה ובונה ממנו שעות נוכחות. <span id="mPres"></span></li>
+    <li><b>מושבים במליאה ותמונות</b>: המושב והתמונה הרשמית של כל חבר כנסת, כפי שהם מופיעים באתר הכנסת. השרים מוצבים סביב שולחן הממשלה לפי הסדר הרשמי של הממשלה, כי תרשים המושבים של הכנסת מתעדכן רק שבועות אחרי הקמת ממשלה.</li>
+    <li><b>קואליציה, אופוזיציה ובין הגושים</b>: לפי אתר הכנסת, ועם עדכונים שהוכרזו ועוד לא נרשמו (מעברי סיעה, תמיכה מבחוץ), כל אחד עם מקור.</li>
+    <li><b>סמלי המפלגות</b>: מתוך ויקיפדיה, לזיהוי בלבד.</li>
+    <li><b>הוצאות לשכה</b>: קובצי ההוצאות מתקציב הקשר עם הציבור שהכנסת מפרסמת.</li>
+    <li><b>פרטי קשר</b>: הטלפון, הדוא"ל והרשתות שמפורסמים באתר הכנסת לכל חבר כנסת מכהן.</li>
+  </ul>
+  <h2>ציון חבר כנסת</h2>
+  <p>הציון בנוי מ<b>ארבעה תחומים</b>, וכל תחום מקבל ציון משלו מ-0 עד 100. הציון הסופי הוא ממוצע משוקלל של ארבעתם. כך אפשר לראות לא רק "כמה" אלא גם "במה": חבר כנסת יכול להיות חזק בפיקוח ובינוני בחקיקה, ושניהם יופיעו בדף שלו.</p>
+  <div class="pillars-m" id="wMk"></div>
+  <h3>איך מחושב כל תחום</h3>
+  <p>כל רכיב מתורגם ל<b>אחוזון</b>: המיקום של חבר הכנסת ביחס לעמיתים שלו (0 = הנמוך ביותר, 100 = הגבוה ביותר). ציון תחום הוא ממוצע משוקלל של האחוזונים שלו, והציון הסופי הוא ממוצע משוקלל של התחומים. אחוזונים ולא מספרים גולמיים, כי כך חבר כנסת אחד עם מספר חריג (מאות שאילתות, למשל) לא מעוות את הסולם לכולם.</p>
+  <ul>
+    <li><b>לחודש כהונה.</b> כמויות (ישיבות, הצעות חוק, שאילתות) מחושבות לחודש שבו כיהן כחבר כנסת מן השורה. הזמן שבו היה שר או סגן שר לא נספר, כי בתפקידים האלה אין שאילתות והצעות חוק פרטיות.</li>
+    <li><b>תיקון לכהונה קצרה.</b> מי שכיהן חודשים ספורים יכול לקבל מספר קיצוני במקרה (שתי שאילתות בחודש הראשון). לכן לכל קצב מוסיפים "שלושה חודשים של חבר כנסת טיפוסי" מהגוש שלו: אצל מי שכיהן ארבע שנים זה כמעט לא משנה, ואצל מי שכיהן שלושה חודשים זה מונע תוצאה מקרית. זו שיטה סטטיסטית מקובלת (הקטנה לעבר הממוצע).</li>
+    <li><b>מה שאין לו נתונים יוצא.</b> רכיב שאין עליו נתונים לרוב חברי הכנסת (למשל נוכחות במשכן לפני שהתחלנו לדגום) יוצא מהחישוב, ושאר הרכיבים בתחום מקבלים את משקלו. חבר כנסת שחסר לו נתון מסומן "נתונים חלקיים".</li>
+  </ul>
+  <h3>השתתפות בוועדות מול ישיבות ועדה: מה ההבדל</h3>
+  <p>שני הרכיבים מגיעים מרשימת הנוכחים בפרוטוקולים, אבל מודדים דברים שונים:</p>
+  <ul>
+    <li><b>נוכחות בוועדות שהוא חבר בהן</b> (בתחום "נוכחות"): מתוך כל הישיבות של הוועדות שחבר הכנסת חבר בהן, בכמה הוא היה. זו <b>התמדה</b>: האם הוא מגיע לעבודה שהוטלה עליו. אחוז, לא תלוי במספר הוועדות.</li>
+    <li><b>ישיבות ועדה לחודש</b> (בתחום "עבודה בוועדות"): בכמה ישיבות ועדה הוא השתתף בסך הכול, בכל הוועדות, גם כאלה שאינו חבר בהן. זה <b>היקף</b>: כמה עבודה בוועדות הוא עושה. מי שחבר בוועדה אחת ומגיע לכל ישיבותיה יקבל 100% ברכיב הראשון אבל מספר נמוך בשני.</li>
+  </ul>
+  <h3>השוואה בתוך הגוש: למה זה הוגן</h3>
+  <p>הקואליציה והאופוזיציה עובדות בכלים שונים. לחברי הקואליציה קל להעביר חוקים, הם עומדים בראש רוב הוועדות, והם חייבים להגיע להצבעות כדי לשמור על הרוב. לחברי האופוזיציה כמעט אין סיכוי להעביר חוק, והכלים שלהם הם שאילתות והצעות לסדר.</p>
+  <p>בדקנו מה קורה כשמשווים את כולם יחד, על נתוני הכנסת ה-25: בשאילתות האופוזיציה מקבלת אחוזון ממוצע 69 והקואליציה 38; בהצעות שהתקדמו להפך, 58 לקואליציה ו-38 לאופוזיציה; בניהול ועדות 59 מול 37. כלומר כל רכיב מוטה לטובת אחד הגושים, לא בגלל עבודה אלא בגלל מעמד, והמשקלות היו קובעים מי "מנצח".</p>
+  <p>לכן <b>כל רכיב מושווה רק לחברי כנסת מאותו גוש</b>: חבר קואליציה מול חברי הקואליציה, חבר אופוזיציה מול חברי האופוזיציה. ציון 70 אומר "פעיל יותר מ-70% מהעמיתים שלו באותו מעמד". התוצאה: הציון הממוצע של שני הגושים שווה בכל תחום, והחלק של כל גוש בעשרים הראשונים קרוב לחלק שלו בכנסת. הגוש נקבע לפי הסיעה שבה כיהן רוב הזמן, ולפי התאריכים שבהם כל סיעה נכנסה לממשלה או יצאה ממנה. סיעות "בין הגושים" (תומכות מבחוץ או נמנעות) נמדדות עם האופוזיציה, כי גם להן אין את הכלים של הקואליציה.</p>
+  <h3>חקיקה: מה נספר ומה לא</h3>
+  <p>להצעת חוק פרטית יש שלושה סוגי שותפים: <b>היוזם הראשון</b> (מי שכתב והגיש אותה), <b>יוזמים שותפים</b> (שחתמו עליה כבר בהגשה), ו<b>מצטרפים</b> (שהוסיפו את שמם אחר כך). רכיב "הצעות חוק" סופר רק הצעות שחבר הכנסת הגיש כיוזם ראשון, כדי שחתימה על עשרות הצעות של אחרים לא תנפח את הציון. רכיב "הצעות שהתקדמו" נותן קרדיט על כל הצעה שעברה קריאה טרומית או הפכה לחוק <b>לכל היוזמים, גם השותפים</b>, כי להעביר חוק צריך לגייס תמיכה. הצטרפות אחרי ההגשה לא נספרת. בדף של כל חבר כנסת יש את הרשימה המלאה של ההצעות שלו.</p>
+  <h3>מי מקבל ציון</h3>
+  <ul>
+    <li>כל מי שכיהן <b>לפחות שלושה חודשים</b> בכנסת מקבל ציון. <b>מי שהיה גם שר וגם חבר כנסת מן השורה</b>, לפחות שלושה חודשים בכל תפקיד, מקבל <b>שני ציונים נפרדים</b>: ציון שר על התקופה במשרד, וציון חבר כנסת על התקופה בספסלי הכנסת, כל אחד מול העמיתים באותו תפקיד. הציון הראשי (ברשימות ובמליאה) הוא של התפקיד שבו בילה את רוב הזמן; בחדר הממשלה ובדירוג השרים מוצג ציון השר.</li>
+    <li><b>הגוש</b> נקבע לפי רוב הימים: יום בממשלה (כשר או סגן שר) הוא יום בקואליציה, ובשאר הימים קובעת הסיעה. ציון חבר הכנסת מושווה לגוש של הימים שבהם כיהן כחבר כנסת מן השורה. השבועות שבין הבחירות להשבעת הממשלה לא נספרים לאף גוש.</li>
+    <li><b>ציון ביניים</b>: בכנסת חדשה הציון המלא מתפרסם אחרי חצי שנה. עד אז מוצג ציון ביניים, אותו חישוב בדיוק על מי שכיהן לפחות שלושה שבועות, מסומן "ביניים" בכל מקום.</li>
+    <li><b>יו"ר הכנסת</b> לא מדורג: הוא מנהל את הדיונים ולא משתתף בהם כמו חבר כנסת.</li>
+  </ul>
+  <h2>ציון שר</h2>
+  <p>שרים לא מגישים שאילתות והצעות חוק פרטיות, ולכן הם נמדדים במסלול נפרד, מול השרים האחרים. ציון השר מודד <b>אחריותיות מול הכנסת</b>: <b>מענה לשאילתות</b> (כמה מהשאילתות של חברי הכנסת למשרד נענו, ותוך כמה ימים) ו<b>נוכחות</b> (השתתפות בהצבעות ונוכחות במשכן). להצבעות משקל נמוך יותר מאשר אצל חברי כנסת, כי שרי הקואליציה מחויבים להצביע. כשלמשרד הופנו פחות מ-5 שאילתות אי אפשר למדוד מענה, והציון מבוסס על הנוכחות בלבד ומסומן "חלקי".</p>
+  <p><b>מה הציון לא מודד:</b> את תוצאות המדיניות של המשרד – האם הושגו היעדים, האם קוימו ההבטחות, מה קרה בתחום שהשר אחראי עליו. זו שאלה אחרת, שנתוני הכנסת לא עונים עליה. לכן שר יכול לקבל כאן ציון גבוה (המשרד עונה לשאילתות בזמן והוא מגיע להצבעות) ובאותו זמן ציון נכשל במדד שבודק תוצאות. את התוצאות בודק <a href="https://shakuf.co.il/minister-meter" target="_blank" rel="noopener">"מיניסטר-מטר" של שקוף</a>, לפי יעדים, הבטחות ונתונים רשמיים (הלמ"ס, דוחות המבקר, בקשות חופש מידע), כרגע לשישה משרדים. בדף של שר שהמשרד שלו נבדק שם מופיע קישור לבדיקה. אנחנו לא משקללים את התוצאות שלהם בציון: השיטות שונות, הבדיקה מכסה רק חלק מהמשרדים, וערבוב של שני המדדים היה מטשטש את שניהם.</p>
+  <div class="pillars-m" id="wMin"></div>
+  <h2>ציון מפלגה</h2>
+  <p>ממוצע הציונים של חברי הכנסת בסיעה, משוקלל לפי משך הכהונה של כל אחד (שרים נמדדים בסולם אחר ולכן אינם בממוצע). צריך לפחות שני חברים עם ציון. לכל מפלגה מוצג גם הציון שלה בכל אחד מארבעת התחומים.</p>
+  <h2>ארכיון: כנסות קודמות</h2>
+  <p>בתפריט שבראש העמוד אפשר לעבור לכנסת קודמת. כל האתר עובר אליה: המליאה בסוף הכנסת, הממשלות שכיהנו בה (כולל כל שינוי בהרכב, למשל כשמפלגה נכנסה לממשלה או יצאה ממנה), הסיעות, הוועדות, הדירוגים ודפי חברי הכנסת. מקומות הישיבה במליאה של כנסת קודמת אינם במאגר הכנסת, ולכן כל סיעה מוצגת יחד. הממשלה משוחזרת מהתפקידים של חברי הכנסת, ולכן שרים שלא היו חברי כנסת באותה כנסת חסרים בה.</p>
+  <h2>מה המדד לא מודד</h2>
+  <ul>
+    <li><b>כמות, לא איכות.</b> הצעת חוק חשובה והצעה משוכפלת נספרות אותו דבר. נאום מבריק לא נספר.</li>
+    <li><b>השוואה בתוך הגוש היא בחירה.</b> היא מתקנת את ההטיה של המעמד, אבל אם כל האופוזיציה עובדת פחות (או יותר), הציון לא יראה את זה. לכן בדף של כל חבר כנסת מוצגים גם המספרים הגולמיים והחציון.</li>
+    <li><b>כל כנסת בנפרד.</b> ציון מחושב לכל כנסת לחוד. הציונים מכנסות קודמות מופיעים בדף של כל חבר כנסת, תחת "לאורך השנים".</li>
+    <li><b>נוכחות בוועדה היא לא השתתפות.</b> הפרוטוקול רושם מי נכח, לא מי דיבר. ישיבות חסויות (בעיקר בוועדת החוץ והביטחון) לא מתפרסמות.</li>
+    <li><b>שעות במשכן הן לא עבודה.</b> הן כוללות גם את המזנון, וחברי כנסת עובדים גם מחוץ לבניין.</li>
+    <li><b>שלמות הנתונים.</b> המאגר הפתוח של הכנסת חלקי בחלק מהתחומים (למשל שאילתות).</li>
+  </ul>
+  <h2>מדדים אחרים שכדאי להכיר</h2>
+  <p>ארגונים נוספים מודדים את עבודת הכנסת, כל אחד בשיטה אחרת. ההבדלים בשיטה (מי נכלל, מה נספר, מול מי משווים) משנים את הדירוג, ולכן כדאי לקרוא כל מדד לפי ההסבר שלו:</p>
+  <ul>
+    <li><a href="https://shakuf.co.il/64289" target="_blank" rel="noopener">ה"פרלמטר" של שקוף</a>, <a href="https://shakuf.co.il/41513" target="_blank" rel="noopener">מדד השאילתות של שקוף</a> ו<a href="https://shakuf.co.il/minister-meter" target="_blank" rel="noopener">"מיניסטר-מטר"</a>, שבודק את תוצאות העבודה של שרים במשרדים שלהם.</li>
+    <li><a href="https://en.idi.org.il/articles/24407" target="_blank" rel="noopener">המכון הישראלי לדמוקרטיה</a> ו<a href="https://www.shomrim.news/eng/the-parliamentary-database-examining-the-figures-considering-the-quality" target="_blank" rel="noopener">מאגר הנתונים הפרלמנטרי של שומרים</a>, שמזהירים מפני מדידה של כמות בלי איכות.</li>
+    <li><a href="https://madad.weservelobby.org.il/methodology" target="_blank" rel="noopener">מדד השדולה "משרתים את הציבור"</a>.</li>
+  </ul>
+
+  <h2>שקיפות</h2>
+  <p>הקוד של האתר וסקריפטי החישוב פתוחים. כל מספר אפשר לאמת מול אתר הכנסת לפי מספר הזיהוי של חבר הכנסת. האתר אינו מטעם הכנסת ואינו קשור לאף מפלגה.</p>
+</div></section>
+
+<!-- ============ EMBED ============ -->
+<section class="view" id="v-embed" hidden><div id="embBody" style="padding:6px"></div></section>
+
+</main>
+
+<footer class="foot"><div class="wrap cols">
+  <div><b style="font:900 22px var(--serif)">זרקור</b><p>אתר שקיפות עצמאי שעוקב אחרי העבודה של חברי הכנסת, השרים והמפלגות, לפי הנתונים הרשמיים של הכנסת. האתר אינו מטעם הכנסת ואינו מביע עמדה פוליטית.</p><p>עודכן לאחרונה: <b id="upd"></b></p></div>
+  <div><b>באתר</b><ul><li><a href="#home">דף הבית</a></li><li><a href="#plenum">המליאה</a></li><li><a href="#government">הממשלה</a></li><li><a href="#mks">חברי הכנסת</a></li><li><a href="#parties">מפלגות</a></li><li><a href="#rankings">דירוגים</a></li><li><a href="#committees">ועדות</a></li></ul></div>
+  <div><b>על הנתונים</b><ul><li><a href="#method">איך מודדים</a></li><li><a href="#press">לעיתונאים ולארגונים</a></li><li><a href="data.json" download>הורדת כל הנתונים (JSON)</a></li><li><a href="https://main.knesset.gov.il/Activity/Info/pages/databases.aspx" rel="noopener">מאגרי המידע של הכנסת</a></li></ul></div>
+</div></footer>
+
+<nav class="tabbar" aria-label="ניווט">
+  <a href="#home" data-r="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>בית</a>
+  <a href="#plenum" data-r="plenum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9a9 9 0 0 1 18 0M6 9a6 6 0 0 1 12 0M9 9a3 3 0 0 1 6 0M3 13h18M5 13v7M19 13v7"/></svg>המליאה</a>
+  <a href="#government" data-r="government"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="8" width="16" height="8" rx="4"/><circle cx="12" cy="4" r="1.6"/><circle cx="12" cy="20" r="1.6"/><circle cx="2.5" cy="12" r="1.3"/><circle cx="21.5" cy="12" r="1.3"/></svg>הממשלה</a>
+  <a href="#mks" data-r="mks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 7M18 13.5a7 7 0 0 1 4 6.5"/></svg>חברי כנסת</a>
+  <button type="button" id="tabMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>עוד</button>
+</nav>
+<script src="assets/app.js" defer></script>
+</body>
+</html>

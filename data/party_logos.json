@@ -1,0 +1,24 @@
+{
+  "_about": "Faction logos, taken from Wikipedia/Wikimedia Commons file pages. 'name' is the faction name as it appears on the site; 'file' is the file page on 'wiki'. To fix or add a logo, change the file name and run pipeline/fetch_logos.py. Logos are the parties' trademarks; they are shown only to identify each faction.",
+  "logos": [
+    {"name": "הליכוד", "slug": "likud", "wiki": "en.wikipedia.org", "file": "File:Likud Logo.svg"},
+    {"name": "ישר!", "slug": "yashar", "wiki": "en.wikipedia.org", "file": "File:Yashar Party Logo.svg"},
+    {"name": "הרשימה המשותפת", "slug": "joint-list", "wiki": "en.wikipedia.org", "file": "File:Logo of the Joint List (Israel) 2026 (vector).svg"},
+    {"name": "רע\"ם", "slug": "raam", "wiki": "en.wikipedia.org", "file": "File:Raam logo 2021.svg"},
+    {"name": "הדמוקרטים", "slug": "democrats", "wiki": "en.wikipedia.org", "file": "File:The Democrats (Israel) logo 2026.svg"},
+    {"name": "עוצמה יהודית", "slug": "otzma", "wiki": "he.wikipedia.org", "file": "קובץ:עוצמה יהודית לוגו 2021.svg"},
+    {"name": "יהדות התורה", "slug": "utj", "wiki": "he.wikipedia.org", "file": "קובץ:יהדות התורה לוגו 2019.svg"},
+    {"name": "ישראל ביתנו", "slug": "yisrael-beiteinu", "wiki": "he.wikipedia.org", "file": "קובץ:לוגו ישראל ביתנו 2022.svg"},
+    {"name": "ש\"ס", "slug": "shas", "wiki": "en.wikipedia.org", "file": "File:Shas logo.svg"},
+    {"name": "הציונות הדתית", "slug": "rzp", "wiki": "he.wikipedia.org", "file": "קובץ:לוגו הציונות הדתית 2026.png"},
+    {"name": "יש עתיד", "slug": "yesh-atid", "wiki": "he.wikipedia.org", "file": "קובץ:לוגו יש עתיד 2021.svg"},
+    {"name": "ביחד", "slug": "beyachad", "wiki": "en.wikipedia.org", "file": "File:Bennet2026logo.png"},
+    {"name": "בנט (יחיד)", "slug": "beyachad", "wiki": "en.wikipedia.org", "file": "File:Bennet2026logo.png"},
+    {"name": "זהות", "slug": "zehut", "wiki": "en.wikipedia.org", "file": "File:ZehutParty.svg"},
+    {"name": "העבודה", "slug": "labor", "wiki": "en.wikipedia.org", "file": "File:Logo haAwoda.svg"},
+    {"name": "חד\"ש-תע\"ל", "slug": "hadash-taal", "wiki": "en.wikipedia.org", "file": "File:Hadash–Ta'al logo 2022 (Hebrew).svg"},
+    {"name": "המחנה הממלכתי", "slug": "national-unity", "wiki": "en.wikipedia.org", "file": "File:National Unity Party (Israel) August 2022.svg"},
+    {"name": "כחול לבן", "slug": "national-unity", "wiki": "en.wikipedia.org", "file": "File:National Unity Party (Israel) August 2022.svg"},
+    {"name": "נעם", "slug": "noam", "wiki": "he.wikipedia.org", "file": "קובץ:Logo Noam.png"}
+  ]
+}

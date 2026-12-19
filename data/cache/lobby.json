@@ -1,0 +1,3273 @@
+{
+"mks": [
+{
+"pid": 30964,
+"siteId": 1136,
+"name": "כמיל אבו רוקן",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "hak_abu_roken@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#507282",
+"seat": 70
+},
+{
+"pid": 30300,
+"siteId": 953,
+"name": "אמיר אוחנה",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "amiro@knesset.gov.il",
+"phone": "02-6408406",
+"facebook": "https://www.facebook.com/mkamirohana/?fref=ts",
+"twitter": "https://twitter.com/AmirOhana",
+"instagram": null,
+"youtube": "https://www.youtube.com/channel/UCrhb9DsJw_aecuAPZyGGKMA",
+"website": null,
+"color": "#0A3542",
+"seat": 31
+},
+{
+"pid": 30969,
+"siteId": 1138,
+"name": "טל אוחנה חכמון",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "tohana@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#507282",
+"seat": 86
+},
+{
+"pid": 30601,
+"siteId": 970,
+"name": "ינון אזולאי",
+"factionId": 1116,
+"faction": "התאחדות הספרדים שומרי תורה תנועתו של מרן הרב עובדיה יוסף זצ\"ל",
+"coalition": false,
+"email": "yazulai@knesset.gov.il",
+"phone": "8453,8454,4525",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#7E6B71",
+"seat": 35
+},
+{
+"pid": 30836,
+"siteId": 1092,
+"name": "גדי איזנקוט",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "gadieisenkot@knesset.gov.il",
+"phone": "02-6408031",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#507282",
+"seat": 15
+},
+{
+"pid": 30960,
+"siteId": 1139,
+"name": "תאיר איפרגן",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "tifergan@knesset.gov.il",
+"phone": "8317",
+"facebook": "https://www.facebook.com/tair.revivoifergan?mibextid=wwXIfr&rdid=eWnrAaKNReBpd90u&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1L9DCDrdT5%2F%3Fmibextid%3DwwXIfr#",
+"twitter": "https://x.com/revivotair",
+"instagram": null,
+"youtube": null,
+"website": "https://www.instagram.com/tair_revivo_ifergan",
+"color": "#507282",
+"seat": 4
+},
+{
+"pid": 30948,
+"siteId": 1140,
+"name": "איתמר איתם",
+"factionId": 1114,
+"faction": "הציונות הדתית",
+"coalition": false,
+"email": "eeitam@knesset.gov.il",
+"phone": "8853",
+"facebook": "https://www.facebook.com/p/Itamar-Eitam-100009525097453/?locale=he_IL",
+"twitter": "https://x.com/EitamItamar",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#5C4A56",
+"seat": 142
+},
+{
+"pid": 30995,
+"siteId": 1141,
+"name": "איברהים אל טורי",
+"factionId": 1123,
+"faction": "הרשימה הערבית המאוחדת - רע\"מ",
+"coalition": false,
+"email": "elturi@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#737144",
+"seat": 123
+},
+{
+"pid": 30840,
+"siteId": 1093,
+"name": "ואליד אלהואשלה",
+"factionId": 1123,
+"faction": "הרשימה הערבית המאוחדת - רע\"מ",
+"coalition": false,
+"email": "waleed.alh@knesset.gov.il",
+"phone": "8171",
+"facebook": "https://www.facebook.com/walhwashla?mibextid=ZbWKwL",
+"twitter": "https://x.com/WAlhwashla?t=NgKGSV8lX5OfmpY-kgw9bg&s=08",
+"instagram": "https://www.instagram.com/waleed_alhwashla?igsh=MWh6ejR0bHJsc2hzZg",
+"youtube": null,
+"website": "https://t.me/Waleed_Alhwashla",
+"color": "#737144",
+"seat": null
+},
+{
+"pid": 30857,
+"siteId": 1096,
+"name": "עמיחי אליהו",
+"factionId": 1121,
+"faction": "עוצמה יהודית בראשות איתמר בן גביר",
+"coalition": false,
+"email": "abene@knesset.gov.il",
+"phone": "02-6408883",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#7895A4",
+"seat": 52
+},
+{
+"pid": 30993,
+"siteId": 1143,
+"name": "חסן אלנסאסרה",
+"factionId": 1115,
+"faction": "הרשימה המשותפת",
+"coalition": false,
+"email": "nsassra@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#B25538",
+"seat": 131
+},
+{
+"pid": 23564,
+"siteId": 912,
+"name": "דוד אמסלם",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "davidam@knesset.gov.il",
+"phone": "8841,8439",
+"facebook": "https://www.facebook.com/mkdavidamsalem/?fref=ts",
+"twitter": "https://twitter.com/dudiamsalem?lang=he",
+"instagram": "https://www.instagram.com/amsalemdudi/",
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 56
+},
+{
+"pid": 23641,
+"siteId": 861,
+"name": "יעקב אשר",
+"factionId": 1117,
+"faction": "יהדות התורה",
+"coalition": true,
+"email": "yakova@knesset.gov.il",
+"phone": "8435,8434,8433",
+"facebook": "https://www.facebook.com/yakovasher/?fref=ts",
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#FEC77C",
+"seat": 75
+},
+{
+"pid": 30765,
+"siteId": 1039,
+"name": "אוריאל בוסו",
+"factionId": 1116,
+"faction": "התאחדות הספרדים שומרי תורה תנועתו של מרן הרב עובדיה יוסף זצ\"ל",
+"coalition": false,
+"email": "urielb@knesset.gov.il",
+"phone": "8396,8376,8395",
+"facebook": null,
+"twitter": "https://twitter.com/BussoUriel",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#7E6B71",
+"seat": 67
+},
+{
+"pid": 30804,
+"siteId": 1055,
+"name": "חיים ביטון",
+"factionId": 1116,
+"faction": "התאחדות הספרדים שומרי תורה תנועתו של מרן הרב עובדיה יוסף זצ\"ל",
+"coalition": false,
+"email": "chbiton@knesset.gov.il",
+"phone": "02-6408050",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#7E6B71",
+"seat": 54
+},
+{
+"pid": 23558,
+"siteId": 914,
+"name": "דוד ביטן",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "dbitan@knesset.gov.il",
+"phone": "8033,8821",
+"facebook": "https://www.facebook.com/David-Bitan-דוד-ביטן-544236812346549/?fref=ts",
+"twitter": "https://twitter.com/davidbitan",
+"instagram": "https://www.instagram.com/david_bitan_official/",
+"youtube": "https://www.youtube.com/channel/UCmeEUH0OdCIR5_8LCWlWPpA",
+"website": null,
+"color": "#0A3542",
+"seat": 59
+},
+{
+"pid": 30835,
+"siteId": 1095,
+"name": "בועז ביסמוט",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "bbismut@knesset.gov.il",
+"phone": "02-6408381",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 58
+},
+{
+"pid": 30965,
+"siteId": 1144,
+"name": "דבורה בכר",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "dbachar@knesset.gov.il",
+"phone": "8180",
+"facebook": "https://www.facebook.com/dvora.bee?mibextid=wwXIfr&rdid=e2viOyjICHD5AhV5&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1DfFnX21Ga%2F%3Fmibextid%3DwwXIfr#",
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": "https://www.instagram.com/dvora_sharifian_bachar?mdxt=MTlvNnBjcm9nNDJ2dA%3D%3D&utm_source=qr",
+"color": "#507282",
+"seat": 71
+},
+{
+"pid": 30776,
+"siteId": 1049,
+"name": "ולדימיר בליאק",
+"factionId": 1111,
+"faction": "ביחד בראשות נפתלי בנט",
+"coalition": true,
+"email": "vbeliak@knesset.gov.il",
+"phone": "8007,8005,8006",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#9F2214",
+"seat": 47
+},
+{
+"pid": 30102,
+"siteId": 915,
+"name": "מירב בן ארי",
+"factionId": 1111,
+"faction": "ביחד בראשות נפתלי בנט",
+"coalition": true,
+"email": "bmerav@knesset.gov.il",
+"phone": "02-6408010",
+"facebook": "https://goo.gl/kJLtGL",
+"twitter": "https://twitter.com/Meravbenari",
+"instagram": "https://www.instagram.com/meravbenari11/?hl=he",
+"youtube": "https://www.youtube.com/channel/UCIbbv_GT24U440INpManbGw",
+"website": null,
+"color": "#9F2214",
+"seat": 5
+},
+{
+"pid": 30691,
+"siteId": 1022,
+"name": "רם בן ברק",
+"factionId": 1111,
+"faction": "ביחד בראשות נפתלי בנט",
+"coalition": true,
+"email": "rbenbarak@knesset.gov.il",
+"phone": "8035,8036",
+"facebook": "https://www.facebook.com/rambenbarak/",
+"twitter": "https://twitter.com/Ram_Ben_Barak",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#9F2214",
+"seat": 91
+},
+{
+"pid": 30811,
+"siteId": 1056,
+"name": "איתמר בן גביר",
+"factionId": 1121,
+"faction": "עוצמה יהודית בראשות איתמר בן גביר",
+"coalition": false,
+"email": "ibengvir@knesset.gov.il",
+"phone": "02-6408196",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#7895A4",
+"seat": 34
+},
+{
+"pid": 28513,
+"siteId": 906,
+"name": "יואב בן צור",
+"factionId": 1116,
+"faction": "התאחדות הספרדים שומרי תורה תנועתו של מרן הרב עובדיה יוסף זצ\"ל",
+"coalition": false,
+"email": "ybentzur@knesset.gov.il",
+"phone": "02-6408337",
+"facebook": "https://www.facebook.com/yobentzur/",
+"twitter": "https://twitter.com/BentzurYoav?lang=he",
+"instagram": null,
+"youtube": "https://www.youtube.com/channel/UCFI4BUztVv5BkeDNluuOB_Q",
+"website": null,
+"color": "#7E6B71",
+"seat": 55
+},
+{
+"pid": 30997,
+"siteId": 1145,
+"name": "רפאל בן שטרית",
+"factionId": 1119,
+"faction": "ישראל ביתנו בראשות אביגדור ליברמן",
+"coalition": true,
+"email": "rbenshitrit@knesset.gov.il",
+"phone": "8088",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#335C64",
+"seat": 74
+},
+{
+"pid": 23511,
+"siteId": 864,
+"name": "נפתלי בנט",
+"factionId": 1111,
+"faction": "ביחד בראשות נפתלי בנט",
+"coalition": true,
+"email": "nbennett@knesset.gov.il",
+"phone": "8714",
+"facebook": "https://www.facebook.com/NaftaliBennett/",
+"twitter": "https://twitter.com/naftalibennett",
+"instagram": null,
+"youtube": "https://www.youtube.com/user/naftalibennett",
+"website": "www.newyamin.org",
+"color": "#9F2214",
+"seat": 72
+},
+{
+"pid": 30936,
+"siteId": 1146,
+"name": "יעקב ברדוגו",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "ybardugo@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 41
+},
+{
+"pid": 31004,
+"siteId": 1188,
+"name": "רון ברקאי",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "rbarkai@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#507282",
+"seat": null
+},
+{
+"pid": 30700,
+"siteId": 974,
+"name": "ניר ברקת",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "nbarkat@knesset.gov.il",
+"phone": "02-6408416",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 61
+},
+{
+"pid": 31002,
+"siteId": 1186,
+"name": "סומייה בשיר",
+"factionId": 1112,
+"faction": "הדמוקרטים",
+"coalition": true,
+"email": "somayab@knesset.gov.il",
+"phone": "8666,8034,8590",
+"facebook": "https://www.facebook.com/people/%D8%B3%D9%8F%D9%85%D9%8A%D9%87-%D8%A8%D9%8E%D8%B4%D9%8A%D8%B1-%D7%A1%D7%95%D7%9E%D7%99%D7%94-%D7%91%D7%A9%D7%99%D7%A8/61584159503939/?locale=he_IL#",
+"twitter": "https://x.com/bashsomaya",
+"instagram": null,
+"youtube": null,
+"website": "https://he.wikipedia.org/wiki/%D7%A1%D7%95%D7%9E%D7%99%D7%94_%D7%91%D7%A9%D7%99%D7%A8",
+"color": "#855914",
+"seat": 101
+},
+{
+"pid": 30069,
+"siteId": 919,
+"name": "יוסף ג'בארין",
+"factionId": 1115,
+"faction": "הרשימה המשותפת",
+"coalition": false,
+"email": "jabareen@knesset.gov.il",
+"phone": "02-6408838",
+"facebook": "https://www.facebook.com/JabareenYousef/?ref=hl",
+"twitter": null,
+"instagram": null,
+"youtube": "https://www.youtube.com/channel/UCmNvvnq0xwLp3-UvBqESKEQ",
+"website": null,
+"color": "#B25538",
+"seat": 114
+},
+{
+"pid": 30935,
+"siteId": 1147,
+"name": "טליק גואילי",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "tgoeily@knesset.gov.il",
+"phone": "8863",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 39
+},
+{
+"pid": 30860,
+"siteId": 1098,
+"name": "טלי גוטליב",
+"factionId": 1121,
+"faction": "עוצמה יהודית בראשות איתמר בן גביר",
+"coalition": false,
+"email": "tgotlib@knesset.gov.il",
+"phone": "02-6408722",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#7895A4",
+"seat": 42
+},
+{
+"pid": 860,
+"siteId": 33,
+"name": "אלי גולדשמידט",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "egoldshmidt@knesset.gov.il",
+"phone": "8130",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": "https://www.tiktok.com/@tamarsh86",
+"color": "#0A3542",
+"seat": 63
+},
+{
+"pid": 30743,
+"siteId": 1027,
+"name": "יאיר גולן",
+"factionId": 1112,
+"faction": "הדמוקרטים",
+"coalition": true,
+"email": "ygolan@knesset.gov.il",
+"phone": "8910,8996,8997",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#855914",
+"seat": 17
+},
+{
+"pid": 30949,
+"siteId": 1149,
+"name": "פאתן גטאס",
+"factionId": 1115,
+"faction": "הרשימה המשותפת",
+"coalition": false,
+"email": "pgatas@knesset.gov.il",
+"phone": "6275",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#B25538",
+"seat": 122
+},
+{
+"pid": 30693,
+"siteId": 981,
+"name": "איתן גינזבורג",
+"factionId": 1111,
+"faction": "ביחד בראשות נפתלי בנט",
+"coalition": true,
+"email": "eginzburg@knesset.gov.il",
+"phone": "8399,8397,8398",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": "https://www.youtube.com/channel/UCPJxbSoYBTsT7BOKYcgBdpA",
+"website": null,
+"color": "#9F2214",
+"seat": 21
+},
+{
+"pid": 1025,
+"siteId": 723,
+"name": "גילה גמליאל",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "ggamliel@knesset.gov.il",
+"phone": "8430,8431",
+"facebook": "https://www.facebook.com/MK.Gila.Gamliel",
+"twitter": "https://twitter.com/GilaGamliel?lang=he",
+"instagram": "https://www.instagram.com/gila_gamliel/",
+"youtube": "http://www.youtube.com/user/gamlielgila",
+"website": null,
+"color": "#0A3542",
+"seat": 62
+},
+{
+"pid": 30961,
+"siteId": 1150,
+"name": "אושרת גני גונן",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "ogeny@knesset.gov.il",
+"phone": "8031",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#507282",
+"seat": 3
+},
+{
+"pid": 30981,
+"siteId": 1151,
+"name": "חנמאל דורפמן",
+"factionId": 1121,
+"faction": "עוצמה יהודית בראשות איתמר בן גביר",
+"coalition": false,
+"email": "hdorfman@knesset.gov.il",
+"phone": "6216",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#7895A4",
+"seat": 66
+},
+{
+"pid": 30991,
+"siteId": 1152,
+"name": "אחמד דראושה",
+"factionId": 1115,
+"faction": "הרשימה המשותפת",
+"coalition": false,
+"email": "adarawsha@knesset.gov.il",
+"phone": "6786",
+"facebook": "https://www.facebook.com/ahmad.darawshy.7?mibextid=wwXIfr&rdid=1OWqKnG5L5m987gv&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F19gb45B3nT%2F%3Fmibextid%3DwwXIfr#",
+"twitter": "https://x.com/ahmad_darawsha?s=11&t=g8eVne8KPxnMBUUtIIKkQw",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#B25538",
+"seat": 119
+},
+{
+"pid": 30963,
+"siteId": 1154,
+"name": "ענבר הרוש גיטי",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "iharush@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": "https://www.facebook.com/inbargity?mibextid=wwXIfr&rdid=6U6i3WIxwJa0GFgW&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1LhDNvi8NL%2F%3Fmibextid%3DwwXIfr#",
+"twitter": "https://x.com/inbargity?s=11",
+"instagram": null,
+"youtube": null,
+"website": "https://www.instagram.com/inbargity?igsi=Y29yYmg4OWQ5dzE4&utm_source=qr",
+"color": "#507282",
+"seat": 69
+},
+{
+"pid": 30955,
+"siteId": 1155,
+"name": "יהודה וויספיש",
+"factionId": 1117,
+"faction": "יהדות התורה",
+"coalition": true,
+"email": "ywiaisfish@knesset.gov.il",
+"phone": "8322, 8469",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#FEC77C",
+"seat": 106
+},
+{
+"pid": 30847,
+"siteId": 1102,
+"name": "יצחק שמעון וסרלאוף",
+"factionId": 1121,
+"faction": "עוצמה יהודית בראשות איתמר בן גביר",
+"coalition": false,
+"email": "yvaserlof@knesset.gov.il",
+"phone": "02-6408166",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#7895A4",
+"seat": 43
+},
+{
+"pid": 30992,
+"siteId": 1156,
+"name": "נהאיה ושאחי",
+"factionId": 1115,
+"faction": "הרשימה המשותפת",
+"coalition": false,
+"email": "nwashchi@knesset.gov.il",
+"phone": "8049",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#B25538",
+"seat": 132
+},
+{
+"pid": 31006,
+"siteId": 1190,
+"name": "ניסן זאבי",
+"factionId": 1111,
+"faction": "ביחד בראשות נפתלי בנט",
+"coalition": true,
+"email": "hak_zeevi@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": "https://www.facebook.com/profile.php?id=61564754797238&rdid=Lgk2FjZC66qQm0sh&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1GKaf1puKg%2F#",
+"twitter": "https://x.com/nisanzeevi",
+"instagram": null,
+"youtube": null,
+"website": "https://www.instagram.com/nisanzeevi?dmpr=MTE1aDM3eThmM3ZvcA%3D%3D",
+"color": "#9F2214",
+"seat": null
+},
+{
+"pid": 30058,
+"siteId": 922,
+"name": "מכלוף מיקי זוהר",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "mzohar@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": "https://www.facebook.com/micki.zohar",
+"twitter": "https://twitter.com/zoharm7",
+"instagram": null,
+"youtube": "https://www.youtube.com/channel/UC_L3hOqQGPBMyO1UglZGPmQ",
+"website": null,
+"color": "#0A3542",
+"seat": 46
+},
+{
+"pid": 30994,
+"siteId": 1157,
+"name": "האיתם זחאלקה",
+"factionId": 1115,
+"faction": "הרשימה המשותפת",
+"coalition": false,
+"email": "hzhalka@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#B25538",
+"seat": 130
+},
+{
+"pid": 30968,
+"siteId": 1158,
+"name": "ישראל זרי",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "zari@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": "https://www.facebook.com/israel.zari23",
+"twitter": "https://x.com/Israelzari",
+"instagram": null,
+"youtube": null,
+"website": "https://www.instagram.com/israelzari?xtok=MWtpZTNlanhwcXNwOA%3D%3D",
+"color": "#507282",
+"seat": 85
+},
+{
+"pid": 31000,
+"siteId": 1184,
+"name": "ניר חג'בי",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "nhagbi@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": "https://www.facebook.com/hagbi.nir?mibextid=wwXIfr&rdid=3hhEaI379dnyx5Ok&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1EDWrfG9r3%2F%3Fmibextid%3DwwXIfr#",
+"twitter": "https://x.com/nirhagbi?s=11",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#507282",
+"seat": null
+},
+{
+"pid": 30843,
+"siteId": 1103,
+"name": "יאסר חוג'יראת",
+"factionId": 1123,
+"faction": "הרשימה הערבית המאוחדת - רע\"מ",
+"coalition": false,
+"email": "yschogarat@knesset.gov.il",
+"phone": "02-6408159",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#737144",
+"seat": 116
+},
+{
+"pid": 30758,
+"siteId": 1032,
+"name": "אימאן ח'טיב יאסין",
+"factionId": 1123,
+"faction": "הרשימה הערבית המאוחדת - רע\"מ",
+"coalition": false,
+"email": "ayasin@knesset.gov.il",
+"phone": "02-6408750",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#737144",
+"seat": 126
+},
+{
+"pid": 30752,
+"siteId": 1026,
+"name": "ווליד טאהא",
+"factionId": 1123,
+"faction": "הרשימה הערבית המאוחדת - רע\"מ",
+"coalition": false,
+"email": "hak_taha@knesset.gov.il",
+"phone": "02-6408978",
+"facebook": "https://www.facebook.com/waleedtaha2019/",
+"twitter": "https://twitter.com/Waleedt68",
+"instagram": "https://instagram.com/mk.waleed.taha?igshid=ozo9e1pv5mi5",
+"youtube": null,
+"website": null,
+"color": "#737144",
+"seat": 115
+},
+{
+"pid": 30971,
+"siteId": 1159,
+"name": "יפה טבג'ה",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "ytebeje@knesset.gov.il",
+"phone": "8024",
+"facebook": "https://www.facebook.com/yaffa.tebeje?rdid=hfHoajKhcZ8qVDbH&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F19rKeUwmir%2F#",
+"twitter": "https://x.com/TebejeYaffa",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#507282",
+"seat": 88
+},
+{
+"pid": 560,
+"siteId": 208,
+"name": "אחמד טיבי",
+"factionId": 1115,
+"faction": "הרשימה המשותפת",
+"coalition": false,
+"email": "atibi@knesset.gov.il",
+"phone": "02-6408337",
+"facebook": null,
+"twitter": "https://twitter.com/Ahmad_tibi",
+"instagram": "https://www.instagram.com/ahmad_tibi/",
+"youtube": "http://www.youtube.com/user/MKAhmadTibi",
+"website": null,
+"color": "#B25538",
+"seat": 113
+},
+{
+"pid": 30770,
+"siteId": 1043,
+"name": "יוסף טייב",
+"factionId": 1116,
+"faction": "התאחדות הספרדים שומרי תורה תנועתו של מרן הרב עובדיה יוסף זצ\"ל",
+"coalition": false,
+"email": "jtaieb@knesset.gov.il",
+"phone": "02-6408169",
+"facebook": "https://www.facebook.com/YossiTaiebKnesset",
+"twitter": "https://twitter.com/yossitaieb",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#7E6B71",
+"seat": 68
+},
+{
+"pid": 30671,
+"siteId": 996,
+"name": "יעקב טסלר",
+"factionId": 1117,
+"faction": "יהדות התורה",
+"coalition": true,
+"email": "ytesler@knesset.gov.il",
+"phone": "02-6408167",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#FEC77C",
+"seat": 107
+},
+{
+"pid": 30967,
+"siteId": 1161,
+"name": "ענבר יחזקאלי",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "iyehezkeli@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#507282",
+"seat": 78
+},
+{
+"pid": 30083,
+"siteId": 928,
+"name": "אלי כהן",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "elic@knesset.gov.il",
+"phone": "02-6408468",
+"facebook": "https://www.facebook.com/cpa.eli.cohen",
+"twitter": "https://twitter.com/elicoh1",
+"instagram": "https://www.instagram.com/eli_cohen_minister/",
+"youtube": "https://www.youtube.com/channel/UCMjD5GrInv1VmdIDzkdf5Uw",
+"website": null,
+"color": "#0A3542",
+"seat": 30
+},
+{
+"pid": 30833,
+"siteId": 1104,
+"name": "אלמוג כהן",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "almcohen@knesset.gov.il",
+"phone": "02-6408025",
+"facebook": "https://www.facebook.com/almogcan/",
+"twitter": "https://x.com/almog_cohen08",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 47
+},
+{
+"pid": 30957,
+"siteId": 1162,
+"name": "יורם כהן",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "yoramcohen@knesset.gov.il",
+"phone": "8421",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#507282",
+"seat": 14
+},
+{
+"pid": 30686,
+"siteId": 1006,
+"name": "מירב כהן",
+"factionId": 1111,
+"faction": "ביחד בראשות נפתלי בנט",
+"coalition": true,
+"email": "mecohen@knesset.gov.il",
+"phone": "02-6408310",
+"facebook": "https://www.facebook.com/MeiravCohen2019/",
+"twitter": "https://twitter.com/cohen_meirav?lang=he",
+"instagram": "https://www.instagram.com/meiravcohen_/",
+"youtube": null,
+"website": null,
+"color": "#9F2214",
+"seat": 80
+},
+{
+"pid": 30662,
+"siteId": 1030,
+"name": "מתן כהנא",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "mkahana@knesset.gov.il",
+"phone": "8224",
+"facebook": "https://www.facebook.com/matankahanany/",
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#507282",
+"seat": 1
+},
+{
+"pid": 30719,
+"siteId": 1013,
+"name": "עופר כסיף",
+"factionId": 1115,
+"faction": "הרשימה המשותפת",
+"coalition": false,
+"email": "ocassif@knesset.gov.il",
+"phone": "02-6408125",
+"facebook": "https://www.facebook.com/ofercass/",
+"twitter": "https://twitter.com/ofercass",
+"instagram": "https://www.instagram.com/ofer_cassif/",
+"youtube": "https://www.youtube.com/@MKOferCassif",
+"website": null,
+"color": "#B25538",
+"seat": 122
+},
+{
+"pid": 30701,
+"siteId": 976,
+"name": "אופיר כץ",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "okatz@knesset.gov.il",
+"phone": "02-6408465",
+"facebook": "https://www.facebook.com/%D7%90%D7%95%D7%A4%D7%99%D7%A8-%D7%9B%D7%A5-Ofir-Katz-357650951525858/",
+"twitter": "https://twitter.com/OfirKatzMK",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 36
+},
+{
+"pid": 556,
+"siteId": 212,
+"name": "חיים כץ",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "hkatz@knesset.gov.il",
+"phone": "8142,8144",
+"facebook": "https://www.facebook.com/haim.katz.79",
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 51
+},
+{
+"pid": 468,
+"siteId": 69,
+"name": "ישראל כץ",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "yiskatz@knesset.gov.il",
+"phone": "026408518",
+"facebook": "https://www.facebook.com/katzisraellikud",
+"twitter": "https://twitter.com/Israel_katz",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 37
+},
+{
+"pid": 30951,
+"siteId": 1163,
+"name": "מהא כרכבי סבאח",
+"factionId": 1115,
+"faction": "הרשימה המשותפת",
+"coalition": false,
+"email": "mkarkavi@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#B25538",
+"seat": 120
+},
+{
+"pid": 12951,
+"siteId": 826,
+"name": "יריב לוין",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "ylevin@knesset.gov.il",
+"phone": "02-6408411",
+"facebook": "https://www.facebook.com/levin.yariv",
+"twitter": null,
+"instagram": null,
+"youtube": "https://www.youtube.com/user/MKYarivLevin",
+"website": null,
+"color": "#0A3542",
+"seat": 32
+},
+{
+"pid": 427,
+"siteId": 214,
+"name": "אביגדור ליברמן",
+"factionId": 1119,
+"faction": "ישראל ביתנו בראשות אביגדור ליברמן",
+"coalition": true,
+"email": "aliberman@knesset.gov.il",
+"phone": "8870,8871",
+"facebook": "https://www.facebook.com/AvigdorLiberman",
+"twitter": "https://twitter.com/AvigdorLiberman",
+"instagram": "https://www.instagram.com/avigdor.liberman/?igshid=1gx1el7j1kbug",
+"youtube": "https://www.youtube.com/channel/UCXlgsb8j1pRJfBY1GAsiyvg",
+"website": "https://liberman.org.il/%d7%94%d7%99%d7%a9%d7%92%d7%99%d7%9d-2021/",
+"color": "#335C64",
+"seat": 16
+},
+{
+"pid": 30974,
+"siteId": 1164,
+"name": "טליה לנקרי",
+"factionId": 1119,
+"faction": "ישראל ביתנו בראשות אביגדור ליברמן",
+"coalition": true,
+"email": "tlankri@knesset.gov.il",
+"phone": "8388",
+"facebook": "https://www.facebook.com/talyalank/?locale=he_IL",
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": "https://www.instagram.com/talyalankri/",
+"color": "#335C64",
+"seat": 83
+},
+{
+"pid": 30818,
+"siteId": 1081,
+"name": "גבי לסקי",
+"factionId": 1112,
+"faction": "הדמוקרטים",
+"coalition": true,
+"email": "mk.lasky@knesset.gov.il",
+"phone": "8153",
+"facebook": "https://www.facebook.com/GabyLaskyKnesset?mibextid=wwXIfr&rdid=GUQLLh1ZL9TlfCNB&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F1CC7BLZG6t%2F%3Fmibextid%3DwwXIfr#",
+"twitter": "https://x.com/gaby_lasky?s=11&t=73dG_DRGAQjSgvv0P3R6sA",
+"instagram": null,
+"youtube": null,
+"website": "https://www.instagram.com/gabylasky?exln=ZGh4OXN5ZXBxeDZu",
+"color": "#855914",
+"seat": 81
+},
+{
+"pid": 30938,
+"siteId": 1165,
+"name": "אלישע מדן",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "emedan@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 45
+},
+{
+"pid": 30947,
+"siteId": 1166,
+"name": "צבי מור",
+"factionId": 1114,
+"faction": "הציונות הדתית",
+"coalition": false,
+"email": "zmor@knesset.gov.il",
+"phone": "8996",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#5C4A56",
+"seat": 143
+},
+{
+"pid": 23560,
+"siteId": 956,
+"name": "יוליה מלינובסקי",
+"factionId": 1119,
+"faction": "ישראל ביתנו בראשות אביגדור ליברמן",
+"coalition": true,
+"email": "ymalinovsky@knesset.gov.il",
+"phone": "02-6408154",
+"facebook": "https://www.facebook.com/YuliaMalinovsky5",
+"twitter": "https://twitter.com/YuliaMalinovsky?t=0ND_skAQ2ObwBu2voloHJA&s=08",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#335C64",
+"seat": 92
+},
+{
+"pid": 30470,
+"siteId": 957,
+"name": "מיכאל מלכיאלי",
+"factionId": 1116,
+"faction": "התאחדות הספרדים שומרי תורה תנועתו של מרן הרב עובדיה יוסף זצ\"ל",
+"coalition": false,
+"email": "malkielim@knesset.gov.il",
+"phone": "02-6408666",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#7E6B71",
+"seat": 44
+},
+{
+"pid": 30996,
+"siteId": 1167,
+"name": "עבד אלכרים מסרי",
+"factionId": 1123,
+"faction": "הרשימה הערבית המאוחדת - רע\"מ",
+"coalition": false,
+"email": "amasri@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#737144",
+"seat": 124
+},
+{
+"pid": 30959,
+"siteId": 1168,
+"name": "שאול מרידור",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "smeridor@knesset.gov.il",
+"phone": "8135",
+"facebook": "https://www.facebook.com/meridors/",
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": "https://www.instagram.com/meridors/",
+"color": "#507282",
+"seat": 20
+},
+{
+"pid": 30927,
+"siteId": 1153,
+"name": "מיכל נגרי",
+"factionId": 1111,
+"faction": "ביחד בראשות נפתלי בנט",
+"coalition": true,
+"email": "mnegri@knesset.gov.il",
+"phone": "8443",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": "https://www.instagram.com/michalnegri/",
+"color": "#9F2214",
+"seat": 79
+},
+{
+"pid": 30990,
+"siteId": 1169,
+"name": "ברוריה נעים ארמן",
+"factionId": 1111,
+"faction": "ביחד בראשות נפתלי בנט",
+"coalition": true,
+"email": "bnaim@knesset.gov.il",
+"phone": "8518",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#9F2214",
+"seat": 90
+},
+{
+"pid": 965,
+"siteId": 90,
+"name": "בנימין נתניהו",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "bnetanyahu@knesset.gov.il",
+"phone": "3227",
+"facebook": null,
+"twitter": null,
+"instagram": "https://www.instagram.com/b.netanyahu/",
+"youtube": null,
+"website": "http://www.netanyahu.org.il/",
+"color": "#0A3542",
+"seat": 29
+},
+{
+"pid": 30695,
+"siteId": 995,
+"name": "יואב סגלוביץ'",
+"factionId": 1123,
+"faction": "הרשימה הערבית המאוחדת - רע\"מ",
+"coalition": false,
+"email": "yoavse@knesset.gov.il",
+"phone": "02-6408150",
+"facebook": "https://www.facebook.com/YoavSegalovitz",
+"twitter": "https://x.com/YSegalovitz",
+"instagram": "https://www.instagram.com/yoavseg1/",
+"youtube": null,
+"website": null,
+"color": "#737144",
+"seat": 110
+},
+{
+"pid": 30722,
+"siteId": 994,
+"name": "יבגני סובה",
+"factionId": 1119,
+"faction": "ישראל ביתנו בראשות אביגדור ליברמן",
+"coalition": true,
+"email": "esova@knesset.gov.il",
+"phone": "02-6408981",
+"facebook": "https://www.facebook.com/evgeny.sova",
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#335C64",
+"seat": 104
+},
+{
+"pid": 30849,
+"siteId": 1108,
+"name": "לימור סון הר מלך",
+"factionId": 1121,
+"faction": "עוצמה יהודית בראשות איתמר בן גביר",
+"coalition": false,
+"email": "lsun.har@knesset.gov.il",
+"phone": "02-6408487",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": "https://publicrequests.ozma-yeudit.co.il/contact4/",
+"color": "#7895A4",
+"seat": 53
+},
+{
+"pid": 31005,
+"siteId": 1189,
+"name": "אמיר סטרוגו",
+"factionId": 1111,
+"faction": "ביחד בראשות נפתלי בנט",
+"coalition": true,
+"email": "astrugo@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": "https://www.facebook.com/amir.strugo/?rdid=GtZD1C9h8U3x1Kph",
+"twitter": "https://x.com/amirstrugo?s=11",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#9F2214",
+"seat": null
+},
+{
+"pid": 23551,
+"siteId": 884,
+"name": "אורית מלכה סטרוק",
+"factionId": 1114,
+"faction": "הציונות הדתית",
+"coalition": false,
+"email": "ostruk@knesset.gov.il",
+"phone": "02-6408043",
+"facebook": "https://www.facebook.com/oritstrook/",
+"twitter": "https://twitter.com/oritstrock",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#5C4A56",
+"seat": 145
+},
+{
+"pid": 30055,
+"siteId": 936,
+"name": "בצלאל סמוטריץ'",
+"factionId": 1114,
+"faction": "הציונות הדתית",
+"coalition": false,
+"email": "bezalels@knesset.gov.il",
+"phone": "02-6408387",
+"facebook": "https://www.facebook.com/Bezazelsmotrich",
+"twitter": "https://twitter.com/bezalelsm",
+"instagram": null,
+"youtube": "https://www.youtube.com/channel/UClHfYQSOP49VxCPWHwxeORA",
+"website": null,
+"color": "#5C4A56",
+"seat": 146
+},
+{
+"pid": 30853,
+"siteId": 1109,
+"name": "משה סעדה",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "mosaada@knesset.gov.il",
+"phone": "02-6408600",
+"facebook": "https://www.facebook.com/profile.php?id=100083730021802",
+"twitter": "https://twitter.com/MosheSaada1",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 50
+},
+{
+"pid": 1027,
+"siteId": 725,
+"name": "גדעון סער",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "gsaar@knesset.gov.il",
+"phone": "8228",
+"facebook": "https://www.facebook.com/GideonSaarIL",
+"twitter": "https://twitter.com/gidonsaar",
+"instagram": null,
+"youtube": "https://www.youtube.com/user/gideonsaweb",
+"website": "http://www.gideonsaar.com",
+"color": "#0A3542",
+"seat": 38
+},
+{
+"pid": 30713,
+"siteId": 1007,
+"name": "מנסור עבאס",
+"factionId": 1123,
+"faction": "הרשימה הערבית המאוחדת - רע\"מ",
+"coalition": false,
+"email": "mabas@knesset.gov.il",
+"phone": "8161,8203,8686",
+"facebook": "https://www.facebook.com/mansour.abbas.39",
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#737144",
+"seat": 109
+},
+{
+"pid": 30950,
+"siteId": 1170,
+"name": "בכר עואודה",
+"factionId": 1115,
+"faction": "הרשימה המשותפת",
+"coalition": false,
+"email": "bawada@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": "https://www.facebook.com/Awawdy.Baker/",
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": "https://www.instagram.com/baker.awawdy/",
+"color": "#B25538",
+"seat": 111
+},
+{
+"pid": 30558,
+"siteId": 964,
+"name": "יוסף עטאונה",
+"factionId": 1115,
+"faction": "הרשימה המשותפת",
+"coalition": false,
+"email": "ayosef@knesset.gov.il",
+"phone": "02-6408006",
+"facebook": "https://www.facebook.com/yousefatawna1/",
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#B25538",
+"seat": 121
+},
+{
+"pid": 30702,
+"siteId": 992,
+"name": "חוה אתי עטייה",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "hatia@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": "https://www.facebook.com/EttiHavaAtiya",
+"twitter": "https://twitter.com/ettyatia",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 57
+},
+{
+"pid": 12938,
+"siteId": 837,
+"name": "חמד עמאר",
+"factionId": 1119,
+"faction": "ישראל ביתנו בראשות אביגדור ליברמן",
+"coalition": true,
+"email": "amarh@knesset.gov.il",
+"phone": "02-6408683",
+"facebook": "https://www.facebook.com/profile.php?id=100005349704607&fref=ts",
+"twitter": null,
+"instagram": null,
+"youtube": "https://www.youtube.com/channel/UCgxCxQy7Ua4MtkJWZd3-2kw",
+"website": null,
+"color": "#335C64",
+"seat": 68
+},
+{
+"pid": 30084,
+"siteId": 941,
+"name": "רועי פולקמן",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "royf@knesset.gov.il",
+"phone": "8129",
+"facebook": "https://www.facebook.com/folkmanroy",
+"twitter": "https://twitter.com/Roy_Folkman",
+"instagram": null,
+"youtube": "https://www.youtube.com/channel/UC01UGahq6QM5nS2Mco8IqhA",
+"website": null,
+"color": "#507282",
+"seat": 76
+},
+{
+"pid": 30939,
+"siteId": 1172,
+"name": "דוד פטר",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "dpeter@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": "https://x.com/ptr_dvd",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 49
+},
+{
+"pid": 23556,
+"siteId": 885,
+"name": "משה זלמן פייגלין",
+"factionId": 1124,
+"faction": "זהות",
+"coalition": false,
+"email": "mfeiglin@knesset.gov.il",
+"phone": "02-6408123",
+"facebook": "https://www.facebook.com/MFeiglin?fref=ts",
+"twitter": "https://twitter.com/moshefeiglin",
+"instagram": null,
+"youtube": "http://www.youtube.com/user/manhigut2",
+"website": "https://zehut.org.il/",
+"color": "#C7B570",
+"seat": 141
+},
+{
+"pid": 30672,
+"siteId": 1001,
+"name": "יצחק פינדרוס",
+"factionId": 1117,
+"faction": "יהדות התורה",
+"coalition": true,
+"email": "ypindrus@knesset.gov.il",
+"phone": "02-6408377",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#FEC77C",
+"seat": 84
+},
+{
+"pid": 30929,
+"siteId": 1173,
+"name": "ַיאיא (יאיר) פינק",
+"factionId": 1112,
+"faction": "הדמוקרטים",
+"coalition": true,
+"email": "yfink@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": "https://www.facebook.com/yayafink1",
+"twitter": "https://x.com/yayafink",
+"instagram": null,
+"youtube": "https://www.youtube.com/@YayaFink",
+"website": "https://yayafink.co.il/",
+"color": "#855914",
+"seat": 73
+},
+{
+"pid": 563,
+"siteId": 103,
+"name": "מאיר פרוש",
+"factionId": 1117,
+"faction": "יהדות התורה",
+"coalition": true,
+"email": "mporush@knesset.gov.il",
+"phone": "02-6408304",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#FEC77C",
+"seat": 96
+},
+{
+"pid": 30970,
+"siteId": 1174,
+"name": "אליסף פרץ",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "eperetz@knesset.gov.il",
+"phone": "8638",
+"facebook": "https://www.facebook.com/elyasaf.peretz/?locale=he_IL",
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": "https://www.instagram.com/elyasafperetz/?hl=he",
+"color": "#507282",
+"seat": 87
+},
+{
+"pid": 30685,
+"siteId": 978,
+"name": "אורית פרקש הכהן",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "ofarkash@knesset.gov.il",
+"phone": "02-6408373",
+"facebook": "https://www.facebook.com/mkoritf",
+"twitter": "https://twitter.com/FarkashOrit",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#507282",
+"seat": 10
+},
+{
+"pid": 30057,
+"siteId": 945,
+"name": "יואב קיש",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "yoavk@knesset.gov.il",
+"phone": "8343,8342,8341",
+"facebook": "https://www.facebook.com/kisch.yoav",
+"twitter": "https://twitter.com/YoavKisch\\",
+"instagram": "https://www.instagram.com/yoav.kisch/",
+"youtube": "https://www.youtube.com/channel/UCb401EMFk3IKu1cAmu-MfmQ",
+"website": "http://www.kisch.co.il/",
+"color": "#0A3542",
+"seat": 40
+},
+{
+"pid": 30867,
+"siteId": 1114,
+"name": "יצחק קרויזר",
+"factionId": 1121,
+"faction": "עוצמה יהודית בראשות איתמר בן גביר",
+"coalition": false,
+"email": "ykroyzer@knesset.gov.il",
+"phone": "3137",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#7895A4",
+"seat": 65
+},
+{
+"pid": 30704,
+"siteId": 1011,
+"name": "שלמה קרעי",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "shlomok@knesset.gov.il",
+"phone": "02-6408834",
+"facebook": null,
+"twitter": "https://twitter.com/shlomo_karhi",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 60
+},
+{
+"pid": 12959,
+"siteId": 831,
+"name": "מירי מרים רגב",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "mregev@knesset.gov.il",
+"phone": "02-6408894",
+"facebook": "https://www.facebook.com/miri.regev.il/",
+"twitter": "https://twitter.com/regev_miri",
+"instagram": "https://www.instagram.com/miriregevofficial/",
+"youtube": "http://www.youtube.com/user/knessetmiriregev",
+"website": "http://miriregev.blogspot.co.il/",
+"color": "#0A3542",
+"seat": 33
+},
+{
+"pid": 31001,
+"siteId": 1185,
+"name": "משה רדמן",
+"factionId": 1112,
+"faction": "הדמוקרטים",
+"coalition": true,
+"email": null,
+"phone": "02-6753333",
+"facebook": "https://www.facebook.com/mosheradman",
+"twitter": "https://x.com/RadmanMoshe",
+"instagram": null,
+"youtube": "https://www.youtube.com/channel/UC6Bgk_XF-y-DHQ5hCbnl6og",
+"website": "mkradman.com",
+"color": "#855914",
+"seat": 100
+},
+{
+"pid": 23653,
+"siteId": 895,
+"name": "מיכל רוזין",
+"factionId": 1112,
+"faction": "הדמוקרטים",
+"coalition": true,
+"email": "mrozin@knesset.gov.il",
+"phone": "8368,8367,8366",
+"facebook": "http://www.facebook.com/michal.rozin",
+"twitter": "https://twitter.com/Michal_Rozin",
+"instagram": "https://www.instagram.com/michalr433/",
+"youtube": "http://www.youtube.com/user/rozinmichal",
+"website": null,
+"color": "#855914",
+"seat": 92
+},
+{
+"pid": 30953,
+"siteId": 1175,
+"name": "משה רוזנטל",
+"factionId": 1117,
+"faction": "יהדות התורה",
+"coalition": true,
+"email": "marozental@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#FEC77C",
+"seat": 108
+},
+{
+"pid": 30812,
+"siteId": 1067,
+"name": "שמחה רוטמן",
+"factionId": 1114,
+"faction": "הציונות הדתית",
+"coalition": false,
+"email": "srothman@knesset.gov.il",
+"phone": "02-6408124",
+"facebook": "https://www.facebook.com/MKSimcha",
+"twitter": "https://twitter.com/rothmar",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#5C4A56",
+"seat": 144
+},
+{
+"pid": 30930,
+"siteId": 1176,
+"name": "עמרי רונן",
+"factionId": 1112,
+"faction": "הדמוקרטים",
+"coalition": true,
+"email": "oronen@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#855914",
+"seat": 82
+},
+{
+"pid": 30966,
+"siteId": 1177,
+"name": "אלקס ריף",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "arif@knesset.gov.il",
+"phone": "8314",
+"facebook": "https://www.facebook.com/alex.rif",
+"twitter": "https://x.com/AlexRif3",
+"instagram": null,
+"youtube": null,
+"website": "https://www.instagram.com/alex_shuri_rif/?hl=he",
+"color": "#507282",
+"seat": 77
+},
+{
+"pid": 30954,
+"siteId": 1178,
+"name": "אליקים שטארק",
+"factionId": 1117,
+"faction": "יהדות התורה",
+"coalition": true,
+"email": "eshtark@knesset.gov.il",
+"phone": "8476",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#FEC77C",
+"seat": 105
+},
+{
+"pid": 23591,
+"siteId": 899,
+"name": "אלעזר שטרן",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "sterne@knesset.gov.il",
+"phone": "8464,8462,8463",
+"facebook": "http://www.facebook.com/SternElazar?fref=ts",
+"twitter": "https://twitter.com/Elazar_stern",
+"instagram": null,
+"youtube": "http://www.youtube.com/user/Elazarstern",
+"website": null,
+"color": "#507282",
+"seat": 9
+},
+{
+"pid": 30786,
+"siteId": 1070,
+"name": "עמיחי שיקלי",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "ashikly@knesset.gov.il",
+"phone": "02-6408348",
+"facebook": "https://www.facebook.com/AmichaiChikli",
+"twitter": "https://twitter.com/AmichaiChikli",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 48
+},
+{
+"pid": 30854,
+"siteId": 1112,
+"name": "נאור שירי",
+"factionId": 1111,
+"faction": "ביחד בראשות נפתלי בנט",
+"coalition": true,
+"email": "nshiri@knesset.gov.il",
+"phone": "02-6496273",
+"facebook": "https://www.facebook.com/mkNaorShiri",
+"twitter": "https://twitter.com/naorshiri",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#9F2214",
+"seat": null
+},
+{
+"pid": 30928,
+"siteId": 1179,
+"name": "יונתן שלו",
+"factionId": 1111,
+"faction": "ביחד בראשות נפתלי בנט",
+"coalition": true,
+"email": "yshalev@knesset.gov.il",
+"phone": "3205",
+"facebook": "https://www.facebook.com/yonatanshalev",
+"twitter": "https://x.com/JonathanShalev?lang=he",
+"instagram": null,
+"youtube": null,
+"website": "https://www.instagram.com/yonatan_shalev1",
+"color": "#9F2214",
+"seat": 89
+},
+{
+"pid": 30962,
+"siteId": 1180,
+"name": "שירה שפירא",
+"factionId": 1118,
+"faction": "ישר!",
+"coalition": true,
+"email": "sshapira@knesset.gov.il",
+"phone": "8367,8408",
+"facebook": null,
+"twitter": null,
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#507282",
+"seat": 40
+},
+{
+"pid": 31003,
+"siteId": 1187,
+"name": "נמרוד שפר",
+"factionId": 1112,
+"faction": "הדמוקרטים",
+"coalition": true,
+"email": "nshefer@knesset.gov.il",
+"phone": "02-6753333",
+"facebook": null,
+"twitter": "https://x.com/NimrodSheffer?lang=he",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#855914",
+"seat": 102
+},
+{
+"pid": 30975,
+"siteId": 1181,
+"name": "שרון שרעבי",
+"factionId": 1119,
+"faction": "ישראל ביתנו בראשות אביגדור ליברמן",
+"coalition": true,
+"email": "ssharabi@knesset.gov.il",
+"phone": "8093",
+"facebook": "https://www.facebook.com/srwn.sr.by/?locale=he_IL",
+"twitter": "https://x.com/sharonshar18?lang=he",
+"instagram": null,
+"youtube": null,
+"website": "https://www.instagram.com/sharon__sharabi/?hl=he",
+"color": "#335C64",
+"seat": 94
+},
+{
+"pid": 30941,
+"siteId": 1182,
+"name": "ארז תדמור",
+"factionId": 1113,
+"faction": "הליכוד בהנהגת בנימין נתניהו לראשות הממשלה",
+"coalition": false,
+"email": "etadmor@knesset.gov.il",
+"phone": "8105",
+"facebook": "https://www.facebook.com/TadmorErez/?locale=he_IL",
+"twitter": "https://x.com/tadmorerez48",
+"instagram": null,
+"youtube": null,
+"website": null,
+"color": "#0A3542",
+"seat": 64
+}
+],
+"government": [
+{
+"pid": 30836,
+"name": "גדי איזנקוט",
+"roles": "ראש הממשלה, שר הפנים, השר לשירותי דת",
+"phone": "02-6408031",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1092
+},
+{
+"pid": 427,
+"name": "אביגדור ליברמן",
+"roles": "מ\"מ ראש הממשלה, שר הביטחון",
+"phone": "8870,8871",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 214
+},
+{
+"pid": 30957,
+"name": "יורם כהן",
+"roles": "סגן ראש הממשלה",
+"phone": "8421",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1162
+},
+{
+"pid": 30743,
+"name": "יאיר גולן",
+"roles": "סגן ראש הממשלה, השר לביטחון פנים",
+"phone": "8910,8996,8997",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1027
+},
+{
+"pid": 30925,
+"name": "לירן אבישר בן חורין",
+"roles": "שרת האוצר",
+"phone": "8586",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1137
+},
+{
+"pid": 30685,
+"name": "אורית פרקש הכהן",
+"roles": "שרת האנרגיה והתשתיות",
+"phone": "02-6408373",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 978
+},
+{
+"pid": 30846,
+"name": "יצחק גולדקנופ",
+"roles": "שר הבינוי והשיכון",
+"phone": "8328,8329",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1099
+},
+{
+"pid": 30693,
+"name": "איתן גינזבורג",
+"roles": "שר הבריאות",
+"phone": "8399,8397,8398",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 981
+},
+{
+"pid": 30960,
+"name": "תאיר איפרגן",
+"roles": "שרת החדשנות, המדע והטכנולוגיה",
+"phone": "8317",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1139
+},
+{
+"pid": 23594,
+"name": "יאיר לפיד",
+"roles": "שר החוץ",
+"phone": "02-6753555",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 878
+},
+{
+"pid": 30958,
+"name": "עדי אלטשולר",
+"roles": "שרת החינוך",
+"phone": null,
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1142
+},
+{
+"pid": 23591,
+"name": "אלעזר שטרן",
+"roles": "שר החקלאות וביטחון המזון",
+"phone": "8464,8462,8463",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 899
+},
+{
+"pid": 30959,
+"name": "שאול מרידור",
+"roles": "שר הכלכלה והתעשייה",
+"phone": "8135",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1168
+},
+{
+"pid": 30962,
+"name": "שירה שפירא",
+"roles": "שרת המורשת, החוסן הלאומי והלכידות החברתית",
+"phone": "8367,8408",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1180
+},
+{
+"pid": 30961,
+"name": "אושרת גני גונן",
+"roles": "שרת המנהלות וההתיישבות",
+"phone": "8031",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1150
+},
+{
+"pid": 30121,
+"name": "עודד פורר",
+"roles": "שר המשפטים",
+"phone": "02-6408331",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 951
+},
+{
+"pid": 30106,
+"name": "נעמה לזימי",
+"roles": "שרת העבודה והרווחה",
+"phone": "02-6408184",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1082
+},
+{
+"pid": 30741,
+"name": "אלכס קושניר",
+"roles": "שר העלייה, הקליטה והתפוצות",
+"phone": null,
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1024
+},
+{
+"pid": 30102,
+"name": "מירב בן ארי",
+"roles": "שרת הקשר בין הממשלה לכנסת, שרת התיירות",
+"phone": "02-6408010",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 915
+},
+{
+"pid": 30924,
+"name": "קרן טרנר",
+"roles": "שרת התחבורה והבטיחות בדרכים",
+"phone": null,
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1160
+},
+{
+"pid": 30808,
+"name": "אפרת רייטן מרום",
+"roles": "שרת התקשורת",
+"phone": "8307",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1068
+},
+{
+"pid": 30807,
+"name": "גלעד קריב",
+"roles": "שר התרבות והספורט",
+"phone": "02-6408880",
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1066
+},
+{
+"pid": 30926,
+"name": "נעם תיבון",
+"roles": "השר להגנת הסביבה",
+"phone": null,
+"since": "2026-12-10",
+"gov": 38,
+"siteId": 1183
+},
+{
+"pid": 12938,
+"name": "חמד עמאר",
+"roles": "סגן שר הביטחון",
+"phone": "02-6408683",
+"since": "2026-12-14",
+"gov": 38,
+"siteId": 837
+},
+{
+"pid": 30965,
+"name": "דבורה בכר",
+"roles": "סגנית שר החוץ",
+"phone": "8180",
+"since": "2026-12-14",
+"gov": 38,
+"siteId": 1144
+},
+{
+"pid": 23641,
+"name": "יעקב אשר",
+"roles": "סגן שר הפנים",
+"phone": "8435,8434,8433",
+"since": "2026-12-14",
+"gov": 38,
+"siteId": 861
+},
+{
+"pid": 31003,
+"name": "נמרוד שפר",
+"roles": "סגן השר לביטחון פנים",
+"phone": null,
+"since": "2026-12-14",
+"gov": 38,
+"siteId": 1187
+},
+{
+"pid": 30964,
+"name": "כמיל אבו רוקן",
+"roles": "סגן שר ראש הממשלה",
+"phone": null,
+"since": "2026-12-14",
+"gov": 38,
+"siteId": 1136
+}
+],
+"knesset": 26,
+"coalitionSeats": 55,
+"oppositionSeats": 65,
+"committeeRoles": [
+{
+"pid": 30672,
+"committee": "ועדת הכספים",
+"role": "יושב-ראש ועדת הכספים"
+},
+{
+"pid": 30601,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 23641,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 30835,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 30776,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 30997,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 30936,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 31004,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 30981,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 560,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 30947,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 30959,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 30950,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 12938,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 30939,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 30672,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 30867,
+"committee": "ועדת הכספים",
+"role": "חבר בוועדת הכספים"
+},
+{
+"pid": 30969,
+"committee": "ועדת הכספים",
+"role": "חברה בוועדת הכספים"
+},
+{
+"pid": 30935,
+"committee": "ועדת הכספים",
+"role": "חברה בוועדת הכספים"
+},
+{
+"pid": 30758,
+"committee": "ועדת הכספים",
+"role": "חברה בוועדת הכספים"
+},
+{
+"pid": 30702,
+"committee": "ועדת הכספים",
+"role": "חברה בוועדת הכספים"
+},
+{
+"pid": 30685,
+"committee": "ועדת הכספים",
+"role": "חברה בוועדת הכספים"
+},
+{
+"pid": 23653,
+"committee": "ועדת הכספים",
+"role": "חברה בוועדת הכספים"
+},
+{
+"pid": 30936,
+"committee": "ועדת הכספים",
+"role": "ממלא מקום בוועדת הכספים"
+},
+{
+"pid": 30693,
+"committee": "ועדת הכספים",
+"role": "ממלא מקום בוועדת הכספים"
+},
+{
+"pid": 30770,
+"committee": "ועדת הכספים",
+"role": "ממלא מקום בוועדת הכספים"
+},
+{
+"pid": 30695,
+"committee": "ועדת הכספים",
+"role": "ממלא מקום בוועדת הכספים"
+},
+{
+"pid": 30929,
+"committee": "ועדת הכספים",
+"role": "ממלא מקום בוועדת הכספים"
+},
+{
+"pid": 30691,
+"committee": "ועדת החוץ והביטחון",
+"role": "יושב-ראש ועדת החוץ והביטחון"
+},
+{
+"pid": 427,
+"committee": "ועדת החוץ והביטחון",
+"role": "יושב-ראש ועדת החוץ והביטחון"
+},
+{
+"pid": 30964,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 30601,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 30835,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 30691,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 30936,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 30743,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 30968,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 31000,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 30701,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 427,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 30938,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 30695,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 30812,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 30954,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 23591,
+"committee": "ועדת החוץ והביטחון",
+"role": "חבר בוועדת החוץ והביטחון"
+},
+{
+"pid": 30965,
+"committee": "ועדת החוץ והביטחון",
+"role": "חברה בוועדת החוץ והביטחון"
+},
+{
+"pid": 30963,
+"committee": "ועדת החוץ והביטחון",
+"role": "חברה בוועדת החוץ והביטחון"
+},
+{
+"pid": 30971,
+"committee": "ועדת החוץ והביטחון",
+"role": "חברה בוועדת החוץ והביטחון"
+},
+{
+"pid": 30974,
+"committee": "ועדת החוץ והביטחון",
+"role": "חברה בוועדת החוץ והביטחון"
+},
+{
+"pid": 30849,
+"committee": "ועדת החוץ והביטחון",
+"role": "חברה בוועדת החוץ והביטחון"
+},
+{
+"pid": 30948,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלא מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 28513,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלא מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 30935,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלאת מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 30860,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלאת מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 860,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלא מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 30963,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלאת מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 30971,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלאת מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 30957,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלא מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 30974,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלאת מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 30722,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלא מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 30853,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלא מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 30970,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלא מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 30930,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלא מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 30928,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלא מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 30941,
+"committee": "ועדת החוץ והביטחון",
+"role": "ממלא מקום בוועדת החוץ והביטחון"
+},
+{
+"pid": 30084,
+"committee": "הוועדה המסדרת",
+"role": "יושב-ראש ועדה המסדרת"
+},
+{
+"pid": 30948,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30840,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30765,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 860,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30693,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30968,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30752,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 560,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30701,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30470,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30722,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30853,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30558,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30084,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30939,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30970,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30941,
+"committee": "הוועדה המסדרת",
+"role": "חבר בועדה המסדרת"
+},
+{
+"pid": 30960,
+"committee": "הוועדה המסדרת",
+"role": "חברה בועדה המסדרת"
+},
+{
+"pid": 30102,
+"committee": "הוועדה המסדרת",
+"role": "חברה בועדה המסדרת"
+},
+{
+"pid": 30860,
+"committee": "הוועדה המסדרת",
+"role": "חברה בועדה המסדרת"
+},
+{
+"pid": 30961,
+"committee": "הוועדה המסדרת",
+"role": "חברה בועדה המסדרת"
+},
+{
+"pid": 23653,
+"committee": "הוועדה המסדרת",
+"role": "חברה בועדה המסדרת"
+},
+{
+"pid": 30966,
+"committee": "הוועדה המסדרת",
+"role": "חברה בועדה המסדרת"
+},
+{
+"pid": 30102,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "יושבת-ראש ועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 30804,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 860,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 30949,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 30955,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 30843,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 30947,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 30867,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 30941,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 30960,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "חברה בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 30102,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "חברה בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 23560,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "חברה בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 30927,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "חברה בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 23653,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "חברה בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 30966,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "חברה בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 30693,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)",
+"role": "ממלא מקום בועדה המיוחדת לדיון בהצעת חוק התקשורת (שידורים) (תיקון -ביטול החוק), התשפ\"ז-2026 (פ/10/26)"
+},
+{
+"pid": 30997,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30719,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30701,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30470,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30695,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30853,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30939,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30953,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30812,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30928,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30941,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30860,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חברה בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30963,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חברה בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30967,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חברה בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30818,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חברה בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30990,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "חברה בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30962,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) ",
+"role": "ממלאת מקום בועדה המיוחדת לדיון בהצעת חוק-יסוד: השפיטה (פ/59/26), הצעת חוק בתי המשפט (פ/102/26) "
+},
+{
+"pid": 30713,
+"committee": "הוועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית",
+"role": "יושב-ראש ועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית"
+},
+{
+"pid": 30948,
+"committee": "הוועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית",
+"role": "חבר בועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית"
+},
+{
+"pid": 30835,
+"committee": "הוועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית",
+"role": "חבר בועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית"
+},
+{
+"pid": 30691,
+"committee": "הוועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית",
+"role": "חבר בועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית"
+},
+{
+"pid": 30981,
+"committee": "הוועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית",
+"role": "חבר בועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית"
+},
+{
+"pid": 30994,
+"committee": "הוועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית",
+"role": "חבר בועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית"
+},
+{
+"pid": 30938,
+"committee": "הוועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית",
+"role": "חבר בועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית"
+},
+{
+"pid": 30853,
+"committee": "הוועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית",
+"role": "חבר בועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית"
+},
+{
+"pid": 30713,
+"committee": "הוועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית",
+"role": "חבר בועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית"
+},
+{
+"pid": 12938,
+"committee": "הוועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית",
+"role": "חבר בועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית"
+},
+{
+"pid": 30961,
+"committee": "הוועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית",
+"role": "חברה בועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית"
+},
+{
+"pid": 30992,
+"committee": "הוועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית",
+"role": "חברה בועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית"
+},
+{
+"pid": 30818,
+"committee": "הוועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית",
+"role": "חברה בועדה המיוחדת למיגור הפשיעה והאלימות בחברה הערבית"
+},
+{
+"pid": 23560,
+"committee": "הוועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026",
+"role": "יושבת-ראש ועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026"
+},
+{
+"pid": 30936,
+"committee": "הוועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026",
+"role": "חבר בועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026"
+},
+{
+"pid": 30693,
+"committee": "הוועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026",
+"role": "חבר בועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026"
+},
+{
+"pid": 30812,
+"committee": "הוועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026",
+"role": "חבר בועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026"
+},
+{
+"pid": 30930,
+"committee": "הוועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026",
+"role": "חבר בועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026"
+},
+{
+"pid": 30928,
+"committee": "הוועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026",
+"role": "חבר בועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026"
+},
+{
+"pid": 23560,
+"committee": "הוועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026",
+"role": "חברה בועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026"
+},
+{
+"pid": 30849,
+"committee": "הוועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026",
+"role": "חברה בועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026"
+},
+{
+"pid": 30975,
+"committee": "הוועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026",
+"role": "ממלא מקום בועדה המיוחדת לפיקוח על יישום חוק העמדה לדין בשל אירועי טבח 7 באוקטובר 2023 (טבח שמיני עצרת), התשפ\"ו- 2026"
+},
+{
+"pid": 30701,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26"
+},
+{
+"pid": 30695,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26"
+},
+{
+"pid": 30853,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26"
+},
+{
+"pid": 30558,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26"
+},
+{
+"pid": 30939,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26"
+},
+{
+"pid": 563,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26"
+},
+{
+"pid": 30812,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26"
+},
+{
+"pid": 30975,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26",
+"role": "חבר בועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26"
+},
+{
+"pid": 30860,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26",
+"role": "חברה בועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26"
+},
+{
+"pid": 30686,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26",
+"role": "חברה בועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26"
+},
+{
+"pid": 860,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26",
+"role": "ממלא מקום בועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26"
+},
+{
+"pid": 30941,
+"committee": "הוועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26",
+"role": "ממלא מקום בועדה המיוחדת לדיון בהצעת חוק היועץ המשפטי לממשלה (חוות דעת, ייצוג ופיקוח) (תיקון - ביטול החוק), התשפ\"ז-2026 פ/ 48/26"
+},
+{
+"pid": 30948,
+"committee": "הועדה המיוחדת לפיקוח על חיזוק הנגב והגליל",
+"role": "חבר בהועדה המיוחדת לפיקוח על חיזוק הנגב והגליל"
+},
+{
+"pid": 30995,
+"committee": "הועדה המיוחדת לפיקוח על חיזוק הנגב והגליל",
+"role": "חבר בהועדה המיוחדת לפיקוח על חיזוק הנגב והגליל"
+},
+{
+"pid": 30993,
+"committee": "הועדה המיוחדת לפיקוח על חיזוק הנגב והגליל",
+"role": "חבר בהועדה המיוחדת לפיקוח על חיזוק הנגב והגליל"
+},
+{
+"pid": 30997,
+"committee": "הועדה המיוחדת לפיקוח על חיזוק הנגב והגליל",
+"role": "חבר בהועדה המיוחדת לפיקוח על חיזוק הנגב והגליל"
+},
+{
+"pid": 30867,
+"committee": "הועדה המיוחדת לפיקוח על חיזוק הנגב והגליל",
+"role": "חבר בהועדה המיוחדת לפיקוח על חיזוק הנגב והגליל"
+},
+{
+"pid": 30930,
+"committee": "הועדה המיוחדת לפיקוח על חיזוק הנגב והגליל",
+"role": "חבר בהועדה המיוחדת לפיקוח על חיזוק הנגב והגליל"
+},
+{
+"pid": 30941,
+"committee": "הועדה המיוחדת לפיקוח על חיזוק הנגב והגליל",
+"role": "חבר בהועדה המיוחדת לפיקוח על חיזוק הנגב והגליל"
+},
+{
+"pid": 30969,
+"committee": "הועדה המיוחדת לפיקוח על חיזוק הנגב והגליל",
+"role": "חברה בהועדה המיוחדת לפיקוח על חיזוק הנגב והגליל"
+},
+{
+"pid": 30935,
+"committee": "הועדה המיוחדת לפיקוח על חיזוק הנגב והגליל",
+"role": "חברה בהועדה המיוחדת לפיקוח על חיזוק הנגב והגליל"
+},
+{
+"pid": 30971,
+"committee": "הועדה המיוחדת לפיקוח על חיזוק הנגב והגליל",
+"role": "חברה בהועדה המיוחדת לפיקוח על חיזוק הנגב והגליל"
+},
+{
+"pid": 30069,
+"committee": "הוועדה המיוחדת לשוויון חברתי-כלכלי",
+"role": "יושב-ראש ועדה המיוחדת לשוויון חברתי-כלכלי"
+},
+{
+"pid": 30069,
+"committee": "הוועדה המיוחדת לשוויון חברתי-כלכלי",
+"role": "חבר בועדה המיוחדת לשוויון חברתי-כלכלי"
+},
+{
+"pid": 30981,
+"committee": "הוועדה המיוחדת לשוויון חברתי-כלכלי",
+"role": "חבר בועדה המיוחדת לשוויון חברתי-כלכלי"
+},
+{
+"pid": 30947,
+"committee": "הוועדה המיוחדת לשוויון חברתי-כלכלי",
+"role": "חבר בועדה המיוחדת לשוויון חברתי-כלכלי"
+},
+{
+"pid": 30996,
+"committee": "הוועדה המיוחדת לשוויון חברתי-כלכלי",
+"role": "חבר בועדה המיוחדת לשוויון חברתי-כלכלי"
+},
+{
+"pid": 30929,
+"committee": "הוועדה המיוחדת לשוויון חברתי-כלכלי",
+"role": "חבר בועדה המיוחדת לשוויון חברתי-כלכלי"
+},
+{
+"pid": 30965,
+"committee": "הוועדה המיוחדת לשוויון חברתי-כלכלי",
+"role": "חברה בועדה המיוחדת לשוויון חברתי-כלכלי"
+},
+{
+"pid": 30935,
+"committee": "הוועדה המיוחדת לשוויון חברתי-כלכלי",
+"role": "חברה בועדה המיוחדת לשוויון חברתי-כלכלי"
+},
+{
+"pid": 30951,
+"committee": "הוועדה המיוחדת לשוויון חברתי-כלכלי",
+"role": "חברה בועדה המיוחדת לשוויון חברתי-כלכלי"
+},
+{
+"pid": 30927,
+"committee": "הוועדה המיוחדת לשוויון חברתי-כלכלי",
+"role": "חברה בועדה המיוחדת לשוויון חברתי-כלכלי"
+},
+{
+"pid": 30702,
+"committee": "הוועדה המיוחדת לשוויון חברתי-כלכלי",
+"role": "חברה בועדה המיוחדת לשוויון חברתי-כלכלי"
+},
+{
+"pid": 427,
+"committee": "ועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון",
+"role": "יושב-ראש ועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון"
+},
+{
+"pid": 30601,
+"committee": "ועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון",
+"role": "חבר בוועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון"
+},
+{
+"pid": 30835,
+"committee": "ועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון",
+"role": "חבר בוועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון"
+},
+{
+"pid": 30691,
+"committee": "ועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון",
+"role": "חבר בוועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון"
+},
+{
+"pid": 30743,
+"committee": "ועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון",
+"role": "חבר בוועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון"
+},
+{
+"pid": 427,
+"committee": "ועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון",
+"role": "חבר בוועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון"
+},
+{
+"pid": 30947,
+"committee": "ועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון",
+"role": "חבר בוועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון"
+},
+{
+"pid": 30954,
+"committee": "ועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון",
+"role": "חבר בוועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון"
+},
+{
+"pid": 30849,
+"committee": "ועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון",
+"role": "חברה בוועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון"
+},
+{
+"pid": 30685,
+"committee": "ועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון",
+"role": "חברה בוועדה משותפת לוועדה הזמנית לענייני כספים ולוועדה הזמנית לענייני חוץ וביטחון, לתקציב הביטחון"
+},
+{
+"pid": 427,
+"committee": "ועדת המשנה הזמנית למודיעין, שירותים חשאיים ושו\"ן",
+"role": "יושב-ראש ועדת המשנה הזמנית למודיעין, שירותים חשאיים ושו\"ן"
+},
+{
+"pid": 30601,
+"committee": "ועדת המשנה הזמנית למודיעין, שירותים חשאיים ושו\"ן",
+"role": "חבר בוועדת המשנה הזמנית למודיעין, שירותים חשאיים ושו\"ן"
+},
+{
+"pid": 30835,
+"committee": "ועדת המשנה הזמנית למודיעין, שירותים חשאיים ושו\"ן",
+"role": "חבר בוועדת המשנה הזמנית למודיעין, שירותים חשאיים ושו\"ן"
+},
+{
+"pid": 30691,
+"committee": "ועדת המשנה הזמנית למודיעין, שירותים חשאיים ושו\"ן",
+"role": "חבר בוועדת המשנה הזמנית למודיעין, שירותים חשאיים ושו\"ן"
+},
+{
+"pid": 30743,
+"committee": "ועדת המשנה הזמנית למודיעין, שירותים חשאיים ושו\"ן",
+"role": "חבר בוועדת המשנה הזמנית למודיעין, שירותים חשאיים ושו\"ן"
+},
+{
+"pid": 427,
+"committee": "ועדת המשנה הזמנית למודיעין, שירותים חשאיים ושו\"ן",
+"role": "חבר בוועדת המשנה הזמנית למודיעין, שירותים חשאיים ושו\"ן"
+},
+{
+"pid": 30957,
+"committee": "ועדת המשנה הזמנית למודיעין, שירותים חשאיים ושו\"ן",
+"role": "ממלא מקום בוועדת המשנה הזמנית למודיעין, שירותים חשאיים ושו\"ן"
+}
+]
+}

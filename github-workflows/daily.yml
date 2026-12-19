@@ -1,0 +1,58 @@
+name: Daily data update
+
+on:
+  schedule:
+    - cron: "17 2 * * *"   # every day 04:17 Israel winter time (02:17 UTC)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl pillow
+      - name: Contacts, government, faction colours
+        run: python pipeline/fetch_lobby.py
+      - name: Bills, queries, motions, votes, roles
+        run: python pipeline/fetch_activity.py
+      - name: Committee schedules and MK expenses
+        run: python pipeline/fetch_extra.py
+      - name: Committee attendance (new protocols only)
+        run: python pipeline/fetch_attendance.py
+      - name: Bills and initiators
+        run: python pipeline/fetch_bills.py
+      - name: Official portraits (only new or changed ones are downloaded)
+        run: python pipeline/fetch_photos.py
+      - name: Party logos (only missing ones are downloaded)
+        run: python pipeline/fetch_logos.py
+      - name: Scores and site data
+        run: python pipeline/build.py
+      - name: Share pages and preview images for every MK and minister
+        run: python pipeline/build_pages.py
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+      - name: Commit data
+        run: |
+          git config user.name "knesset-tracker-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data site/data.json site/img site/b site/p site/og site/index.html site/sitemap.xml
+          git diff --cached --quiet || git commit -m "data: daily update $(date -u +%F)"
+          git pull --rebase
+          git push
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
