@@ -1009,3 +1009,77 @@ em.two{font-style:normal;font-weight:700;color:var(--blue)}
 .minwait p{margin:0;color:var(--mute);line-height:1.65}
 .minwait .btn{white-space:nowrap}
 #minStand .more[hidden]{display:none}
+
+/* topics: subtopics and the bills behind them */
+.tr .tsb{display:block;color:var(--mute);font-size:12px;font-weight:400;margin-top:1px}
+details.vt{border-bottom:1px solid var(--line)}
+details.vt>summary{cursor:pointer;list-style:none;position:relative;padding-inline-start:16px}
+details.vt>summary::-webkit-details-marker{display:none}
+details.vt>summary::before{content:'›';position:absolute;inset-inline-start:0;top:50%;translate:0 -52%;color:var(--mute);font-size:17px;transition:rotate .15s}
+details.vt[open]>summary::before{rotate:-90deg}
+.vsubs{padding:2px 0 10px;padding-inline-start:16px;border-inline-start:2px solid var(--line);margin-inline-start:4px}
+.vs>.vr{font-size:13.5px;width:100%;background:none;border:0;text-align:start;color:inherit;font:inherit;font-size:13.5px}
+.vs>button.vr{cursor:pointer;border-radius:8px}
+.vs>button.vr:hover{background:var(--paper2)}
+.vs>button.vr>span:first-child{text-decoration:underline dotted;text-underline-offset:3px}
+.vbl{padding:4px 0 8px}
+.vbills{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.vbills li{font-size:13.5px;line-height:1.45}
+.vbills a{color:var(--ink);text-decoration:none}
+.vbills a:hover{text-decoration:underline}
+.vch{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.vch span{font-size:11.5px;padding:1px 7px;border-radius:7px;font-weight:600}
+.vch .f{background:#2fa8771f;color:#1d7a55}.vch .a{background:#d9573f1f;color:#b23d27}
+.tline .tlk{background:none;border:0;padding:0;font:inherit;color:inherit;font-weight:700;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+.tline small{font-weight:400;opacity:.85}
+.linkbtn{background:none;border:0;padding:4px 0;color:var(--blue,#1f5fa8);font:inherit;font-size:13.5px;cursor:pointer;text-decoration:underline}
+
+/* rankings: the top and the bottom above the full list */
+#rankStandS[hidden],#rankAllH[hidden]{display:none}
+#rankStandS{margin:22px 0 0}
+#rankStandS .ksh{margin-bottom:14px}
+#rankStandS .rsh{margin:0 0 4px}
+.rsh{font-size:21px;margin:8px 0 14px}
+.stc .stv{font-size:17px;white-space:nowrap;color:var(--ink)}
+@media (max-width:560px){
+  .topics .vr{grid-template-columns:minmax(0,1fr) auto;row-gap:5px}
+  .topics .vr>.vb{grid-column:1/-1;grid-row:2}
+}
+
+/* stances on the core issues: a neutral scale, not good or bad */
+details.iss{border:1px solid var(--line);border-radius:14px;margin:0 0 10px;background:var(--card)}
+details.iss>summary{list-style:none;cursor:pointer;padding:12px 14px 10px}
+details.iss>summary::-webkit-details-marker{display:none}
+details.iss[open]>summary{border-bottom:1px dashed var(--line)}
+.iss .ih{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.iss .ih b{font-size:15.5px}
+.iss .ih small{color:var(--mute);font-size:12.5px}
+.iss .ih small::after{content:' ▾';font-size:10px}
+.iss[open] .ih small::after{content:' ▴'}
+.scale{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,1.3fr) minmax(0,1fr);gap:8px;align-items:center;margin:9px 0 6px;font-size:12px}
+.scale .pole{color:var(--mute);line-height:1.25}
+.scale .pole.p{text-align:start}.scale .pole.m{text-align:end}
+.scale .trk{position:relative;height:8px;border-radius:8px;background:linear-gradient(90deg,#c9d3e1,#eef1f5 50%,#c9d3e1)}
+.scale .trk i{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:var(--n8,#14273f);border:3px solid #fff;box-shadow:0 1px 4px #0004;translate:-50% -50%}
+html[dir=rtl] .scale .trk i{translate:50% -50%}
+.iss .iw{margin:0;font-size:13.5px;color:var(--ink)}
+.iss .iw .num{color:var(--mute)}
+.iss .dis{color:#9a5b00;font-weight:600}
+.iss .ibody{padding:10px 14px 12px}
+.iss .iq{margin:0 0 10px;color:var(--mute);font-size:13px}
+.vbills .inote{display:block;font-size:13.5px}
+.vbills .inote+a{font-size:12.5px;color:var(--mute)}
+.vch .ag{background:#f4a1361f;color:#9a5b00}
+.vch .dir{background:none;color:var(--mute);font-weight:500;padding-inline:2px}
+@media (max-width:560px){.scale{grid-template-columns:1fr 1fr}.scale .trk{grid-column:1/-1;grid-row:2}}
+
+.issgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;align-items:start;margin-bottom:8px}
+.issgrid details.iss{margin:0}
+.issgrid details.iss[open]{grid-column:1/-1}
+.pushbox{margin-top:22px;max-width:620px}
+
+.sumt .suml{color:var(--mute)}
+.sumt a.sumst{color:inherit;text-decoration:none;border-bottom:1px dotted var(--mute)}
+.sumt a.sumst:hover{border-bottom-style:solid}
+.pushbox{margin-top:22px;max-width:640px}
+details.iss{scroll-margin-top:90px}

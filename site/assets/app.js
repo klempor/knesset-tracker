@@ -279,7 +279,11 @@ function cardHTML(pid) {
     const L = D.topics?.labels || {}, T = Object.entries(xc?.topics?.i || {}).filter(([t, n]) => t !== 'other' && n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const e = (p.expenses || [])[0], more = e?.rank && e.of > 1 ? Math.round((e.of - e.rank) / (e.of - 1) * 100) : null;
     const lines = [];
-    if (T.length) lines.push(`<div class="cl"><span>${gx(p, 'מקדם', 'מקדמת')}</span><b>${T.map(([t]) => esc(L[t] || t)).join(' · ')}</b></div>`);
+    if (T.length) lines.push(`<div class="cl"><span>${gx(p, 'מקדם חקיקה', 'מקדמת חקיקה')}</span><b>${T.map(([t]) => esc(L[t] || t)).join(' · ')}</b></div>`);
+    // where they stand: the issues they voted on consistently (this Knesset, else the last one)
+    const stOf = x => clearStances(x).slice(0, 3).map(e => e[2].side);
+    const S0 = stOf(xc), S = S0.length ? S0 : prev ? stOf(p.k[prev]) : [];
+    if (S.length) lines.push(`<div class="cl"><span>עמדה ברורה בהצבעות</span><b>${S.map(esc).join(' · ')}${!S0.length ? ` <small>(הכנסת ה-${prev})</small>` : ''}</b></div>`);
     if (e) lines.push(`<div class="cl"><span>הוצאות לשכה</span><b>${esc(nis(e.total))} <small>ב-${esc(e.period)}</small>${more != null ? ` <em style="color:${heat(100 - more)}">${more >= 50 ? `יותר מ-${more}%` : `פחות מ-${100 - more}%`} מחברי הכנסת</em>` : ''}</b></div>`);
     return lines.length ? `<div class="clines">${lines.join('')}</div>` : '' })()}${px ? `<div class="prevk">בכנסת ה-${prev}: ציון${px.track === 'minister' ? ' ' + gx(p, 'שר', 'שרה') : ''} <b style="color:${scol(px.score)}">${Math.round(px.score)}</b> · מקום ${px.rank} מתוך ${px.of}${px.track === 'minister' ? ' שרים' : ''}</div>` : ''}${m?.moved ? `<div class="f" style="padding:0 14px 10px;font-size:13px;color:var(--mute)">${esc(m.moved.note)}</div>` : ''}
   <div class="go">${p.k && Object.keys(p.k).length ? `<a class="pri" href="#mk-${p.id}">לדף המלא ←</a><a href="#compare-${p.id}">השוואה</a>` : ''}</div>`;
@@ -628,7 +632,7 @@ const pillRows = (x, ranks) => pillarsOf(x).map(([pn, v, w]) => `<div class="plr
 const whyNo = (p, x, k, short) => {
   if (!x) return '';
   if (x.track === 'speaker') return short ? 'יו"ר הכנסת · לא מדורג' : 'יו"ר הכנסת לא מדורג: הוא מנהל את הדיונים ולא משתתף בהם כמו חבר כנסת.';
-  if (x.track === 'short' && x.minTo) return short ? gx(p, 'סיים', 'סיימה') + ' כשר · עוד אין ציון' : `${gx(p, 'כיהן', 'כיהנה')} כ${gx(p, 'שר', 'שרה')} בממשלה היוצאת עד ${dt(x.minTo)}, ומאז ${gx(p, 'חבר', 'חברת')} כנסת מן המניין. עוד מוקדם מדי לציון כ${gx(p, 'חבר', 'חברת')} כנסת: נדרשים שלושה שבועות לפחות.`;
+  if (x.track === 'short' && x.minTo) return short ? gx(p, 'סיים', 'סיימה') + ` כשר · ציון ראשון ב-${dt(new Date(Date.parse(x.minTo) + 21 * 864e5).toISOString())}` : `${gx(p, 'כיהן', 'כיהנה')} כ${gx(p, 'שר', 'שרה')} בממשלה היוצאת עד ${dt(x.minTo)}, ומאז ${gx(p, 'חבר', 'חברת')} כנסת מן המניין. בזמן שכיהנו כשרים, שרים אינם מגישים הצעות חוק פרטיות ושאילתות ואינם חברים בוועדות, ולכן הימים האלה אינם נמדדים כעבודת חבר כנסת. ציון ביניים ניתן אחרי שלושה שבועות כחבר כנסת מן המניין${x.interim ? `, והוא צפוי להופיע ב-${dt(new Date(Date.parse(x.minTo) + 21 * 864e5).toISOString())}` : ''}.`;
   if (x.track === 'short') return x.interim ? (short ? 'חדש/ה בכנסת · עוד אין ציון' : `${gx(p, 'מכהן', 'מכהנת')} פחות משלושה שבועות, ולכן עוד אין ציון.`) : (short ? 'כהונה קצרה · אין ציון' : `${gx(p, 'כיהן', 'כיהנה')} בכנסת ה-${k} פחות משלושה חודשים, ולכן אין מספיק נתונים לציון.`);
   if (x.track === 'minister') { const q = x.minister?.q || 0;
     return short ? (q < 5 ? gx(p, 'שר', 'שרה') + ' · מעט מדי שאילתות למדידה' : 'מסלול השרים · עוד אין ציון') : `${gx(p, 'שר נמדד', 'שרה נמדדת')} בעיקר לפי המענה של המשרד לשאילתות של חברי הכנסת (70% מהציון). ${q < 5 ? `בזמן הכהונה הופנו למשרד ${q ? 'רק ' + q + ' שאילתות' : 'אפס שאילתות'}, מעט מדי כדי למדוד מענה, ולכן אין ציון שר: נוכחות לבדה אינה השוואה הוגנת לשרים שנמדדים גם על מענה.` : 'עוד אין מספיק נתונים לחישוב.'}` }
@@ -793,7 +797,8 @@ function summaryBox(p, k) {
   const months = Math.max(1, Math.round(x.mkDays / 30.44));
   return `<div class="sumbox"><p class="sumh">${x.interim || k === NOW.knesset ? `${gx(p, 'מכהן', 'מכהנת')} מאז ${dt(x.mkFrom)}` : `${months} חודשים בכנסת ה-${k}`} · ${head}</p>
     ${good.length || bad.length ? `<div class="traits">${good.map(t => `<span class="tg good">${esc(t)}</span>`).join('')}${bad.map(t => `<span class="tg bad">${esc(t)}</span>`).join('')}</div>` : x.score != null ? `<p class="sumn">אין תחום שבו ${gx(p, 'הוא בולט', 'היא בולטת')} במיוחד לטובה או לרעה: ${gx(p, 'קרוב', 'קרובה')} לאמצע בכל הרכיבים.</p>` : ''}
-    ${pushes.length ? `<p class="sumt">${gx(p, 'מקדם', 'מקדמת')} בעיקר: ${pushes.map(([t, n]) => `<b>${esc(L[t] || t)}</b> <small>(${n})</small>`).join(' · ')}</p>` : ''}
+    ${pushes.length ? `<p class="sumt"><span class="suml">${gx(p, 'מקדם בעיקר חקיקה בנושאי', 'מקדמת בעיקר חקיקה בנושאי')}</span> ${pushes.map(([t, n]) => `<b>${esc(L[t] || t)}</b> <small>(${n} הצעות)</small>`).join(' · ')}</p>` : ''}
+    ${(() => { const C = clearStances(x).slice(0, 4); return C.length ? `<p class="sumt"><span class="suml">${gx(p, 'עמדה ברורה בהצבעות', 'עמדה ברורה בהצבעות')}</span> ${C.map(([, q, L]) => `<a href="#" class="sumst" data-go-i="${esc(q.id)}">${esc(q.l)}: <b>${esc(L.side)}</b></a>`).join(' · ')}</p>` : '' })()}
     ${altNote(p, x) ? `<p class="sumt">${altNote(p, x)}</p>` : ''}</div>`;
 }
 function kBlock(p, k) {
@@ -811,7 +816,7 @@ function kBlock(p, k) {
   const b = x.bills, mx = Math.max(1, b.init);
   if (!onlyMin || b.init || b.joined) h += sec('חקיקה', `הכנסת ה-${k}`, `<div class="funnel">${[[gx(p, 'הצעות חוק שיזם (ראשון או שותף)', 'הצעות חוק שיזמה (ראשונה או שותפה)'), b.init], ['עברו קריאה טרומית', b.prelim], ['עברו קריאה ראשונה', b.first], ['הפכו לחוק', b.law]].map(([l, v]) => `<div class="fr"><span>${l}</span><div class="t"><i data-w="${v / mx * 100}" style="width:0"></i></div><b class="num">${fmt(v, 0)}</b></div>`).join('')}</div>
   <div class="bsplit"><div><b class="num">${fmt(b.lead, 0)}</b><span>${gx(p, 'כיוזם ראשון', 'כיוזמת ראשונה')}</span><em>נספר בציון</em></div><div><b class="num">${fmt(b.init - b.lead, 0)}</b><span>${gx(p, 'כיוזם שותף', 'כיוזמת שותפה')}</span><em>נספר רק אם ההצעה התקדמה</em></div><div><b class="num">${fmt(b.joined, 0)}</b><span>${gx(p, 'הצטרף', 'הצטרפה')} אחרי ההגשה</span><em>לא נספר</em></div></div>
-  ${p.billsFile ? inFold(`${gx(p, 'כל הצעות החוק שלו', 'כל הצעות החוק שלה')} (${fmt(b.init + b.joined, 0)})`, '<div id="billsBox"><p class="sub" style="margin:0">טוען…</p></div>', 'id="billsFold"') : ''}`);
+  ${p.billsFile ? inFold(`${gx(p, 'כל הצעות החוק שלו', 'כל הצעות החוק שלה')} (${fmt(b.init + b.joined, 0)})`, '<div id="billsBox"><p class="sub" style="margin:0">טוען…</p></div>', 'id="billsFold"') : ''}${pushBox(p, x, k)}`);
   h += topicBox(p, x, k);
   const ro = x.roles.filter(r => POS[r.pos]);
   h += cmtTable(p, x, k);
@@ -833,24 +838,63 @@ function cmtTable(p, x, k) {
   return sec('ועדות', `${L.length} ועדות${tot ? ` · ${Math.round(att / tot * 100)}% נוכחות בסך הכול` : ''}`, `<div class="ctable">${rows}</div><p class="sub" style="font-size:13px;margin:10px 0 0">נוכחות = בכמה מישיבות הוועדה, בזמן ש${gx(p, 'היה חבר', 'הייתה חברה')} בה, ${gx(p, 'הוא מופיע', 'היא מופיעה')} ברשימת הנוכחים בפרוטוקול. לחיצה על ועדה – לדף שלה.</p>`);
 }
 // what they push and how they vote, by topic
-function topicBox(p, x, k, party) {
-  const T = x.topics; if (!T) return ''; const L = D.topics?.labels || {};
-  const W = party ? { push: 'מה הסיעה מקדמת', psub: 'הצעות חוק שחברי הסיעה יזמו (ראשון או שותף), לפי נושא; הצעה של כמה חברים נספרת פעם אחת לכל אחד', vote: 'איך חברי הסיעה מצביעים', sup: 'תומכים בעקביות', opp: 'מתנגדים בעיקר' } : { push: gx(p, 'מה הוא מקדם', 'מה היא מקדמת'), psub: `הצעות חוק ש${gx(p, 'יזם', 'יזמה')} (ראשון או שותף), לפי נושא`, vote: `איך ${gx(p, 'הוא מצביע', 'היא מצביעה')}`, sup: gx(p, 'תומך בעקביות', 'תומכת בעקביות'), opp: gx(p, 'מתנגד בעיקר', 'מתנגדת בעיקר') };
-  const minV = party ? 15 : 5;
-  const ini = Object.entries(T.i || {}).filter(([t]) => t !== 'other').sort((a, b) => b[1] - a[1]);
-  const vt = Object.entries(T.v || {}).filter(([t, [f, a]]) => t !== 'other' && f + a >= 3).sort((a, b) => (b[1][0] + b[1][1]) - (a[1][0] + a[1][1]));
-  if (!ini.length && !vt.length) return '';
-  const mx = Math.max(1, ...ini.map(e => e[1]));
-  const push = ini.slice(0, 7).map(([t, n]) => `<div class="tr"><span>${esc(L[t] || t)}</span><span class="t"><i style="width:${f2(n / mx * 100)}%"></i></span><b class="num">${n}</b></div>`).join('');
-  const share = ([, [f, a]]) => a / (f + a);
-  const opp = vt.filter(e => share(e) >= .6 && e[1][1] >= minV).sort((a, b) => share(b) - share(a)).slice(0, 3);
-  const sup = vt.filter(e => share(e) <= .15 && e[1][0] >= minV).sort((a, b) => b[1][0] - a[1][0]).slice(0, 3);
-  const votes = vt.slice(0, 8).map(([t, [f, a]]) => `<div class="vr"><span>${esc(L[t] || t)}</span><span class="vb"><i class="f" style="width:${f2(f / (f + a) * 100)}%"></i><i class="a" style="width:${f2(a / (f + a) * 100)}%"></i></span><small class="num">${f} בעד · ${a} נגד</small></div>`).join('');
-  return sec('נושאים', `הכנסת ה-${k}`, `<div class="topics"><div><h4 class="sh4">${W.push}</h4><p class="tsub">${W.psub}</p>${push || '<p class="tsub">אין הצעות חוק פרטיות.</p>'}</div>
-    <div><h4 class="sh4">${W.vote}</h4><p class="tsub">ההצבעות במליאה על הצעות חוק (טרומית, ראשונה ושלישית), לפי נושא. <span class="tlg f"></span>בעד <span class="tlg a"></span>נגד</p>${votes || '<p class="tsub">אין מספיק הצבעות.</p>'}
-    ${sup.length ? `<p class="tline good">${W.sup}: ${sup.map(e => esc(L[e[0]])).join(', ')}</p>` : ''}${opp.length ? `<p class="tline bad">${W.opp}: ${opp.map(e => `${esc(L[e[0]])} (${Math.round(share(e) * 100)}% נגד)`).join(', ')}</p>` : ''}</div></div>
-    <p class="sub" style="font-size:13px;margin:12px 0 0">הנושא של כל הצעה נקבע אוטומטית לפי השם שלה והוועדה שדנה בה, ולכן ייתכנו טעויות בודדות. בהצבעות במליאה יש משמעת סיעתית חזקה: חברי האופוזיציה מצביעים נגד רוב הצעות הממשלה, ולהפך.</p>`);
+// where a member stands on an issue, in words: consistent, mostly, mixed with a lean, or no lean
+function leanOf(q, a, b) {
+  const n = a + b, s = a / n, side = s >= .5 ? q.plus : q.minus, m = Math.max(s, 1 - s);
+  return { s, side, m, clear: n >= 3 && m >= .8, txt: m >= .9 ? `בעקביות בכיוון <b>${esc(side)}</b>` : m >= .7 ? `ברוב המקרים בכיוון <b>${esc(side)}</b>` : m >= .55 ? `באופן מעורב, עם נטייה ל<b>${esc(side)}</b>` : 'באופן מעורב, בלי נטייה ברורה' };
 }
+// the issues a member voted on clearly, for the summaries
+function clearStances(x) {
+  return (D.topics?.issues || []).map(q => { const v = x?.topics?.is?.[q.id]; if (!v) return null; const L = leanOf(q, v[0], v[1]); return L.clear ? [v[0] + v[1], q, L] : null })
+    .filter(Boolean).sort((a, b) => b[0] - a[0]);
+}
+// what a member pushes: their bills by topic (under legislation)
+function pushBox(p, x, k, party) {
+  const T = x.topics; if (!T) return ''; const L = D.topics?.labels || {}, SL = D.topics?.subs || {};
+  const ini = Object.entries(T.i || {}).filter(([t]) => t !== 'other').sort((a, b) => b[1] - a[1]);
+  if (!ini.length) return '';
+  const mx = Math.max(1, ...ini.map(e => e[1]));
+  const rows = ini.slice(0, 7).map(([t, n]) => { const top = Object.entries(T.si || {}).filter(([z]) => SL[z]?.[0] === t).sort((a, b) => b[1] - a[1])[0];
+    return `<div class="tr"><span>${esc(L[t] || t)}${top && top[1] >= 2 ? `<small class="tsb">בעיקר ${esc(SL[top[0]][1])}</small>` : ''}</span><span class="t"><i style="width:${f2(n / mx * 100)}%"></i></span><b class="num">${n}</b></div>` }).join('');
+  return `<div class="pushbox"><h4 class="sh4">${party ? 'מה הסיעה מקדמת' : gx(p, 'מה הוא מקדם', 'מה היא מקדמת')}: הצעות החוק לפי נושא</h4><p class="tsub">${party ? 'הצעות חוק שחברי הסיעה יזמו (ראשון או שותף); הצעה של כמה חברים נספרת פעם אחת לכל אחד' : `הצעות חוק ש${gx(p, 'יזם', 'יזמה')} (ראשון או שותף), עם תת-הנושא העיקרי`}</p><div class="topics">${rows}</div></div>`;
+}
+// how a member votes on the core issues
+function topicBox(p, x, k, party) {
+  const T = x.topics; if (!T) return ''; const IS = D.topics?.issues || [];
+  const st = IS.map(q => ({ q, v: T.is?.[q.id] })).filter(e => e.v && e.v[0] + e.v[1] >= 2).sort((a, b) => (b.v[0] + b.v[1]) - (a.v[0] + a.v[1]));
+  if (!st.length) return '';
+  const lists = !party && p?.votesFile;
+  const issue = ({ q, v: [a, b, d] }) => { const n = a + b, Lq = leanOf(q, a, b);
+    const who = party ? 'חברי הסיעה הצביעו' : gx(p, 'הצביע', 'הצביעה');
+    return `<details class="iss" data-i="${esc(q.id)}"><summary><div class="ih"><b>${esc(q.l)}</b><small class="num">${n} הצבעות</small></div>
+      <div class="scale" role="img" aria-label="${esc(`${q.l}: ${a} הצבעות בכיוון ${q.plus}, ${b} בכיוון ${q.minus}`)}"><span class="pole p">${esc(q.plus)}</span><span class="trk"><i style="inset-inline-start:${f2((1 - Lq.s) * 100)}%"></i></span><span class="pole m">${esc(q.minus)}</span></div>
+      <p class="iw">${who} ${Lq.txt}${a && b ? ` <span class="num">(${a} מול ${b})</span>` : ''}${d ? ` · <span class="dis">${party ? `${d} הצבעות של חברים נגד רוב הסיעה` : `${d} ${d === 1 ? 'הצבעה' : 'הצבעות'} נגד עמדת הסיעה`}</span>` : ''}</p></summary>
+      <div class="ibody"><p class="iq">${esc(q.about)}.</p>${lists ? `<div class="ibl" data-k="${esc(k)}" data-pid="${p.id}"><p class="tsub">טוען…</p></div>` : ''}</div></details>` };
+  return sec(party ? 'דפוס ההצבעה של הסיעה' : 'דפוס ההצבעה', `הכנסת ה-${k}`, `<div class="topics2"><p class="tsub">${party ? 'כל ההצבעות של חברי הסיעה' : `איך ${gx(p, 'הצביע', 'הצביעה')}`} על הצעות שנוקטות צד בסוגיות המרכזיות.${lists ? ' פתחו סוגיה כדי לראות את ההצעות עצמן ומה כל אחת עושה.' : ''}</p><div class="issgrid">${st.map(issue).join('')}</div></div>
+    <p class="sub" style="font-size:13px;margin:12px 0 0">רוב ההצבעות במליאה (התקציב, פיזור הכנסת, חוקי הבחירות ורוב הצעות הממשלה) מתחלקות לפי קואליציה ואופוזיציה ולא מלמדות על עמדה, ולכן הן לא כאן. כאן רק הצעות שנוקטות צד בסוגיה מהותית, וכיוון כל הצעה נקבע לפי מה שהיא עושה, לא לפי מי שהגיש אותה: ועדת חקירה ממלכתית וועדה שחבריה ממונים בהסכמה פוליטית הן שני כיוונים הפוכים. "נגד עמדת הסיעה": כשרוב הסיעה (פי שניים לפחות) הצביע הפוך.</p>`);
+}
+// the bills behind an issue: what each does, and how the member voted at each reading
+const VJ = {};
+const getJ = u => VJ[u] ||= fetch(u, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json() }).catch(e => { delete VJ[u]; throw e });
+const STG = { prelim: 'טרומית', first: 'ראשונה', second: 'שנייה', third: 'שלישית' };
+async function issueBills(d) {
+  const box = d.querySelector('.ibl'); if (!box || box.dataset.done) return; box.dataset.done = 1;
+  const k = box.dataset.k, pid = box.dataset.pid, id = d.dataset.i, q = (D.topics?.issues || []).find(z => z.id === id);
+  try {
+    const [K, M] = await Promise.all([getJ(`v/k${k}.json`), getJ(`v/${pid}.json`)]);
+    const mine = M[k] || [[], [], []], dis = new Set(mine[2] || []), rows = {};
+    [0, 1].forEach(side => mine[side].forEach(vid => { const v = K.v[vid]; const is = v && K.i?.[v[0]]; if (!is || is[0] !== id) return;
+      (rows[v[0]] ||= { bid: v[0], name: K.b[v[0]]?.[0] || '', dir: is[1], note: is[2], v: [] }).v.push([v[1], v[2], side, dis.has(+vid)]) }));
+    const list = Object.values(rows).map(r => (r.v.sort((a, b) => a[0].localeCompare(b[0])), r.last = r.v[r.v.length - 1][0], r)).sort((a, b) => b.last.localeCompare(a.last));
+    const line = r => { const plus = vs => (vs === 0) === (r.dir > 0);
+      return `<li><b class="inote">${esc(r.note)}</b><a href="https://main.knesset.gov.il/Activity/Legislation/Laws/Pages/LawBill.aspx?t=lawsuggestionssearch&lawitemid=${encodeURIComponent(r.bid)}" target="_blank" rel="noopener">${esc(r.name)}</a>
+        <span class="vch">${r.v.map(([dd, stg, sd, ag]) => `<span class="${sd ? 'a' : 'f'}" title="${esc(dt(dd))}">${STG[stg] || stg}: ${sd ? 'נגד' : 'בעד'}</span>${ag ? '<span class="ag">נגד הסיעה</span>' : ''}`).join('')}<span class="dir">כלומר בכיוון ${esc(plus(r.v[r.v.length - 1][2]) ? q.plus : q.minus)}</span></span></li>` };
+    const N = 8;
+    box.innerHTML = list.length ? `<ul class="vbills">${list.slice(0, N).map(line).join('')}</ul>${list.length > N ? `<button type="button" class="linkbtn vmore">כל ${list.length} ההצעות</button>` : ''}` : '<p class="tsub">לא נמצאו ההצבעות.</p>';
+    box.querySelector('.vmore')?.addEventListener('click', e => { box.querySelector('.vbills').innerHTML = list.map(line).join(''); e.target.remove() });
+  } catch (e) { delete box.dataset.done; box.innerHTML = '<p class="tsub">לא הצלחנו לטעון את ההצבעות.</p>' }
+}
+document.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details.iss') && d.open) issueBills(d) }, true);
 // the median spend on one expense category in one period, among the members who reported that period
 const CATMED = {};
 const catMed = (period, name) => { const key = period + '|' + name; if (key in CATMED) return CATMED[key]; const v = P.map(q => (q.expenses || []).find(e => e.period === period)).filter(Boolean).map(e => (e.items.find(i => i[0] === name) || [0, 0])[1]).sort((a, b) => a - b); return CATMED[key] = v.length ? v[Math.floor(v.length / 2)] || null : null };
@@ -1060,7 +1104,7 @@ function partyPage(key) {
   </div>
   <div class="figs" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:30px">${[[p.voteRate != null ? fmt(p.voteRate, 0) + '%' : '—', 'השתתפות ממוצעת בהצבעות'], [p.cmtRate != null ? fmt(p.cmtRate) + '%' : '—', 'נוכחות ממוצעת בוועדות'], [fmt(p.bills, 0), 'הצעות חוק (יוזם ראשון)'], [fmt(p.laws, 0), 'חוקים שעברו'], [fmt(p.queries, 0), 'שאילתות']].map(([b, t]) => `<div><b class="num">${esc(b)}</b><span>${esc(t)}</span></div>`).join('')}</div>
   ${Object.keys(p.pillars || {}).length ? `<div class="box" style="margin-bottom:30px"><h3>ציון המפלגה לפי תחומים <small>ממוצע הציונים של חברי הכנסת בסיעה בכל תחום</small></h3><div class="pls">${pillRows({ track: 'mk', pillars: p.pillars })}</div></div>` : ''}
-  ${(() => { const T = { i: {}, v: {} }; ms.forEach(m => { const t = m.k[k]?.topics; if (!t) return; for (const [a, n] of Object.entries(t.i || {})) T.i[a] = (T.i[a] || 0) + n; for (const [a, [f, g]] of Object.entries(t.v || {})) { const o = T.v[a] = T.v[a] || [0, 0]; o[0] += f; o[1] += g } }); return topicBox(null, { topics: T }, k, true) })()}
+  ${(() => { const T = { i: {}, v: {}, si: {}, sv: {}, is: {} }; ms.forEach(m => { const t = m.k[k]?.topics; for (const [a, z] of Object.entries(t?.is || {})) { const o = T.is[a] = T.is[a] || [0, 0, 0]; o[0] += z[0]; o[1] += z[1]; o[2] += z[2] } if (!t) return; for (const [a, n] of Object.entries(t.i || {})) T.i[a] = (T.i[a] || 0) + n; for (const [a, [f, g]] of Object.entries(t.v || {})) { const o = T.v[a] = T.v[a] || [0, 0]; o[0] += f; o[1] += g } for (const [a, n] of Object.entries(t.si || {})) T.si[a] = (T.si[a] || 0) + n; for (const [a, [f, g]] of Object.entries(t.sv || {})) { const o = T.sv[a] = T.sv[a] || [0, 0]; o[0] += f; o[1] += g } }); const pb = pushBox(null, { topics: T }, k, true); return topicBox(null, { topics: T }, k, true) + (pb ? sec('חקיקה', `הכנסת ה-${k}`, pb) : '') })()}
   <h2 style="font-size:30px;margin-bottom:6px">חברי הסיעה</h2><p class="sub" style="margin:0 0 16px">לפי הציון${p.interim ? ' (ביניים)' : ''}: כל הפעילות של כל אחד, מושווית לחברי הגוש שלו. שרים נמדדים במסלול נפרד.</p>
   <div class="pgrid">${ms.map(m => pcard(m, k)).join('')}</div>`;
 }
@@ -1108,11 +1152,23 @@ function rankings(tab) {
     $('#rankNote').textContent = R.note(k);
     $('#rankList').innerHTML = rows.map((p, i) => { const x = vx(p), v = get(x); const bl = early ? sideChip(NMNOW[p.id]) : mkb(x) && x.track === 'mk' ? `<span class="chip ${mkb(x)}">${mkb(x) === 'co' ? 'קואליציה' : 'אופוזיציה'}</span>` : ''; const two = !early && p.k[k].alt?.score != null ? ` · <em class="two">${x.track === 'minister' ? 'גם בדירוג חברי הכנסת' : 'גם בדירוג השרים'}</em>` : ''; return `<a class="rl-row" href="#mk-${p.id}"><span class="n">${i + 1}</span>${av(p, '', fcol(x.faction))}<span><b>${esc(p.name)}</b><small>${esc(early && NMNOW[p.id] ? NMNOW[p.id].faction : x.faction)}${!early && k !== NOW.knesset && serving(p) ? ' · מכהן/ת עכשיו' : ''}${two} ${bl}</small></span><div class="bb"><i style="width:${clamp(v / mx * 100, 1, 100)}%;background:${R.max ? heat(v) : 'var(--n6)'}"></i></div><span class="val num" style="font-size:${R.max ? 19 : 15}px">${show(x).replace(/<small>/, '<small style="display:block;font:500 12px var(--sans);color:var(--mute)">')}</span></a>` }).join('');
   }
+  rankStand(k, early);
   $$('#rankTabs button').forEach(b => b.addEventListener('click', () => go('#rankings-' + b.dataset.r)));
   $$('#rankK button').forEach(b => b.addEventListener('click', () => { RKK = b.dataset.rk; rankings(RK) }));
   $$('#rankBloc button').forEach(b => b.addEventListener('click', () => { RBL = b.dataset.bl; rankings(RK) }));
 }
 let RBL = '';
+// the top of the overall ranking next to its bottom, above the full list
+function rankStand(k, early) {
+  const L = early ? [] : P.filter(p => { const x = asT(p.k[k], 'mk'); return x?.score != null && x.track === 'mk' && (k !== NOW.knesset || NMNOW[p.id]) }).sort((a, b) => asT(b.k[k], 'mk').score - asT(a.k[k], 'mk').score);
+  const n = Math.min(5, Math.floor(L.length / 2)), sec = $('#rankStandS'); sec.hidden = n < 3; $('#rankAllH').hidden = sec.hidden; if (sec.hidden) return;
+  const pre = k === NOW.knesset ? '#' : `#k${k}/`;
+  const card = (p, good) => { const x = asT(p.k[k], 'mk'), t = traits(p, k, 'mk'), line = good ? t.good[0] : t.bad[0];
+    return `<a class="stc" href="${pre}mk-${p.id}">${face(p.id) ? `<img src="${face(p.id)}" alt="" loading="lazy">` : `<span class="ini">${esc(initials(p.name))}</span>`}<span class="stn"><b>${esc(p.name)}</b><small>${plogo(x.faction, 'xs')}${esc(x.faction)} · ${blocName(mkb(x))}</small>${line ? `<em class="${good ? 'good' : 'bad'}">${esc(line)}</em>` : ''}</span>${ring(x.score)}</a>` };
+  $('#rankStandH').textContent = `המובילים מול התחתית · הכנסת ה-${k}`;
+  $('#rankStandN').innerHTML = `לפי הציון הכללי${isInterim(k) ? ' (<b>ציון ביניים</b>)' : ''}. כל חבר כנסת מושווה לחברי הגוש שלו, כך שקואליציה ואופוזיציה נמדדות באותו סרגל. שרים מדורגים בנפרד.`;
+  $('#rankStand').innerHTML = `<div class="stcol"><h3 class="sth up">בראש הדירוג</h3>${L.slice(0, n).map(p => card(p, true)).join('')}</div><div class="stcol"><h3 class="sth down">בתחתית הדירוג</h3>${L.slice(-n).reverse().map(p => card(p, false)).join('')}</div>`;
+}
 
 // ======================================================================================
 // COMPARE
@@ -1333,3 +1389,6 @@ async function load() {
 addEventListener('claude:export', e => { if (!P.length) return; e.detail.setRows('#mgrid', P.map(p => { const k = latestK(p), x = p.k[k]; return { 'שם': p.name, 'כנסת': k, 'מפלגה': x.faction, 'ציון': x.score ?? '', 'השתתפות בהצבעות %': x.voteRate ?? '', 'הצעות חוק': x.bills.init, 'חוקים': x.bills.law, 'דוא"ל': p.contact?.email || '' } })) });
 load().catch(e => { console.error(e); const h = $('.chamber h1'); if (h) h.textContent = 'שגיאה בטעינת הנתונים' });
 })();
+
+document.addEventListener('click', e => { const a = e.target.closest('a[data-go-i]'); if (!a) return; e.preventDefault();
+  const d = document.querySelector(`.view:not([hidden]) details.iss[data-i="${CSS.escape(a.dataset.goI)}"]`); if (!d) return; d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }) });

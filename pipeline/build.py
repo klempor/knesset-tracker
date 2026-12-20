@@ -10,7 +10,8 @@ import os
 import statistics as st
 from datetime import date, datetime, timedelta
 
-from topics import classify, LABEL as TOPIC_LABEL, ORDER as TOPIC_ORDER
+from issues import issue_of, ISSUES
+from topics import classify, classify_sub, short_name, LABEL as TOPIC_LABEL, ORDER as TOPIC_ORDER, SUB_LABEL, SUB_PARENT
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 C = os.path.join(ROOT, "data", "cache")
@@ -322,28 +323,33 @@ def bill_topics(A):
     sorted by name, from bills.json."""
     V = load("votes.json", None)
     B = load("bills.json", None)
-    topic, kn_of = {}, {}
+    topic, kn_of, subt = {}, {}, {}
     if V:
         for bid, kn, name, sub, cid, sid in V["bills"]:
             topic[bid] = classify(name, A["cm"].get(str(cid)) if cid else None)
+            subt[bid] = classify_sub(name, topic[bid])
             kn_of[bid] = kn
     if B:
         for bid, b in B["bills"].items():
             if int(bid) not in topic:
                 topic[int(bid)] = classify(b[1])
+                subt[int(bid)] = classify_sub(b[1], topic[int(bid)])
                 kn_of[int(bid)] = b[0]
-    return topic, kn_of, V
+    return topic, kn_of, V, subt
 
 
-def person_topics(pid, kn, topic, kn_of, V, B_people):
+def person_topics(pid, kn, topic, kn_of, V, B_people, subt=None):
     """What a member pushes and opposes, by topic, in one Knesset: bills they initiated (first or
     co-initiator; joining later is a signature, not work), and how they voted in the plenum's main
     votes on bills of each topic (preliminary, first and final reading)."""
-    ini, vote = {}, {}
+    ini, vote, sini, svote = {}, {}, {}, {}
+    subt = subt or {}
     for bid, role in B_people.get(str(pid), []):
         if role in (1, 2) and kn_of.get(bid) == int(kn):
             t = topic.get(bid, "other")
             ini[t] = ini.get(t, 0) + 1
+            if subt.get(bid):
+                sini[subt[bid]] = sini.get(subt[bid], 0) + 1
     if V:
         for vid, (bid, day, st) in V["votes"].items():
             if kn_of.get(bid) != int(kn):
@@ -356,7 +362,100 @@ def person_topics(pid, kn, topic, kn_of, V, B_people):
                 continue
             t = topic.get(bid, "other")
             vote.setdefault(t, [0, 0])[k] += 1
-    return {"i": ini, "v": vote}
+            if subt.get(bid):
+                svote.setdefault(subt[bid], [0, 0])[k] += 1
+    out = {"i": ini, "v": vote}
+    if sini:
+        out["si"] = sini
+    if svote:
+        out["sv"] = svote
+    return out
+
+
+def faction_at(people):
+    """pid -> [(from, to, faction)], to tell a member's faction on the day of a vote."""
+    out = {}
+    for p in people:
+        for x in p["k"].values():
+            for f in x.get("factions", []):
+                out.setdefault(p["id"], []).append((f.get("s") or "", f.get("e") or "9999", f["name"]))
+    return out
+
+
+def write_votes(people, topic, subt, kn_of, V):
+    """The plenum votes behind the topics, for the profile to show which bills a member voted for
+    and against: site/v/k<kn>.json lists each Knesset's votes and bills once, and site/v/<id>.json
+    each member's votes in them (only vote ids). The profile loads them when a topic is opened."""
+    out_dir = os.path.join(os.path.dirname(OUT), "v")
+    os.makedirs(out_dir, exist_ok=True)
+    for f in os.listdir(out_dir):
+        os.remove(os.path.join(out_dir, f))
+    if not V:
+        return
+    names = {bid: name for bid, kn, name, *_ in V["bills"]}
+    by_k = {}
+    for vid, (bid, day, st) in V["votes"].items():
+        kn = kn_of.get(bid)
+        if kn is None or vid not in V["res"]:
+            continue
+        K = by_k.setdefault(str(kn), {"v": {}, "b": {}})
+        K["v"][vid] = [bid, day, st]
+        K["b"][str(bid)] = [short_name(names.get(bid, "")), topic.get(bid, "other"), subt.get(bid)]
+        iss = issue_of(names.get(bid, ""))
+        if iss:
+            K.setdefault("i", {})[str(bid)] = list(iss)
+    for kn, K in by_k.items():
+        json.dump(K, open(os.path.join(out_dir, f"k{kn}.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+    # a vote against one's own faction: the faction (on the day) voted at least two to one the
+    # other way, with at least three of its members voting
+    FA = faction_at(people)
+
+    def fac(pid, day):
+        for a, b, name in FA.get(pid, []):
+            if a <= day <= b:
+                return name
+        return None
+    by_issue = {i: True for i, *_ in ISSUES}
+    stance = {}  # pid -> kn -> issue -> [toward plus, toward minus, against own faction]
+    mine = {}
+    for vid, r in V["res"].items():
+        bid, day, st = V["votes"].get(vid, [None, None, None])
+        kn = kn_of.get(bid)
+        if kn is None:
+            continue
+        side = {pid: k for k, sd in ((0, "f"), (1, "a")) for pid in r[sd]}
+        tally = {}
+        for pid, k in side.items():
+            f = fac(pid, day)
+            if f:
+                tally.setdefault(f, [0, 0])[k] += 1
+        iss = issue_of(names.get(bid, ""))
+        for pid, k in side.items():
+            rec = mine.setdefault(pid, {}).setdefault(str(kn), [[], [], []])
+            rec[k].append(int(vid))
+            f = fac(pid, day)
+            t = tally.get(f)
+            against = bool(t and t[0] + t[1] >= 3 and t[1 - k] >= 2 * t[k])
+            if against:
+                rec[2].append(int(vid))
+            if iss and iss[0] in by_issue:
+                plus = (k == 0) == (iss[1] > 0)
+                z = stance.setdefault(pid, {}).setdefault(str(kn), {}).setdefault(iss[0], [0, 0, 0])
+                z[0 if plus else 1] += 1
+                z[2] += against
+    for p in people:
+        for kn, x in p["k"].items():
+            t = x.get("topics")
+            if not t:
+                continue
+            t.pop("v", None)
+            t.pop("sv", None)
+            if stance.get(p["id"], {}).get(kn):
+                t["is"] = stance[p["id"]][kn]
+    for p in people:
+        if p["id"] in mine:
+            json.dump(mine[p["id"]], open(os.path.join(out_dir, f"{p['id']}.json"), "w"), separators=(",", ":"))
+            p["votesFile"] = True
 
 
 def write_bills(people, topic=None):
@@ -492,7 +591,7 @@ def main():
             return "co"
         return "co" if any(ws < day <= (we or today) for ws, we in BL[kn].get(last["name"], [])) else "op"
 
-    topic, kn_of, VOT = bill_topics(A)
+    topic, kn_of, VOT, SUBT = bill_topics(A)
     BP = (load("bills.json", None) or {}).get("people", {})
     people = []
     for p in A["people"]:
@@ -599,7 +698,7 @@ def main():
             be = bloc_end(kn, x)
             if be:
                 x["blocEnd"] = be
-            x["topics"] = person_topics(p["id"], kn, topic, kn_of, VOT, BP)
+            x["topics"] = person_topics(p["id"], kn, topic, kn_of, VOT, BP, SUBT)
             # each committee they sat on: when, as chair or member, and how many of its sessions in that
             # time they attended (from the protocols' attendance lists)
             cl = {}
@@ -848,7 +947,9 @@ def main():
         "pages": os.path.isdir(os.path.join(os.path.dirname(OUT), "p")),
     }
     write_bills(people, topic)
-    out["topics"] = {"labels": TOPIC_LABEL, "order": TOPIC_ORDER, "votes": bool(VOT)}
+    write_votes(people, topic, SUBT, kn_of, VOT)
+    out["topics"] = {"labels": TOPIC_LABEL, "order": TOPIC_ORDER, "votes": bool(VOT), "subs": {k: [SUB_PARENT[k], v] for k, v in SUB_LABEL.items()},
+                     "issues": [{"id": i, "l": l, "plus": a, "minus": b, "about": q} for i, l, a, b, q in ISSUES]}
     out["govs"] = past_governments(people, kn_now, load_data("gov_labels.json", {}))
     out["pastCommittees"] = past_committees(A, kn_now, sess, by_cmt, attended_by)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
