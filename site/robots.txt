@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://klempor.github.io/knesset-tracker/sitemap.xml
