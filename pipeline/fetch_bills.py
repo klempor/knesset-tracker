@@ -15,7 +15,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from knesset_api import odata_all  # noqa: E402
+from knesset_api import odata_all, odata_sync  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 OUT = os.path.join(ROOT, "data", "cache", "bills.json")
@@ -26,11 +26,11 @@ def main():
     print("statuses…")
     status = {s["Id"]: s["Desc"] for s in odata_all("KNS_Status", "TypeID eq 2", "Id,Desc")}
     print("bills…")
-    bills = odata_all("KNS_Bill", f"KnessetNum ge 25 and SubTypeID eq {PRIVATE}",
+    bills = odata_sync("bills_private", "KNS_Bill", f"KnessetNum ge 25 and SubTypeID eq {PRIVATE}",
                       "Id,KnessetNum,Name,StatusID,PrivateNumber,PublicationDate", workers=6)
     by = {b["Id"]: b for b in bills}
     print(f"{len(bills)} private bills; initiators…")
-    rows = odata_all("KNS_BillInitiator", f"BillID ge {min(by)}", "BillID,PersonID,IsInitiator,Ordinal", workers=6)
+    rows = odata_sync("bills_initiators", "KNS_BillInitiator", f"BillID ge {min(by)}", "BillID,PersonID,IsInitiator,Ordinal", workers=6)
     people = {}
     n_init = {}
     for r in rows:

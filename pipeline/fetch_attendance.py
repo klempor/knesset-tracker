@@ -13,7 +13,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(__file__))
-from knesset_api import (odata_all, protocol_head_text, extract_attendees,  # noqa: E402
+from knesset_api import (odata_all, odata_sync, protocol_head_text, extract_attendees,  # noqa: E402
                          NameMatcher)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -24,12 +24,12 @@ def main():
     cache = {"sessions": {}, "att": {}, "unmatched": {}}
     if os.path.exists(OUT):
         cache = json.load(open(OUT))
-    sessions = odata_all("KNS_CommitteeSession", "KnessetNum ge 25",
+    sessions = odata_sync("att_sessions", "KNS_CommitteeSession", "KnessetNum ge 25",
                          "Id,CommitteeID,StartDate,KnessetNum")
     for s in sessions:
         cache["sessions"][str(s["Id"])] = [s["CommitteeID"], (s["StartDate"] or "")[:10], s["KnessetNum"]]
     min_id = min(s["Id"] for s in sessions)
-    docs = odata_all("KNS_DocumentCommitteeSession",
+    docs = odata_sync("att_docs", "KNS_DocumentCommitteeSession",
                      f"CommitteeSessionID ge {min_id} and GroupTypeID eq 23",
                      "CommitteeSessionID,FilePath")
     todo = [d for d in docs if str(d["CommitteeSessionID"]) not in cache["att"]

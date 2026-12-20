@@ -80,8 +80,15 @@ def main():
     pids = {p["id"] for p in A["people"]} | {g["pid"] for g in LOB.get("government", []) if g.get("pid")}
 
     man = load("photos.json", {})
+    # official portraits rarely change: a full check (one request per person) runs once a week;
+    # on other days only people without a photo yet are looked up
+    from datetime import date, timedelta
+    weekly = man.get("_checked", "") <= (date.today() - timedelta(days=7)).isoformat()
     got = fail = same = 0
     for pid in sorted(pids):
+        if not weekly and str(pid) in man and os.path.exists(os.path.join(IMG, "f", f"{pid}.webp")):
+            same += 1
+            continue
         sid = to_site.get(pid)
         if not sid:
             fail += 1
@@ -112,6 +119,8 @@ def main():
         face.save(os.path.join(IMG, "f", f"{pid}.webp"), "WEBP", quality=82, method=6)
         man[str(pid)] = src
         got += 1
+    if weekly:
+        man["_checked"] = date.today().isoformat()
     json.dump(man, open(MANIFEST, "w"), indent=0)
     print(f"photos: {got} new, {same} unchanged, {fail} without a photo")
 

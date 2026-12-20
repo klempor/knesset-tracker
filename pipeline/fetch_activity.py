@@ -1,16 +1,20 @@
 """Pull parliamentary activity for Knesset 25 and 26 from the Knesset OData API and
 aggregate it per member. Writes data/cache/activity.json (same shape the site builder reads).
 
+Incremental: every table is kept in data/raw between runs (knesset_api.odata_sync), so a daily run
+fetches only the rows that were added or changed since the last one, and the vote counts are
+updated from the new vote results alone. Once a week everything is fetched again from scratch.
+
 Run:  python pipeline/fetch_activity.py
 """
 import json
 import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, timedelta
 
 sys.path.insert(0, os.path.dirname(__file__))
-from knesset_api import odata_all, odata_count  # noqa: E402
+from knesset_api import odata_all, odata_count, odata_sync, get_json, ODATA, RAW, FULL_EVERY  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 OUT = os.path.join(ROOT, "data", "cache", "activity.json")
@@ -38,23 +42,23 @@ def main():
     today = date.today().isoformat()
     end = {25: KNESSETS[25][1], 26: today}
     print("positions…")
-    ptp = odata_all("KNS_PersonToPosition", "KnessetNum ge 25",
+    ptp = odata_sync("act_positions", "KNS_PersonToPosition", "KnessetNum ge 25",
                     "PersonID,PositionID,KnessetNum,StartDate,FinishDate,GovMinistryID,GovMinistryName,"
                     "DutyDesc,FactionID,FactionName,CommitteeID,CommitteeName")
     print("persons…")
-    person = {p["Id"]: p for p in odata_all("KNS_Person", "Id gt 0", "Id,FirstName,LastName,GenderID,Email")}
+    person = {p["Id"]: p for p in odata_sync("act_persons", "KNS_Person", "Id gt 0", "Id,FirstName,LastName,GenderID,Email")}
     print("bills…")
-    bills = odata_all("KNS_Bill", "KnessetNum ge 25", "Id,KnessetNum,Name,SubTypeID,StatusID")
+    bills = odata_sync("act_bills", "KNS_Bill", "KnessetNum ge 25", "Id,KnessetNum,Name,SubTypeID,StatusID")
     bill_by = {b["Id"]: b for b in bills}
     print("initiators…")
-    binit = odata_all("KNS_BillInitiator", f"BillID ge {min(bill_by)}", "BillID,PersonID,IsInitiator,Ordinal", workers=6)
+    binit = odata_sync("act_initiators", "KNS_BillInitiator", f"BillID ge {min(bill_by)}", "BillID,PersonID,IsInitiator,Ordinal", workers=6)
     print("queries…")
-    queries = odata_all("KNS_Query", "KnessetNum ge 25",
+    queries = odata_sync("act_queries", "KNS_Query", "KnessetNum ge 25",
                         "Id,KnessetNum,TypeDesc,StatusID,PersonID,GovMinistryID,SubmitDate,ReplyMinisterDate")
     print("motions…")
-    agenda = odata_all("KNS_Agenda", "KnessetNum ge 25", "Id,KnessetNum,StatusID,InitiatorPersonID,MinisterPersonID")
+    agenda = odata_sync("act_agenda", "KNS_Agenda", "KnessetNum ge 25", "Id,KnessetNum,StatusID,InitiatorPersonID,MinisterPersonID")
     print("votes…")
-    votes = odata_all("KNS_PlenumVote", "VoteDateTime ge 2022-11-15T00:00:00Z", "Id,VoteDateTime")
+    votes = odata_sync("act_votes", "KNS_PlenumVote", "VoteDateTime ge 2022-11-15T00:00:00Z", "Id,VoteDateTime")
     vote_dates = sorted(v["VoteDateTime"][:10] for v in votes)
 
     def votes_between(a, b):
@@ -71,9 +75,38 @@ def main():
         pres = odata_count("KNS_PlenumVoteResult", f"MkId eq {pid} and ResultCode eq 6 and {rng}")
         return key, {"all": allv, "pres": pres}
 
-    print(f"vote counts for {len(pk)} member-terms…")
-    with ThreadPoolExecutor(4) as ex:
-        vc = dict(ex.map(vote_counts, pk))
+    # Vote counts per member and Knesset. Counting them takes two queries per member (hundreds of
+    # requests), so the counts are kept in data/raw with the last vote result counted, and a daily
+    # run adds only the results published since. Once a week they are counted again from scratch.
+    vc_path = os.path.join(RAW, "vote_counts.json")
+    snap = json.load(open(vc_path)) if os.path.exists(vc_path) else {}
+    week_ago = (date.today() - timedelta(days=FULL_EVERY)).isoformat()
+    if snap.get("full", "") > week_ago and snap.get("mark"):
+        new = odata_all("KNS_PlenumVoteResult", f"Id gt {snap['mark']}", "Id,MkId,ResultCode,VoteDate", workers=4)
+        c = snap["c"]
+        for r in new:
+            k = 26 if (r.get("VoteDate") or "")[:10] >= KNESSETS[26][0] else 25
+            key = f"{r['MkId']}:{k}"
+            c.setdefault(key, [0, 0])
+            c[key][0] += 1
+            c[key][1] += r.get("ResultCode") == 6
+        if new:
+            snap["mark"] = max(r["Id"] for r in new)
+        print(f"vote counts: {len(new)} new results")
+    else:
+        # the last result now: anything published while counting is counted again next time
+        mark = get_json(ODATA + "KNS_PlenumVoteResult?$top=1&$orderby=Id%20desc&$select=Id")["value"][0]["Id"]
+        print(f"vote counts for {len(pk)} member-terms…")
+        with ThreadPoolExecutor(4) as ex:
+            full = dict(ex.map(vote_counts, pk))
+        snap = {"full": date.today().isoformat(), "mark": mark,
+                "c": {f"{p_}:{k_}": [v["all"], v["pres"]] for (p_, k_), v in full.items()}}
+    os.makedirs(RAW, exist_ok=True)
+    json.dump(snap, open(vc_path, "w"))
+    vc = {}
+    for (p_, k_) in pk:
+        a_, pr_ = snap["c"].get(f"{p_}:{k_}", [0, 0])
+        vc[(p_, k_)] = {"all": a_, "pres": pr_}
 
     by_person_bills = {}
     for x in binit:

@@ -5,6 +5,7 @@
 * Protocol files – https://fs.knesset.gov.il/<knesset>/Committees/<n>_ptv_<id>.doc (really .docx)
 """
 import io
+import os
 import json
 import re
 import time
@@ -13,6 +14,7 @@ import zlib
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
 
 ODATA = "https://knesset.gov.il/OdataV4/ParliamentInfo/"
 WEBAPI = "https://knesset.gov.il/WebSiteApi/knessetapi/"
@@ -88,6 +90,49 @@ def odata_all(entity, flt=None, select=None, workers=4, order="Id"):
         for chunk in ex.map(one, skips):
             rows.extend(chunk)
     return rows
+
+
+RAW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "raw")
+FULL_EVERY = 7  # days between full re-downloads of a table
+
+
+def odata_sync(name, entity, flt=None, select=None, workers=4):
+    """Every row of an entity, like odata_all, but kept in data/raw/<name>.json between runs: after
+    the first run only rows added or changed since the last one (by LastUpdatedDate) are fetched
+    and merged in. Once a week the whole table is fetched again, which also drops rows the Knesset
+    deleted. On GitHub, data/raw is kept between runs by actions/cache; without it, this is a full
+    download, exactly like odata_all."""
+    cols = [c for c in (select or "").split(",") if c]
+    if cols:
+        cols = ["Id"] * ("Id" not in cols) + cols + ["LastUpdatedDate"] * ("LastUpdatedDate" not in cols)
+    sel = ",".join(cols) or None
+    path = os.path.join(RAW, name + ".json")
+    snap = None
+    if os.path.exists(path):
+        try:
+            snap = json.load(open(path))
+        except ValueError:
+            snap = None
+    week_ago = (date.today() - timedelta(days=FULL_EVERY)).isoformat()
+    if snap and snap.get("sig") == [entity, flt, sel] and snap.get("full", "") > week_ago and snap.get("mark"):
+        f = f"LastUpdatedDate ge {snap['mark']}"
+        new = odata_all(entity, f"({flt}) and {f}" if flt else f, sel, workers)
+        rows = snap["rows"]
+        for r in new:
+            rows[str(r["Id"])] = r
+        print(f"  {entity}: {len(new)} new or changed rows (of {len(rows)})")
+    else:
+        rows = {str(r["Id"]): r for r in odata_all(entity, flt, sel, workers)}
+        snap = {"sig": [entity, flt, sel], "full": date.today().isoformat()}
+        print(f"  {entity}: full download, {len(rows)} rows")
+    marks = [r["LastUpdatedDate"] for r in rows.values() if r.get("LastUpdatedDate")]
+    snap["rows"] = rows
+    snap["mark"] = max(marks) if marks else None
+    os.makedirs(RAW, exist_ok=True)
+    tmp = path + ".tmp"
+    json.dump(snap, open(tmp, "w"), ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, path)
+    return sorted(rows.values(), key=lambda r: r["Id"])
 
 
 def odata_count(entity, flt):

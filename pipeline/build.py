@@ -10,6 +10,8 @@ import os
 import statistics as st
 from datetime import date, datetime, timedelta
 
+from topics import classify, LABEL as TOPIC_LABEL, ORDER as TOPIC_ORDER
+
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 C = os.path.join(ROOT, "data", "cache")
 OUT = os.path.join(ROOT, "site", "data.json")
@@ -32,7 +34,9 @@ SPEAKER = {122, 123}
 # pillar left with less than 40% of its weight drops out the same way.
 MK_P = {
     "attend":    {"w": 30, "parts": {"vote": 45, "cmtRate": 35, "presence": 20}},
-    "committee": {"w": 20, "parts": {"cmtCount": 75, "chair": 25}},
+    # chairing a committee is handed out in coalition deals, so it is not scored: it is shown as a
+    # role, and a chair's extra work already shows in the sessions they attend
+    "committee": {"w": 20, "parts": {"cmtCount": 100}},
     "legis":     {"w": 25, "parts": {"bills": 50, "advanced": 50}},
     "oversight": {"w": 25, "parts": {"queries": 70, "motions": 30}},
 }
@@ -312,7 +316,50 @@ def past_committees(A, kn_now, sess, by_cmt, attended_by):
     return out
 
 
-def write_bills(people):
+def bill_topics(A):
+    """The topic of every bill since the 25th Knesset (see topics.py), and the plenum's main votes on
+    them, from data/cache/votes.json (fetch_votes.py). Without that file, private bills are still
+    sorted by name, from bills.json."""
+    V = load("votes.json", None)
+    B = load("bills.json", None)
+    topic, kn_of = {}, {}
+    if V:
+        for bid, kn, name, sub, cid, sid in V["bills"]:
+            topic[bid] = classify(name, A["cm"].get(str(cid)) if cid else None)
+            kn_of[bid] = kn
+    if B:
+        for bid, b in B["bills"].items():
+            if int(bid) not in topic:
+                topic[int(bid)] = classify(b[1])
+                kn_of[int(bid)] = b[0]
+    return topic, kn_of, V
+
+
+def person_topics(pid, kn, topic, kn_of, V, B_people):
+    """What a member pushes and opposes, by topic, in one Knesset: bills they initiated (first or
+    co-initiator; joining later is a signature, not work), and how they voted in the plenum's main
+    votes on bills of each topic (preliminary, first and final reading)."""
+    ini, vote = {}, {}
+    for bid, role in B_people.get(str(pid), []):
+        if role in (1, 2) and kn_of.get(bid) == int(kn):
+            t = topic.get(bid, "other")
+            ini[t] = ini.get(t, 0) + 1
+    if V:
+        for vid, (bid, day, st) in V["votes"].items():
+            if kn_of.get(bid) != int(kn):
+                continue
+            r = V["res"].get(vid)
+            if not r:
+                continue
+            k = 0 if pid in r["f"] else 1 if pid in r["a"] else None
+            if k is None:
+                continue
+            t = topic.get(bid, "other")
+            vote.setdefault(t, [0, 0])[k] += 1
+    return {"i": ini, "v": vote}
+
+
+def write_bills(people, topic=None):
     """One small file per person, site/b/<id>.json, with every private bill they filed, co-signed or
     joined, by Knesset. The profile page loads it only when it opens."""
     B = load("bills.json", None)
@@ -330,7 +377,8 @@ def write_bills(people):
                 continue
             kn, name, sid, num, pub, n_init = b
             stage = 4 if sid in B_LAW else 3 if sid in B_FIRST else 2 if sid in B_PRELIM else 1
-            by_k.setdefault(str(kn), []).append([bid, name, role, stage, st_name.get(sid, ""), pub, n_init, num])
+            by_k.setdefault(str(kn), []).append([bid, name, role, stage, st_name.get(sid, ""), pub, n_init, num,
+                                                 (topic or {}).get(int(bid), "other")])
         for v in by_k.values():
             v.sort(key=lambda r: (-r[3], r[2], -(r[7] or 0)))
         path = os.path.join(out_dir, f"{p['id']}.json")
@@ -444,6 +492,8 @@ def main():
             return "co"
         return "co" if any(ws < day <= (we or today) for ws, we in BL[kn].get(last["name"], [])) else "op"
 
+    topic, kn_of, VOT = bill_topics(A)
+    BP = (load("bills.json", None) or {}).get("people", {})
     people = []
     for p in A["people"]:
         L = lob.get(p["id"], {})
@@ -517,8 +567,18 @@ def main():
                 x["interim"] = True
             # a member is measured on the track where they spent most of the term: someone who was a
             # minister for a few months of four years is scored as the MK they mostly were
+            # in the Knesset that sits now, the main track is the role held today: a minister of the
+            # outgoing government who is back on the benches is measured as the MK they are now, and a
+            # newly sworn minister as a minister (the earlier period stays as the second track)
+            mk_now = kn == kn_now and any(e is None or iso(e) >= today for _, e in iv)
+            min_now = mk_now and any(r[0] in MIN_TRACK and (r[3] is None or iso(r[3]) >= today) for r in k["ro"])
             if speaker_days >= max(thr, regular - speaker_days):
                 x["track"] = "speaker"
+            elif mk_now and not min_now and min_days > 0:
+                x["track"] = "mk" if regular >= thr else "short"
+                x["minTo"] = max(iso(r[3]) for r in k["ro"] if r[0] in MIN_TRACK and r[3])
+            elif min_now:
+                x["track"] = "minister"
             elif min_days > 0 and (min_days >= regular or (interim and min_days > 0)) and min_days >= min(thr, MEMBER_DAYS):
                 x["track"] = "minister"
             elif regular >= thr:
@@ -529,7 +589,7 @@ def main():
                 x["track"] = "short"
             # the other track, scored too when it lasted long enough (a minister who was an MK before or
             # after, or an MK who was a minister for a while): each period is judged by its own measures
-            if x["track"] == "mk" and min_days >= thr and x["minister"]:
+            if x["track"] in ("mk", "short") and min_days >= thr and x["minister"]:
                 x["altTrack"] = "minister"
             elif x["track"] == "minister" and regular >= thr:
                 x["altTrack"] = "mk"
@@ -539,6 +599,26 @@ def main():
             be = bloc_end(kn, x)
             if be:
                 x["blocEnd"] = be
+            x["topics"] = person_topics(p["id"], kn, topic, kn_of, VOT, BP)
+            # each committee they sat on: when, as chair or member, and how many of its sessions in that
+            # time they attended (from the protocols' attendance lists)
+            cl = {}
+            for cid, s0, e0 in k["cm"]:
+                s_, e_ = iso(s0), iso(e0) or today
+                c = cl.setdefault(cid, {"id": cid, "name": A["cm"].get(str(cid), str(cid)), "from": s_, "to": e_, "held": 0, "att": 0})
+                c["from"] = min([z for z in (c["from"], s_) if z], default=None)
+                c["to"] = max(c["to"] or "", e_)
+                if not s_:
+                    continue
+                for sd, sid in by_cmt.get(cid, []):
+                    if sd and s_ <= sd <= e_:
+                        c["held"] += 1
+                        c["att"] += sid in mine
+            chair_of = {TXT[r[1]] for r in k["ro"] if r[0] == 41 and r[1] is not None}
+            for c in cl.values():
+                if c["name"] in chair_of:
+                    c["chair"] = True
+            x["cmtList"] = sorted(cl.values(), key=lambda c: (not c.get("chair"), -c["att"], -c["held"], c["name"]))
             rec["k"][kn] = x
         people.append(rec)
 
@@ -648,8 +728,10 @@ def main():
                 x["pillars"] = {pn: round(v, 1) for pn, v in pil.items()}
                 wall = sum(pl["w"] for pl in live_p.values())
                 wav = sum(live_p[pn]["w"] for pn in pil)
-                # a minister whose ministry got too few queries to measure is scored on turning up alone
-                ok = wav >= wall * 0.6 if track == "mk" else "attend" in pil
+                # a minister is measured first of all on answering the Knesset's questions (70% of the
+                # score): without enough queries to the ministry there is no minister score at all, since
+                # turning up alone can't be compared with ministers who are also measured on answers
+                ok = wav >= wall * 0.6 if track == "mk" else ("answer" in pil and "attend" in pil)
                 x["score"] = round(sum(live_p[pn]["w"] * v for pn, v in pil.items()) / wav, 1) if pil and ok else None
                 x["partial"] = x["score"] is not None and wav < wall
             medians.setdefault(kn, {})[track] = {m: round(median(raw[m][0]), 3) for m in live if median(raw[m][0]) is not None}
@@ -675,6 +757,19 @@ def main():
                         x["blocRank"], x["blocOf"] = r, len(xs)
                     if xs:
                         medians[kn].setdefault("blocMean", {})[b] = round(st.mean(x["score"] for x in xs), 1)
+
+    # a minister without a minister score who has one as a regular MK: the MK score becomes the main one
+    TRK = ("track", "score", "partial", "raw", "parts", "pillars", "rank", "of", "pRank", "facRank", "facOf",
+           "blocRank", "blocOf")
+    for p in people:
+        for x in p["k"].values():
+            a = x.get("alt")
+            if x["track"] == "minister" and x.get("score") is None and a and a.get("score") is not None:
+                main = {k_: x.pop(k_) for k_ in TRK if k_ in x}
+                for k_ in TRK:
+                    if k_ in a:
+                        x[k_] = a.pop(k_)
+                a.update(main)
 
     # the second track's record keeps only what the site shows
     for p in people:
@@ -752,7 +847,8 @@ def main():
         # share pages exist (build_pages.py), so the site shares p/<id>.html links
         "pages": os.path.isdir(os.path.join(os.path.dirname(OUT), "p")),
     }
-    write_bills(people)
+    write_bills(people, topic)
+    out["topics"] = {"labels": TOPIC_LABEL, "order": TOPIC_ORDER, "votes": bool(VOT)}
     out["govs"] = past_governments(people, kn_now, load_data("gov_labels.json", {}))
     out["pastCommittees"] = past_committees(A, kn_now, sess, by_cmt, attended_by)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

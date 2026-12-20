@@ -23,7 +23,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 FONTS = os.path.join(ROOT, "pipeline", "fonts")
-NAME = "זרקור"
+NAME = "מפקח הנבחרים"
 W, H = 1200, 630
 NAVY, NAVY2, GOLD, GOLD2, MUTE = (11, 24, 40), (20, 44, 72), (201, 164, 92), (233, 207, 148), (170, 184, 203)
 
@@ -331,6 +331,9 @@ def main():
     with open(os.path.join(SITE, "robots.txt"), "w", encoding="utf-8") as fh:
         fh.write("User-agent: *\nAllow: /\n" + (f"Sitemap: {base}sitemap.xml\n" if base else ""))
     print(f"{len(ids)} share pages{' for ' + base if base else ' (no SITE_URL: previews will have no image)'}")
+    # the pages ask for the current script and stylesheet, never a cached older one
+    from stamp_assets import stamp
+    stamp()
 
 
 if __name__ == "__main__":

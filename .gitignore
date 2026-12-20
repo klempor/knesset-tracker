@@ -1,0 +1,4 @@
+# raw Knesset tables between runs (kept by the Actions cache, see .github/workflows/daily.yml)
+data/raw/
+__pycache__/
+*.pyc

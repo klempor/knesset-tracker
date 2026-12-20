@@ -24,17 +24,29 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install openpyxl pillow
+      # The raw Knesset tables from the last run (data/raw, see knesset_api.odata_sync). With them,
+      # each fetch downloads only rows added or changed since then; once a week, and whenever this
+      # cache is missing, everything is downloaded again. They live in the Actions cache, not in git,
+      # so the repository does not grow with every run.
+      - name: Restore the Knesset tables from the last run
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: knesset-raw-${{ github.run_id }}
+          restore-keys: knesset-raw-
       - name: Contacts, government, faction colours
         run: python pipeline/fetch_lobby.py
-      - name: Bills, queries, motions, votes, roles
+      - name: Bills, queries, motions, votes, roles (only what changed)
         run: python pipeline/fetch_activity.py
       - name: Committee schedules and MK expenses
         run: python pipeline/fetch_extra.py
       - name: Committee attendance (new protocols only)
         run: python pipeline/fetch_attendance.py
-      - name: Bills and initiators
+      - name: Bills and initiators (only what changed)
         run: python pipeline/fetch_bills.py
-      - name: Official portraits (only new or changed ones are downloaded)
+      - name: Votes on bills, by member (new votes only)
+        run: python pipeline/fetch_votes.py
+      - name: Official portraits (new people daily, a full check weekly)
         run: python pipeline/fetch_photos.py
       - name: Party logos (only missing ones are downloaded)
         run: python pipeline/fetch_logos.py
@@ -44,14 +56,15 @@ jobs:
         run: python pipeline/build_pages.py
         env:
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+      # Everything the run changed under data/ and site/ is committed (data/raw is ignored). The
+      # presence job may have pushed in the meantime: --autostash and a few retries take care of it.
       - name: Commit data
         run: |
           git config user.name "knesset-tracker-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data site/data.json site/img site/b site/p site/og site/index.html site/sitemap.xml
+          git add -A data site
           git diff --cached --quiet || git commit -m "data: daily update $(date -u +%F)"
-          git pull --rebase
-          git push
+          for i in 1 2 3; do git pull --rebase --autostash && git push && break; sleep 10; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
