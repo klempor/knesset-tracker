@@ -720,12 +720,28 @@ function seatMini(hi, photoPid) {
   return `<svg viewBox="-4 18 288 262" style="width:100%;height:auto;display:block;border-radius:14px;background:#0b1828" role="img" aria-label="מפת המליאה">${h + top}</svg>`;
 }
 
+// social networks: brand marks drawn in the current colour
+const SOC = {
+  facebook: ['פייסבוק', '<path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4A21 21 0 0 0 14.3 4c-2.3 0-3.9 1.4-3.9 4v2.5H7.8v3h2.6V21z"/>'],
+  x: ['X (טוויטר)', '<path d="M17.8 3h3L14.2 10.6 22 21h-6.1l-4.8-6.3L5.6 21h-3l7-8.1L2.2 3h6.2l4.4 5.8zm-1 16.2h1.7L7.4 4.7H5.6z"/>'],
+  instagram: ['אינסטגרם', '<path fill-rule="evenodd" d="M7.5 3h9A4.5 4.5 0 0 1 21 7.5v9a4.5 4.5 0 0 1-4.5 4.5h-9A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3zm0 2A2.5 2.5 0 0 0 5 7.5v9A2.5 2.5 0 0 0 7.5 19h9a2.5 2.5 0 0 0 2.5-2.5v-9A2.5 2.5 0 0 0 16.5 5zM12 7.8a4.2 4.2 0 1 1 0 8.4 4.2 4.2 0 0 1 0-8.4zm0 2a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM17 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>'],
+  tiktok: ['טיקטוק', '<path d="M14 3h2.8a4.6 4.6 0 0 0 4.2 4.2V10a7.4 7.4 0 0 1-4.2-1.3v6.6A5.7 5.7 0 1 1 11.1 9.6v2.9a2.9 2.9 0 1 0 2.9 2.8z"/>'],
+  telegram: ['טלגרם', '<path d="M20.7 4.2 2.9 11.1c-1.2.5-1.2 1.2-.2 1.5l4.6 1.4 1.7 5.4c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.2-2.1 4.6 3.4c.8.5 1.5.2 1.7-.8l3-14.2c.3-1.3-.5-1.9-1.6-1.4zM8.6 13.7l9.3-5.9c.5-.3.9-.1.5.2l-7.9 7.2-.3 3.3z"/>'],
+  youtube: ['יוטיוב', '<path fill-rule="evenodd" d="M21.6 7.2c.4 1.5.4 4.8.4 4.8s0 3.3-.4 4.8a2.5 2.5 0 0 1-1.8 1.8C18.3 19 12 19 12 19s-6.3 0-7.8-.4a2.5 2.5 0 0 1-1.8-1.8C2 15.3 2 12 2 12s0-3.3.4-4.8a2.5 2.5 0 0 1 1.8-1.8C5.7 5 12 5 12 5s6.3 0 7.8.4a2.5 2.5 0 0 1 1.8 1.8zM10 9v6l5.2-3z"/>'],
+  threads: ['Threads', '<path d="M12.2 21c-5 0-8.2-3.1-8.2-9s3.2-9 8.2-9c3.9 0 6.6 1.9 7.6 5.4l-2 .6c-.8-2.6-2.7-4-5.6-4-3.8 0-6 2.5-6 7s2.2 7 6 7c2.8 0 4.7-1.3 4.7-3.4 0-1.1-.5-1.9-1.4-2.4-.3 2.6-1.8 4-4.2 4-2.1 0-3.6-1.2-3.6-3 0-2 1.7-3.2 4.4-3.2.6 0 1.1 0 1.6.1-.2-1.2-1-1.8-2.3-1.8-1 0-1.8.3-2.3 1l-1.6-1.1c.8-1.1 2.2-1.8 3.9-1.8 2.6 0 4.2 1.5 4.4 4.1 1.9.8 3 2.3 3 4.3 0 3.4-2.9 5.3-6.7 5.3zm-.3-8.3c-1.5 0-2.4.5-2.4 1.3 0 .7.7 1.1 1.6 1.1 1.3 0 2.1-.8 2.3-2.3a8 8 0 0 0-1.5-.1z"/>'],
+  linkedin: ['לינקדאין', '<path d="M4.98 3.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM3 9h4v12H3zm7 0h3.8v1.7c.5-1 1.9-2 3.9-2 4.1 0 4.3 2.7 4.3 6.1V21h-4v-5.5c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9V21h-4z"/>'],
+  website: ['אתר אישי', '<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-2.4 11H4.1a8 8 0 0 0 5.2 6.5 15 15 0 0 1-1.7-6.5zm8.3 0h-3.5a15 15 0 0 1-1.7 6.5 8 8 0 0 0 5.2-6.5zM12 13h-2.4c.1 2.4.8 4.6 2.4 6.4 1.6-1.8 2.3-4 2.4-6.4zM9.3 4.5A8 8 0 0 0 4.1 11h3.5c.1-2.4.7-4.6 1.7-6.5zM12 4.6c-1.6 1.8-2.3 4-2.4 6.4h4.8c-.1-2.4-.8-4.6-2.4-6.4zm2.7-.1c1 1.9 1.6 4.1 1.7 6.5h3.5a8 8 0 0 0-5.2-6.5z"/>'],
+};
+const socIcon = k => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${SOC[k][1]}</svg>`;
+const socList = p => Object.entries(p.social || {}).filter(([k, u]) => SOC[k] && safeUrl(u));
+// the row of networks under the name, at the top of the profile
+const socRow = p => { const L = socList(p); return L.length ? `<div class="soc"><span>${gx(p, 'עקבו אחריו', 'עקבו אחריה')}</span>${L.map(([k, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener" title="${esc(SOC[k][0])}" aria-label="${esc(`${SOC[k][0]} של ${p.name}`)}" data-soc="${k}">${socIcon(k)}</a>`).join('')}</div>` : '' };
 const contactBox = p => {
   const c = p.contact || {}; const items = []; const g = (D.government || []).find(x => x.pid === p.id);
   if (c.email) items.push(`<a href="mailto:${esc(c.email)}">${IC.email}<span>${esc(c.email)}</span></a>`);
   if (c.phone) items.push(`<div>${IC.phone}<span>טלפון בכנסת: <span dir="ltr">${esc(c.phone)}</span></span></div>`);
   if (g?.phone && g.phone !== c.phone) items.push(`<div>${IC.phone}<span>לשכת ${gx(p, 'השר', 'השרה')}: <span dir="ltr">${esc(g.phone)}</span></span></div>`);
-  for (const [k, l] of [['facebook', 'פייסבוק'], ['twitter', 'X / טוויטר'], ['instagram', 'אינסטגרם'], ['youtube', 'יוטיוב'], ['website', 'אתר אישי']]) { const u = safeUrl(c[k]); if (u) items.push(`<a href="${esc(u)}" rel="noopener" target="_blank">${IC.web}<span>${l}</span></a>`) }
+  for (const [k, u] of socList(p)) items.push(`<a href="${esc(u)}" rel="noopener" target="_blank" class="sc-${k}">${socIcon(k)}<span>${esc(SOC[k][0])}</span></a>`);
   return items.length ? `<div class="box"><h3>${gx(p, 'כתבו לו', 'כתבו לה')}</h3><div class="contact">${items.join('')}</div><p style="font-size:13px;color:var(--mute);margin:10px 0 0">פרטי הקשר הרשמיים, כפי שהם מתפרסמים באתר הכנסת.</p></div>` : '';
 };
 
@@ -951,7 +967,7 @@ function mkPage(id) {
     <div class="info"><a class="back" href="#mks">→ כל חברי הכנסת</a><h1>${esc(p.name)}</h1>${role ? `<div class="rl">${esc(role)}</div>` : ''}<div class="fa">${plogo(f, 'sm')}${esc(f)}${ARCH() ? (sm ? ` · ${seatText(sm)} בסוף הכנסת ה-${KN()}` : '') : sm ? ` · ${seatText(sm)} במליאה` : g ? '' : ` · ${gx(p, 'אינו מכהן', 'אינה מכהנת')} כיום בכנסת`}</div>
       <div class="chips">${chipsFor(p, 3)}</div>
       ${m?.moved ? `<p style="font-size:14px;color:#c3cfdf;margin:10px 0 0">${esc(m.moved.note)} · <a style="color:var(--gold2)" href="${esc(safeUrl(m.moved.source) || '#')}" rel="noopener" target="_blank">מקור</a></p>` : ''}
-      <div class="acts"><button class="btn gold" type="button" id="shareBtn">${IC.share}שיתוף</button><a class="btn ghost" href="#compare-${p.id}">${IC.vs}השוואה</a>${p.contact?.email ? `<a class="btn ghost" href="mailto:${esc(p.contact.email)}">${IC.email}${gx(p, 'כתבו לו', 'כתבו לה')}</a>` : ''}</div></div>
+      <div class="acts"><button class="btn gold" type="button" id="shareBtn">${IC.share}שיתוף</button><a class="btn ghost" href="#compare-${p.id}">${IC.vs}השוואה</a>${p.contact?.email ? `<a class="btn ghost" href="mailto:${esc(p.contact.email)}">${IC.email}${gx(p, 'כתבו לו', 'כתבו לה')}</a>` : ''}</div>${socRow(p)}</div>
     ${sx.score != null ? `<div class="score">${ring(sx.score, 'lg')}<small>ציון ${sx.interim ? 'ביניים ' : ''}${sx.alt?.score != null || sx.track === 'minister' ? trkName(p, sx.track) + ' ' : ''}· הכנסת ה-${k}<br><b style="color:#fff;font-size:17px">מקום ${sx.rank} מתוך ${sx.of}${sx.track === 'minister' ? ' שרים' : ''}</b></small>${sx.alt?.score != null ? `<button type="button" class="prevbtn" data-trk="${sx.alt.track}">${ring(sx.alt.score)}<small>${trkName(p, sx.alt.track)}<br>${trkDays(sx, sx.alt.track)} חודשים · מקום ${sx.alt.rank} מתוך ${sx.alt.of}</small></button>` : ''}</div>`
       : `<div class="score">${ring(null, 'lg')}<small>${esc(whyNo(p, sx, k, true))}</small>${pv ? `<button type="button" class="prevbtn" data-kk="${pv.k}">${ring(pv.x.score)}<small>${pv.x.track === 'minister' ? 'כ' + gx(p, 'שר', 'שרה') + ' ' : ''}בכנסת ה-${pv.k}<br>מקום ${pv.x.rank} מתוך ${pv.x.of}${pv.x.track === 'minister' ? ' שרים' : ''}</small></button>` : ''}</div>`}
   </div></div>

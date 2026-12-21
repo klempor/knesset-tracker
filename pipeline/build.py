@@ -11,6 +11,7 @@ import statistics as st
 from datetime import date, datetime, timedelta
 
 from issues import issue_of, ISSUES
+from social import update as social_update
 from topics import classify, classify_sub, short_name, LABEL as TOPIC_LABEL, ORDER as TOPIC_ORDER, SUB_LABEL, SUB_PARENT
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -534,6 +535,7 @@ def main():
         exp_by.setdefault(r["pid"], []).append(e)
     pres_h, pres_d, pres_from, pres_n = presence_hours()
     lob = {m["pid"]: m for m in LOB["mks"] if m.get("pid")}
+    SOC = social_update(LOB["mks"])
     gov_now = {g["pid"]: g for g in LOB.get("government", []) if g.get("pid")}
 
     BL = load_data("blocs.json", {})
@@ -598,7 +600,8 @@ def main():
         L = lob.get(p["id"], {})
         rec = {"id": p["id"], "name": p["n"], "female": p["g"] == 250, "k": {},
                "contact": {k: L.get(k) or (p.get("email") if k == "email" else None)
-                           for k in ("email", "phone", "facebook", "twitter", "instagram", "youtube", "website")},
+                           for k in ("email", "phone")},
+               "social": SOC.get(p["id"], {}),
                "siteId": L.get("siteId")}
         if p["id"] in exp_by:
             rec["expenses"] = sorted([dict(e, rank=exp_rank.get((p["id"], e["year"]), (None, None))[0],

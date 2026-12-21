@@ -1083,3 +1083,15 @@ html[dir=rtl] .scale .trk i{translate:50% -50%}
 .sumt a.sumst:hover{border-bottom-style:solid}
 .pushbox{margin-top:22px;max-width:640px}
 details.iss{scroll-margin-top:90px}
+/* a white card that pops up over a dark room (the cabinet table) keeps the light ring */
+.room-wrap .pop .ring,.dark .pop .ring{--rtrack:#e8e2d6}
+.room-wrap .pop .ring:not(.none)>b,.dark .pop .ring:not(.none)>b{color:color-mix(in srgb,var(--rc) 55%,var(--ink))}
+.room-wrap .pop .ring.none>b,.dark .pop .ring.none>b{color:var(--mute)}
+
+/* social networks under the name */
+.soc{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px}
+.soc>span{color:#b3c1d3;font-size:13.5px;margin-inline-end:4px}
+.soc a{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff2e;color:#fff;transition:background .15s,transform .15s}
+.soc a:hover,.soc a:focus-visible{background:#ffffff2e;transform:translateY(-2px)}
+.soc a svg{width:19px;height:19px}
+.contact a svg{width:18px;height:18px;flex:none}
