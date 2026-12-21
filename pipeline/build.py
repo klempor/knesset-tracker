@@ -551,14 +551,21 @@ def main():
     def side_now(pid, faction):
         """Coalition side today: the Knesset website, unless overrides.json says otherwise."""
         o = side_ov["pid"].get(pid) or side_ov["fac"].get(faction)
-        return o["coalition"] if o else lob.get(pid, {}).get("coalition")
+        if o:
+            return o["coalition"]
+        if pid in gov_now:  # in the government today, a member of the Knesset or not
+            return True
+        return lob.get(pid, {}).get("coalition")
 
     def bloc_of(kn, pid, x):
         """(bloc, bloc as a regular MK): the side on most days of the term. A day in the government (as a
         minister or deputy, MK or not) is a coalition day; otherwise the faction decides. The second value
         counts only days as a regular MK, and is the group the MK score is ranked in."""
         if kn == kn_now or kn not in BL:
-            b = "co" if side_now(pid, x["faction"]) is True else "op"
+            sn = side_now(pid, x["faction"])
+            b = "co" if sn is True else "op"
+            if kn == kn_now and sn in ("outside", "neutral"):
+                x["side"] = "mid"  # between the blocs: shown so, and ranked with the opposition group
             return b, b
         # the weeks between the election and the swearing-in of the government belong to no bloc: a
         # minister of the outgoing government in those weeks (still in office by law) is not coalition
@@ -673,7 +680,8 @@ def main():
             # outgoing government who is back on the benches is measured as the MK they are now, and a
             # newly sworn minister as a minister (the earlier period stays as the second track)
             mk_now = kn == kn_now and any(e is None or iso(e) >= today for _, e in iv)
-            min_now = mk_now and any(r[0] in MIN_TRACK and (r[3] is None or iso(r[3]) >= today) for r in k["ro"])
+            # a minister today, also one who left the Knesset under the "Norwegian law"
+            min_now = kn == kn_now and any(r[0] in MIN_TRACK and (r[3] is None or iso(r[3]) >= today) for r in k["ro"])
             if speaker_days >= max(thr, regular - speaker_days):
                 x["track"] = "speaker"
             elif mk_now and not min_now and min_days > 0:

@@ -1096,3 +1096,48 @@ details.iss{scroll-margin-top:90px}
 .soc a svg{width:19px;height:19px}
 .contact a svg{width:18px;height:18px;flex:none}
 .loaderr{color:#fff;font-size:17px}.loaderr a{color:var(--gold2)}
+
+/* compare: how each is measured, and a note when the yardsticks differ */
+.side .trk-chip{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:99px;background:var(--paper);color:var(--mute);font-size:12.5px;font-weight:600}
+.cmpnote{margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#f4a13614;border:1px solid #f4a13640;font-size:14.5px;line-height:1.55}
+.cmprow .lab small{display:block;color:var(--mute);font-weight:500;font-size:12px}
+.cmprow .v small{color:var(--mute);font-size:11.5px}
+/* the top nav shows only on wide screens, where it fits: no scroll box, so the "עוד" menu is not clipped */
+@media(min-width:861px){.nav{overflow:visible}}
+
+/* the party page header: name, facts and score, then the plenum; stacked on phones */
+.phead2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:28px;align-items:center;margin-bottom:26px}
+.phead2 .pid{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.phead2 .ptx{flex:1 1 280px;min-width:0}
+.phead2 h1{font-size:clamp(34px,5vw,62px);line-height:1.05;overflow-wrap:anywhere}
+.figs.five{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:30px}
+@media(max-width:860px){
+  .phead2{grid-template-columns:minmax(0,1fr);gap:18px}
+  .phead2 .pmini{max-width:420px;width:100%;margin:0 auto}
+}
+@media(max-width:560px){
+  .phead2 .pid{gap:14px 16px}
+  .phead2 .pid>.plogo,.phead2 .pid>img,.phead2 .pid>span:first-child{flex:none}
+  .phead2 .ptx{flex-basis:100%}
+  .phead2 .ptx .sub{font-size:15.5px!important;line-height:1.5}
+  .phead2 .psc.big{flex-direction:row;gap:14px;flex-basis:100%;justify-content:flex-start;text-align:start}
+  .phead2 .psc.big .ring.lg{width:96px;height:96px}
+  .phead2 .psc.big span.ring.lg>b{font-size:34px}
+}
+@media(max-width:760px){
+  .figs.five{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .figs.five div{border-inline-start:0;border-top:1px solid var(--line);padding:16px 18px}
+  .figs.five div:nth-child(1),.figs.five div:nth-child(2){border-top:0}
+  .figs.five div:nth-child(even){border-inline-start:1px solid var(--line)}
+  .figs.five div:last-child{grid-column:1/-1}
+}
+
+.chip.mid{background:#e6ebf2;color:#4b5d75}
+/* rankings: search by name, filter by faction */
+.rankfind{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+.rankfind .rq{flex:1 1 220px;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:0 12px;color:var(--mute);min-height:44px}
+.rankfind .rq:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px #e9cf9455}
+.rankfind input{flex:1;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);min-width:0;outline:none;padding:10px 0}
+.rankfind select{flex:0 1 200px;min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--card);font:inherit;font-size:15px;color:var(--ink);padding:0 10px}
+.rankfind .rcount{color:var(--mute);font-size:14px}
+.rl-row[hidden]{display:none}

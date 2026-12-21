@@ -146,8 +146,24 @@ def build(people, local_files=None):
     return reports
 
 
+def merge_kept(rep, path):
+    """The reports kept from earlier runs, with the periods fetched now replaced.
+
+    The Knesset page sometimes shows no files (to some networks, or while it changes): a run that
+    found nothing must not wipe what was kept, and a period is only replaced by a fresh copy of it.
+    """
+    old = json.load(open(path)).get("reports", []) if os.path.exists(path) else []
+    got = {r["period"] for r in rep}
+    kept = [r for r in old if r["period"] not in got]
+    if not rep:
+        print(f"expense spreadsheets: none found, keeping the {len(old)} kept reports")
+    return kept + rep
+
+
 if __name__ == "__main__":
     act = json.load(open(os.path.join(ROOT, "data", "cache", "activity.json")))
     rep = build(act["people"], sys.argv[1:] or None)
-    json.dump({"reports": rep}, open(os.path.join(ROOT, "data", "cache", "expenses_xlsx.json"), "w"), ensure_ascii=False)
+    out = os.path.join(ROOT, "data", "cache", "expenses_xlsx.json")
+    rep = merge_kept(rep, out)
+    json.dump({"reports": rep}, open(out, "w"), ensure_ascii=False)
     print(len(rep), "member-period reports;", sum(1 for r in rep if not r["pid"]), "unmatched")

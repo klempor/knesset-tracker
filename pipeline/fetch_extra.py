@@ -34,9 +34,9 @@ def main():
               open(os.path.join(C, "expenses.json"), "w"), ensure_ascii=False)
     # detailed spending (Excel files per year / half-year)
     try:
-        from expenses_xlsx import build as build_xlsx
+        from expenses_xlsx import build as build_xlsx, merge_kept
         act = json.load(open(os.path.join(C, "activity.json")))
-        rep = build_xlsx(act["people"])
+        rep = merge_kept(build_xlsx(act["people"]), os.path.join(C, "expenses_xlsx.json"))
         json.dump({"reports": rep}, open(os.path.join(C, "expenses_xlsx.json"), "w"), ensure_ascii=False)
         print(len(rep), "detailed expense reports")
     except Exception as e:  # keep the older summary if the Excel files can't be read
