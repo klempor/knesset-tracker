@@ -1095,3 +1095,4 @@ details.iss{scroll-margin-top:90px}
 .soc a:hover,.soc a:focus-visible{background:#ffffff2e;transform:translateY(-2px)}
 .soc a svg{width:19px;height:19px}
 .contact a svg{width:18px;height:18px;flex:none}
+.loaderr{color:#fff;font-size:17px}.loaderr a{color:var(--gold2)}

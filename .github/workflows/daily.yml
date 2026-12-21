@@ -56,15 +56,40 @@ jobs:
         run: python pipeline/build_pages.py
         env:
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-      # Everything the run changed under data/ and site/ is committed (data/raw is ignored). The
-      # presence job may have pushed in the meantime: --autostash and a few retries take care of it.
+      # Everything the run changed under data/ and site/ is committed (data/raw is ignored). Code may
+      # have been pushed while the run worked, and the presence job pushes samples. The site files
+      # are generated, so merging two versions of them means nothing (once, a merge that stopped half
+      # way left conflict markers in data.json and that was published): this run's commit is rebased
+      # onto main with its own data winning, and the site is then built again from the result.
+      # Any failure stops the run here, before anything is published.
       - name: Commit data
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: |
+          set -e
           git config user.name "knesset-tracker-bot"
           git config user.email "actions@users.noreply.github.com"
           git add -A data site
-          git diff --cached --quiet || git commit -m "data: daily update $(date -u +%F)"
-          for i in 1 2 3; do git pull --rebase --autostash && git push && break; sleep 10; done
+          made=0
+          if ! git diff --cached --quiet; then git commit -m "data: daily update $(date -u +%F)"; made=1; fi
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            if ! git merge-base --is-ancestor origin/main HEAD; then
+              git rebase -X theirs origin/main || { git rebase --abort; echo "rebase failed"; exit 1; }
+              python pipeline/build.py
+              python pipeline/build_pages.py
+              python pipeline/stamp_assets.py
+              git add -A data site
+              if ! git diff --cached --quiet; then
+                if [ "$made" = 1 ]; then git commit --amend --no-edit; else git commit -m "data: daily update $(date -u +%F)"; made=1; fi
+              fi
+            fi
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 10
+          done
+          echo "could not push"; exit 1
+      - name: Check the site before publishing
+        run: python pipeline/check_site.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

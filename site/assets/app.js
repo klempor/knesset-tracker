@@ -1383,7 +1383,9 @@ document.addEventListener('click', e => { const a = e.target.closest('a[data-got
 let LASTV = null;
 
 async function load() {
-  const r = await fetch('data.json', { cache: 'no-cache' }); D = await r.json();
+  // a copy a cache kept may be broken (a bad deploy once left one behind): once more, past every cache
+  const get = async o => { const r = await fetch(o ? `data.json?r=${Date.now()}` : 'data.json', { cache: o ? 'reload' : 'no-cache' }); if (!r.ok) throw new Error('data.json ' + r.status); return r.json() };
+  try { D = await get(false) } catch (e) { console.warn('data.json: trying a fresh copy', e); D = await get(true) }
   P = D.people; P.forEach(p => BY[p.id] = p); PARTY = D.parties; NOW = D.now;
   (NOW.members || []).forEach(m => NMNOW[m.pid] = m); LOGO = NOW.logos || {};
   PHOTO = new Set(D.photos || []); MK = PK = NOW.knesset;
@@ -1403,7 +1405,8 @@ async function load() {
   addEventListener('hashchange', route); route(); setInterval(fetchLive, 120000);
 }
 addEventListener('claude:export', e => { if (!P.length) return; e.detail.setRows('#mgrid', P.map(p => { const k = latestK(p), x = p.k[k]; return { 'שם': p.name, 'כנסת': k, 'מפלגה': x.faction, 'ציון': x.score ?? '', 'השתתפות בהצבעות %': x.voteRate ?? '', 'הצעות חוק': x.bills.init, 'חוקים': x.bills.law, 'דוא"ל': p.contact?.email || '' } })) });
-load().catch(e => { console.error(e); const h = $('.chamber h1'); if (h) h.textContent = 'שגיאה בטעינת הנתונים' });
+load().catch(e => { console.error(e); const h = $('.chamber h1'); if (h) h.textContent = 'שגיאה בטעינת הנתונים';
+  const m = document.createElement('p'); m.className = 'loaderr'; m.innerHTML = 'לא הצלחנו לטעון את הנתונים. <a href="">לנסות שוב</a>'; h?.after(m) });
 })();
 
 document.addEventListener('click', e => { const a = e.target.closest('a[data-go-i]'); if (!a) return; e.preventDefault();
