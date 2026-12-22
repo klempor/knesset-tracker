@@ -715,7 +715,7 @@ body.embed{padding-bottom:0}
 .archbar span{flex:1;min-width:200px}
 .archbar .btn{background:#fff6e2;color:#5b3f14;border-color:transparent;font-weight:800}
 body.archive header.top{box-shadow:inset 0 -3px 0 #b8893a}
-@media (max-width:760px){.kswitch summary{padding:0 9px;font-size:13.5px}.kswitch .kn{max-width:9ch;overflow:hidden;text-overflow:ellipsis}.archbar .wrap{font-size:13px}}
+@media (max-width:760px){.kswitch summary{padding:0 9px;font-size:13.5px}.kswitch .kn{white-space:nowrap}.archbar .wrap{font-size:13px}}
 
 /* party scores */
 .pcard .psc{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;text-align:center}
@@ -1145,3 +1145,38 @@ details.iss{scroll-margin-top:90px}
 .rankfind select{flex:0 1 200px;min-height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--card);font:inherit;font-size:15px;color:var(--ink);padding:0 10px}
 .rankfind .rcount{color:var(--mute);font-size:14px}
 .rl-row[hidden]{display:none}
+
+/* a member's page header on tablets and phones: photo beside the name, then the buttons in one row, then the score in a strip */
+.prof-hero .mvn{font-size:14px;color:#c3cfdf;margin:10px 0 0}
+@media(max-width:900px){
+  .prof-hero .wrap{grid-template-columns:150px minmax(0,1fr);gap:16px 18px;align-items:center;padding-top:18px;padding-bottom:22px}
+  .prof-hero .info{display:contents}
+  .prof-hero .back{grid-column:1/-1;order:-1;justify-self:start;margin:0}
+  .prof-hero .por{align-self:start;border-radius:18px;box-shadow:0 8px 26px #0005}
+  .prof-hero .por::after{height:5px}
+  .prof-hero .who{min-width:0}
+  .prof-hero .who .chips:empty{display:none}
+  .prof-hero .mvn,.prof-hero .acts,.prof-hero .soc,.prof-hero .score{grid-column:1/-1;margin:0}
+  .prof-hero .score{flex-flow:row wrap;justify-content:flex-start;gap:12px 14px;text-align:start;padding:12px 14px;border:1px solid #ffffff1f;border-radius:18px;background:#ffffff0d}
+  .prof-hero .score>.ring.lg{width:76px;height:76px}
+  .prof-hero .score>span.ring.lg>b{font-size:27px}
+  .prof-hero .score>small{flex:1 1 130px;margin:0}
+  .prof-hero .score .prevbtn{flex:1 1 210px;margin:0}
+}
+@media(max-width:560px){
+  .prof-hero .wrap{grid-template-columns:112px minmax(0,1fr);gap:14px 16px}
+  .prof-hero h1{font-size:clamp(27px,8.4vw,36px);line-height:1.08}
+  .prof-hero .rl{font-size:15.5px;line-height:1.35;margin-top:6px}
+  .prof-hero .fa{font-size:14.5px;line-height:1.4;margin-top:6px}
+  .prof-hero .who .chips{margin-top:8px}
+  .prof-hero .acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+  .prof-hero .acts .btn{justify-content:center;padding:0 6px;font-size:14.5px;gap:6px}
+}
+/* very narrow phones: the top bar must fit, or the whole page is cut */
+@media(max-width:374px){
+  .top .wrap{gap:6px;padding-inline:12px}
+  .top .brand{gap:6px;min-width:0}
+  .top .brand b{font-size:16px}
+  .top .brand svg{width:32px;height:32px}
+  .top .kswitch summary{padding-inline:7px;font-size:12.5px;gap:4px}
+}
