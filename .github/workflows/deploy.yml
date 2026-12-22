@@ -1,0 +1,41 @@
+name: Publish on push
+
+# Every push to main that changes the site publishes it, as it is in the repository: no download and
+# no rebuild (daily.yml does those), so it takes about a minute. The commits the other workflows push
+# do not start this one: GitHub does not run workflows for pushes made with the workflow's own token.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# The same group as daily.yml, so the two never publish at once: a push made during the daily run
+# waits for it, and then publishes the newest main, with both the new data and the new code.
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the site before publishing
+        run: python pipeline/check_site.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4

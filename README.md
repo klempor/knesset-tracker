@@ -82,7 +82,7 @@ data/site.json        (לא חובה) {"url": "https://..."} – כתובת הא
 data/cache/           נתוני ביניים (נשמרים בין ריצות, כדי שהעדכון היומי יהיה מהיר)
 data/raw/             הטבלאות הגולמיות מהריצה הקודמת (לא ב-git; ב-GitHub נשמרות ב-Actions cache)
 data/presence/        היסטוריית דגימות הנוכחות
-.github/workflows/    daily.yml – עדכון יומי ופרסום; presence.yml – דגימת נוכחות
+.github/workflows/    daily.yml – עדכון יומי ופרסום; presence.yml – דגימת נוכחות; deploy.yml – פרסום האתר בכל דחיפה
 ```
 
 ## העלאה לאוויר (GitHub Pages, חינם) – כ-15 דקות
