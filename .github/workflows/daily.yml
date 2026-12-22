@@ -46,6 +46,8 @@ jobs:
         run: python pipeline/fetch_bills.py
       - name: Votes on bills, by member (new votes only)
         run: python pipeline/fetch_votes.py
+      - name: Hours in the building (full days we do not have yet)
+        run: python pipeline/fetch_presence.py
       - name: Official portraits (new people daily, a full check weekly)
         run: python pipeline/fetch_photos.py
       - name: Party logos (only missing ones are downloaded)

@@ -9,6 +9,7 @@ import json
 import os
 import statistics as st
 from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from issues import issue_of, ISSUES
 from social import update as social_update
@@ -22,6 +23,11 @@ MONTH = 30.44
 MIN_DAYS = 180        # a Knesset gets full scores once it is half a year old
 MEMBER_DAYS = 90      # a member needs three months of service to be scored
 INTERIM_DAYS = 21
+TZ = ZoneInfo("Asia/Jerusalem")
+PRES_DAYS = 21        # hours in the building are scored from three weeks of measured days
+PRES_GAP = 40         # minutes: two of our samples further apart say nothing about the time between
+PRES_COVER = 10       # hours of the day our samples must cover for the day to count
+PRES_CAP = 16         # hours: the most one day counts for
 SHRINK_M = 3          # per-month rates are pulled toward the bloc's median by three months of typical work
 EXEC = {39, 57, 45, 40, 59, 285079, 285080}
 MIN_TRACK = {39, 57, 45}
@@ -135,25 +141,43 @@ def side_overrides(OV):
     return out
 
 
-def presence_hours():
-    """Hours inside the Knesset building per PersonID, from the 15-minute samples."""
+def presence_days():
+    """Minutes in the Knesset building per day and PersonID, for the days that were really measured.
+
+    A full day comes from Zman Knesset, which follows the Knesset's live board all day (see
+    fetch_presence.py). A day it is missing is filled from our own samples, but only if they cover
+    most of the working day: a few samples say who was in then, not how long anyone stayed. Days
+    with neither are left out altogether, so nobody is counted as absent because we did not look."""
+    global LAST_SAMPLE
+    out = {}
+    for f in sorted(glob.glob(os.path.join(ROOT, "data", "presence", "days", "*.jsonl"))):
+        for line in open(f):
+            if line.strip():
+                r = json.loads(line)
+                out[r["d"]] = {int(p): m for p, m in r["m"].items()}
     samples = []
     for f in sorted(glob.glob(os.path.join(ROOT, "data", "presence", "*.jsonl"))):
         for line in open(f):
             if line.strip():
-                s = json.loads(line)
-                samples.append((datetime.fromisoformat(s["t"]), set(s["p"])))
+                r = json.loads(line)
+                samples.append((datetime.fromisoformat(r["t"]), set(r["p"])))
     samples.sort(key=lambda x: x[0])
-    hours, days = {}, {}
-    for (t, ps), (t2, _) in zip(samples, samples[1:] + [(None, None)]):
-        gap = min(((t2 - t).total_seconds() / 3600) if t2 else 0.25, 0.5)
-        for p in ps:
-            hours[p] = hours.get(p, 0) + gap
-            days.setdefault(p, set()).add(t.date().isoformat())
-    first = samples[0][0].date().isoformat() if samples else None
-    global LAST_SAMPLE
     LAST_SAMPLE = {"t": samples[-1][0].isoformat(), "present": sorted(samples[-1][1])} if samples else None
-    return hours, {k: len(v) for k, v in days.items()}, first, len(samples)
+    own, seen = {}, {}
+    for (t, ps), (t2, _) in zip(samples, samples[1:]):
+        day, gap = t.astimezone(TZ).date().isoformat(), (t2 - t).total_seconds() / 60
+        if gap <= PRES_GAP:
+            seen[day] = seen.get(day, 0) + gap
+            for p in ps:
+                own.setdefault(day, {})[p] = own.get(day, {}).get(p, 0) + gap
+    listed = {p for ms in out.values() for p in ms}   # on a day of our own, they were absent if not seen
+    for day, covered in seen.items():
+        if day not in out and covered >= PRES_COVER * 60:
+            out[day] = {**dict.fromkeys(listed, 0), **{p: round(m) for p, m in own.get(day, {}).items()}}
+    # the day the build runs is still going on; and a stay whose exit nobody reported (some last
+    # over 40 hours) counts as one long day, not as nights spent working
+    now = datetime.now(TZ).date().isoformat()
+    return {day: {p: min(m, PRES_CAP * 60) for p, m in ms.items()} for day, ms in sorted(out.items()) if day < now}
 
 
 LAST_SAMPLE = None
@@ -533,7 +557,7 @@ def main():
         e["year"] = r["period"]
         e["budget"] = budget.get((r["pid"], r["period"]))
         exp_by.setdefault(r["pid"], []).append(e)
-    pres_h, pres_d, pres_from, pres_n = presence_hours()
+    PRES = presence_days()
     lob = {m["pid"]: m for m in LOB["mks"] if m.get("pid")}
     SOC = social_update(LOB["mks"])
     gov_now = {g["pid"]: g for g in LOB.get("government", []) if g.get("pid")}
@@ -668,8 +692,15 @@ def main():
                 "motions": {"n": k["a"][0], "discussed": k["a"][1]},
                 "minister": ({"q": k["mn"][0], "ans": k["mn"][1], "medDays": k["mn"][2]} if k.get("mn") else None),
             }
-            if kn == str(max(int(z) for z in p["k"])) and pres_n:
-                x["presence"] = {"hours": round(pres_h.get(p["id"], 0), 1), "days": pres_d.get(p["id"], 0)}
+            # hours in the building: the sitting Knesset only (nobody measured the earlier ones), over
+            # the measured days on which this person was a member of the Knesset or of the government
+            if kn == kn_now:
+                served = [(iso(a), iso(b_) or today) for a, b_ in list(iv) + exec_iv if a]
+                on = [ms[p["id"]] for day, ms in PRES.items() if day >= now_start and p["id"] in ms
+                      and any(a <= day <= b_ for a, b_ in served)]
+                if on:
+                    x["presence"] = {"hours": round(sum(on) / 60, 1), "days": sum(m > 0 for m in on), "of": len(on),
+                                     "week": round(sum(on) / 60 / len(on) * 7, 1)}
             interim = kn == kn_now and interim_now
             thr = INTERIM_DAYS if interim else MEMBER_DAYS
             if interim:
@@ -746,7 +777,7 @@ def main():
         "queries": lambda x: (x["queries"]["n"], x["regDays"]),
         "motions": lambda x: (x["motions"]["n"], x["regDays"]),
     }
-    presence = lambda x: (x["presence"]["hours"] / max(1, pres_n / 4) * 100) if x.get("presence") else None
+    presence = lambda x: x["presence"]["week"] if x.get("presence") and x["presence"]["of"] >= PRES_DAYS else None
     LEVEL = {
         "vote": (lambda x: x["voteRate"], True),
         "cmtRate": (lambda x: x["cmt"]["rate"], True),
@@ -943,7 +974,8 @@ def main():
         "rules": {"memberDays": MEMBER_DAYS, "fullDays": MIN_DAYS, "interimDays": INTERIM_DAYS, "shrinkMonths": SHRINK_M},
         "medians": medians, "counts": counts, "people": people, "parties": parties,
         "attendance": {"sessions": len(att), "protocols": len(att)},
-        "presence": {"since": pres_from, "samples": pres_n, "last": LAST_SAMPLE},
+        "presence": {"since": min(PRES, default=None), "to": max(PRES, default=None), "days": len(PRES),
+                     "need": PRES_DAYS, "last": LAST_SAMPLE},
         "siteIds": {str(m["siteId"]): m["pid"] for m in LOB["mks"] if m.get("pid")},
         "government": LOB.get("government", []),
         "expenseYears": exp_years,

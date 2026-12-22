@@ -1,10 +1,9 @@
-"""Presence in the Knesset building – the method used by 'Zman Knesset'.
+"""One sample of who is in the Knesset building.
 
 The Knesset publishes live who is inside the building right now (updated by the Knesset
-ushers). There is no history, so this script takes a sample and appends it to
-data/presence/YYYY-MM.jsonl. The builder turns samples into hours per MK.
-
-Run every 15 minutes during working hours (see .github/workflows/presence.yml).
+ushers) and keeps no history, so this script appends a sample to data/presence/YYYY-MM.jsonl.
+.github/workflows/presence.yml runs it every 15 minutes during working hours. build.py uses the
+samples for days that fetch_presence.py has no hours for, if they cover enough of the day.
 """
 import json
 import os

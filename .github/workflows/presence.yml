@@ -1,10 +1,13 @@
 name: Presence sample
 
-# The Knesset only publishes who is inside the building *right now*. Sampling every
-# 15 minutes on working days builds the history that the presence index needs.
+# The Knesset only publishes who is inside the building *right now*. A sample every 15 minutes on
+# working days (07:00-23:00) builds our own history of it, for days that fetch_presence.py cannot get.
+# GitHub starts scheduled runs late and skips most of them when they are frequent (a run every 15
+# minutes gave two samples a day), so each run stays and takes the samples itself for up to 5.5
+# hours. Several start times a day: the next run waits in the queue and takes over when one ends.
 on:
   schedule:
-    - cron: "*/15 5-18 * * 0-4"   # Sun–Thu, 07:00–20:45 Israel winter time
+    - cron: "40 4,7,10,13,16,18 * * 0-4"   # UTC; Israel is two hours ahead in winter, three in summer
   workflow_dispatch: {}
 
 permissions:
@@ -17,23 +20,39 @@ concurrency:
 jobs:
   sample:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python pipeline/poll_presence.py
-      - run: |
+      - name: Sample every 15 minutes, push every hour
+        env:
+          ONCE: ${{ github.event_name == 'workflow_dispatch' }}   # by hand: one sample, at any hour
+        run: |
           git config user.name "knesset-tracker-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/presence
-          git diff --cached --quiet || git commit -m "presence sample"
-          # retry if the daily run pushed meanwhile; a rebase that stops is undone, and the step fails
-          # (rather than passing quietly) if the sample could not be pushed
-          for i in 1 2 3 4 5; do
-            if git pull --rebase --autostash && git push; then exit 0; fi
-            git rebase --abort 2>/dev/null || true
-            sleep 5
+          # retry if the daily run pushed meanwhile; a rebase that stops is undone
+          push() {
+            git add data/presence
+            git diff --cached --quiet || git commit -q -m "presence sample"
+            for i in 1 2 3 4 5; do
+              if git pull -q --rebase --autostash && git push -q; then return 0; fi
+              git rebase --abort 2>/dev/null || true
+              sleep 5
+            done
+            return 1
+          }
+          if [ "$ONCE" = true ]; then python pipeline/poll_presence.py && push; exit; fi
+          n=0
+          while [ $SECONDS -lt 19800 ]; do
+            h=$((10#$(TZ=Asia/Jerusalem date +%H)))
+            if [ $h -ge 23 ] || [ $h -lt 6 ]; then break; fi
+            # one failed sample is a gap of a quarter of an hour, not a reason to stop
+            python pipeline/poll_presence.py || echo "sample failed"
+            n=$((n + 1))
+            if [ $((n % 4)) = 1 ]; then push || echo "not pushed yet, trying again in an hour"; fi
+            sleep $((900 - $(date +%s) % 900))
           done
-          exit 1
+          # the step fails (rather than passing quietly) if the samples could not be pushed
+          push
