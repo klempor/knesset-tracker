@@ -12,9 +12,10 @@ const SITE = {
 // ---------- tiny helpers ----------
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = (n, d = 1) => n == null || isNaN(n) ? '—' : Number(n).toLocaleString('he-IL', { maximumFractionDigits: d });
+const NF = {}, nf = d => NF[d] ??= new Intl.NumberFormat('he-IL', { maximumFractionDigits: d }); // kept: building one is slow
+const fmt = (n, d = 1) => n == null || isNaN(n) ? '—' : nf(d).format(Number(n));
 const dt = s => s ? String(s).slice(0, 10).split('-').reverse().join('.') : '';
-const nis = n => n == null ? '—' : '₪' + Math.round(n).toLocaleString('he-IL');
+const nis = n => n == null ? '—' : '₪' + nf(0).format(Math.round(n));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const f2 = v => (+v).toFixed(2);
 const initials = n => { const w = String(n || '').replace(/["'׳״]/g, '').split(/\s+/).filter(Boolean); return (w[0]?.[0] || '') + (w.length > 1 ? w[w.length - 1][0] : '') };
@@ -74,7 +75,7 @@ const sideChip = m => !m || m.nonMk ? '' : `<span class="chip ${grp(m.coalition)
 const logoOf = name => LOGO[name] || PARTY.find(x => x.name === name && x.logo)?.logo || null;
 const plogo = (name, cls = '') => { const l = logoOf(name); return l ? `<span class="plogo ${cls}"><img src="${esc(l)}" alt="${esc(name)}" loading="lazy"></span>` : `<span class="pdot ${cls}" style="--c:${esc(fcol(name))}"></span>` };
 // the first composite score of a new Knesset comes after half a year of data
-const scoreDate = k => { const fr = P.map(p => p.k[k]?.mkFrom).filter(Boolean).sort()[0]; if (!fr) return ''; const d = new Date(fr); d.setDate(d.getDate() + 183); return d.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }) };
+const SCD = {}, scoreDate = k => SCD[k] ??= (() => { const fr = P.map(p => p.k[k]?.mkFrom).filter(Boolean).sort()[0]; if (!fr) return ''; const d = new Date(fr); d.setDate(d.getDate() + 183); return d.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }) })();
 const hasScores = k => P.some(p => p.k[k]?.score != null);
 const chipsFor = (p, max = 3) => { const m = NM[p.id], g = GOVBY[p.id]; let h = sideChip(m); if (m?.inGov || g) h += `<span class="chip gov">${isDeputy(g || {}) ? 'סגן/ית שר' : 'בממשלה'}</span>`; if (m?.moved) h += `<span class="chip mv">${gx(p, 'עבר סיעה', 'עברה סיעה')}</span>`; if (g && !m) h += `<span class="chip">${gx(p, 'אינו חבר כנסת', 'אינה חברת כנסת')}</span>`; (m?.badges || []).filter(b => !g || !(g.titles || []).includes(b)).slice(0, max).forEach(b => h += `<span class="chip gd">${esc(b)}</span>`); return h };
 const roleLine = p => { const g = GOVBY[p.id], m = NM[p.id]; if (g) return (g.titles || [g.roles]).join(' · '); if (m?.primary) return m.primary; return '' };
@@ -1078,7 +1079,6 @@ function setEra(k) {
   $('#homeH').innerHTML = arch ? `הכנסת ה-${k}.<br><em>מה הם עשו בשבילך.</em>` : '120 נבחרים.<br><em>כל מה שהם עושים בשבילך.</em>';
   $('#homeKick').textContent = arch ? `ארכיון · הכנסת ה-${k} · ${years(k)}` : `הכנסת ה-${NOW.knesset} · מתעדכן כל יום`;
   $('#kickTxt').textContent = arch ? `ארכיון · הכנסת ה-${k}` : `הכנסת ה-${NOW.knesset} · מליאת הכנסת`;
-  fillMkFilters();
 }
 
 // ======================================================================================
@@ -1388,7 +1388,7 @@ const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.
 const grow1 = el => {
   if (el.dataset.w != null) { requestAnimationFrame(() => requestAnimationFrame(() => el.style.width = el.dataset.w + '%')); return }
   if (el.dataset.count == null || el.dataset.done) return; el.dataset.done = 1;
-  const to = +el.dataset.count, t0 = performance.now(), d = 1400; const step = t => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e).toLocaleString('he-IL'); if (k < 1) requestAnimationFrame(step) }; requestAnimationFrame(step);
+  const to = +el.dataset.count, t0 = performance.now(), d = 1400; const step = t => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = nf(0).format(Math.round(to * e)); if (k < 1) requestAnimationFrame(step) }; requestAnimationFrame(step);
 };
 function grow(root) { $$('[data-w],[data-count]', root).forEach(grow1) }
 // .rv blocks fade in (and fill their bars) when scrolled into view; everything else fills at once
