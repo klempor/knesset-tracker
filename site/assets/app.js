@@ -259,7 +259,7 @@ function meter() {
   $('#meter').innerHTML = `<div class="mbar"><div class="bar">${seq.map(m => `<i data-f="${esc(m.faction)}" style="background:${esc(fcol(m.faction))}"></i>`).join('')}</div><div class="mk61" style="inset-inline-start:calc(${w(61)}% - 1px)"><span>רוב: 61</span></div></div><div class="blocs"><span class="co" style="flex:${G.co.length}">קואליציה <b>${G.co.length}</b></span>${G.out.length ? `<span class="out" style="flex:${G.out.length}">בין הגושים <b>${G.out.length}</b></span>` : ''}<span class="op" style="flex:${G.op.length}">אופוזיציה <b>${G.op.length}</b></span></div>${ARCH() ? `<p class="conf">הקואליציה והאופוזיציה כפי שהיו בסוף הכנסת ה-${KN()}, לפי התאריכים שבהם כל סיעה נכנסה לממשלה או יצאה ממנה.</p>` : NOW.confidence ? `<p class="conf">${esc(NOW.confidence.note)} (${dt(NOW.confidence.date)}). הממשלה נשענת על ${G.co.length} חברי קואליציה ועל תמיכה או הימנעות של ${G.out.length} חברי כנסת מחוץ לה. <a href="${esc(safeUrl(NOW.confidence.source) || '#')}" target="_blank" rel="noopener">מקור</a></p>` : ''}`;
 }
 function legend() {
-  $('#legend').innerHTML = facOrder().map(f => { const x = FC[f]; const gl = grp(x?.coalition) === 'out' && x?.label ? x.label : GRPL[grp(x?.coalition)]; return `<a href="#party-${encodeURIComponent(KN() + '-' + f)}" data-f="${esc(f)}" style="--c:${esc(fcol(f))}">${plogo(f, 'sm')}<span><b>${esc(f)}</b><small>${x?.seats || ''} · ${esc(gl)}</small></span></a>` }).join('');
+  $('#legend').innerHTML = facOrder().map(f => { const x = FC[f]; const gl = grp(x?.coalition) === 'out' && x?.label ? x.label : GRPL[grp(x?.coalition)]; return `<a href="#party-${encodeURIComponent(KN() + '-' + f)}" data-f="${esc(f)}" style="--c:${esc(fcol(f))}">${plogo(f, 'sm')}<span><b>${esc(f)}</b><small><em class="gn ${grp(x?.coalition)}">${x?.seats || ''}</em><span class="gl"> · ${esc(gl)}</span></small></span></a>` }).join('');
 }
 function tally() {
   const G = groups();
@@ -442,7 +442,45 @@ const stadium = (cx, cy, a, R) => {
 const flag = (x, y, dir) => { const w = 64, hgt = 92, fx = dir > 0 ? x + 3 : x - 3 - w; const sx = fx + w / 2, sy = y + hgt / 2; const tri = (up) => { const r = 11; const pts = [0, 1, 2].map(i => { const a = (up ? -90 : 90) + i * 120; return `${f2(sx + r * Math.cos(a * Math.PI / 180))},${f2(sy + r * Math.sin(a * Math.PI / 180))}` }).join(' '); return `<polygon points="${pts}" fill="none" stroke="#0038b8" stroke-width="2.6"/>` };
   return `<line x1="${x}" y1="${y - 18}" x2="${x}" y2="${y + 150}" stroke="#caa55c" stroke-width="3.5"/><circle cx="${x}" cy="${y - 20}" r="5" fill="#e9cf94"/><path d="M${fx} ${y}h${w}v${hgt}q${-w / 2} 8 ${-w} 0z" fill="url(#gFlag)"/><rect x="${fx}" y="${y + 9}" width="${w}" height="9" fill="#0038b8"/><rect x="${fx}" y="${y + hgt - 18}" width="${w}" height="9" fill="#0038b8"/>${tri(true)}${tri(false)}` };
 
+// on a phone the wide table shrinks to a stamp, so there it stands upright: the PM at the head with a
+// minister on each side, the rest down both sides in the same protocol order, and the last ones at the foot
+const TALL = matchMedia('(max-width:860px)');
+function cabinetTall(svg) {
+  const mins = GOV.filter(g => !isDeputy(g)), deps = GOV.filter(isDeputy), n = mins.length;
+  const W = 390, cx = W / 2, L = 104, R = W - L, SX = 56, Y0 = 164, Y1 = 246, P = 72;
+  const rest = Math.max(0, n - 3), foot = rest < 4 ? 0 : rest % 2 ? 3 : 2, rows = Math.ceil((rest - foot) / 2);
+  const top = Y0 + 18, B = Y1 + Math.max(0, rows - 1) * P + 80, fy = B + 28, dy = B + (foot ? 142 : 60), per = 5;
+  const H = deps.length ? dy + Math.ceil(deps.length / per) * 94 + 4 : B + (foot ? 100 : 30);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.classList.add('tall');
+  let h = `<rect width="${W}" height="${H}" fill="url(#gCarpet)"/><rect width="${W}" height="94" fill="url(#gPanel)"/>`;
+  for (let x = 6; x < W; x += 54) h += `<rect x="${x}" y="8" width="47" height="78" rx="2" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="1.5"/>`;
+  h += `<rect y="93" width="${W}" height="2.5" fill="#c9a45c" opacity=".8"/><g transform="scale(.5)">${flag(50, 34, 1)}${flag(2 * W - 50, 34, -1)}</g>`;
+  h += menorah(cx, 26, 1.35, '#e9cf94', 1.5) + `<text x="${cx}" y="63" text-anchor="middle" font-family="Frank Ruhl Libre,serif" font-weight="900" font-size="21" fill="#f1dcae">ממשלת ישראל ה-${esc(CUR.govNo)}</text><text x="${cx}" y="80" text-anchor="middle" font-size="12" fill="#d9c09a" font-weight="600">${n} שרים · ${deps.length} סגני שרים</text>`;
+  const tb = (i, extra) => `<rect x="${L + i}" y="${top + i}" width="${R - L - 2 * i}" height="${B - top - 2 * i}" rx="${44 - i}" ${extra}/>`;
+  h += `<rect x="${L}" y="${top + 10}" width="${R - L}" height="${B - top}" rx="44" fill="#000" opacity=".45"/>` + tb(0, 'fill="url(#gTable)" stroke="#2e190c" stroke-width="2"') + tb(8, 'fill="none" stroke="#e9cf94" stroke-opacity=".35"');
+  const person = (g, x, y, r, i, side, name, role, plate, chair) => { const c = fcol(g.faction), ph = face(g.pid), pm = i === 0 && side !== 'd';
+    return `<g class="cs in" data-pid="${g.pid}" tabindex="0" role="button" aria-label="${esc(g.name)}, ${esc((g.titles || [])[0] || '')}" style="--d:${(.1 + i * .03).toFixed(2)}s">${chair}<circle cx="${x}" cy="${y}" r="${r + 3}" fill="#1b110b"/><g class="phc"><circle cx="${x}" cy="${y}" r="${r}" fill="${esc(c)}"/>${ph ? `<image href="${ph}" x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" clip-path="url(#cc)" preserveAspectRatio="xMidYMid slice"/>` : `<text x="${x}" y="${y + r * .33}" text-anchor="middle" fill="#fff" font-weight="800" font-size="${f2(r * .8)}">${esc(initials(g.name))}</text>`}<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${pm ? '#e9cf94' : esc(c)}" stroke-width="${pm ? 3.5 : 2.5}" ${g.isMk ? '' : 'stroke-dasharray="5 2.5"'}/></g>${plate}${name}${role}</g>` };
+  const tag = (g, x, y, edge, party) => { const l = plateLines(plateTitle(g)), w = Math.max(44, Math.max(...l.map(t => t.length)) * 5.3 + 11), hh = l.length * 11 + 7, px = edge === 's' ? x + w / 2 : edge === 'e' ? x - w / 2 : x, fw = (g.faction || '').length * 5.3;
+    return `<rect x="${f2(px - w / 2)}" y="${f2(y - hh / 2)}" width="${f2(w)}" height="${hh}" rx="3" fill="#f1e7d0" stroke="#b08a4f"/><text class="plate" text-anchor="middle">${l.map((t, i) => `<tspan x="${f2(px)}" y="${f2(y - (l.length - 1) * 5.5 + 3.5 + i * 11)}">${esc(t)}</tspan>`).join('')}</text>${party ? `<text class="crole" x="${f2(edge === 's' ? Math.max(px, x + fw / 2) : Math.min(px, x - fw / 2))}" y="${f2(y + hh / 2 + 12)}" text-anchor="middle">${esc(g.faction || '')}</text>` : ''}` };
+  const nm = (g, x, y) => `<text class="cname" x="${x}" y="${y}" text-anchor="middle"${g.name.length > 16 ? ' style="font-size:10.8px"' : ''}>${esc(g.name)}</text>`, fc = (g, x, y) => `<text class="crole" x="${x}" y="${y}" text-anchor="middle">${esc(g.faction || '')}</text>`;
+  const lea = (x, y, w, hh) => `<rect class="chair" x="${x}" y="${y}" width="${w}" height="${hh}" rx="8" fill="url(#gLeather)" stroke="#0d0805"/>`;
+  let seats = '';
+  mins.forEach((g, i) => {
+    if (i < 3) { const x = i === 0 ? cx : i === 1 ? cx - 112 : cx + 112, r = i ? 26 : 31; seats += person(g, x, Y0, r, i, 't', nm(g, x, 112), fc(g, x, 124), tag(g, x, Y0 + r + 7), lea(x - 24, Y0 - r - 5, 48, 16)) }
+    else if (i >= n - foot) { const k = i - (n - foot), x = foot === 2 ? cx + (k ? 62 : -62) : cx + [-112, 112, 0][k]; seats += person(g, x, fy, 26, i, 'b', nm(g, x, fy + 42), fc(g, x, fy + 54), tag(g, x, B - 13), lea(x - 24, fy + 15, 48, 16)) }
+    else { const k = i - 3, left = k % 2 === 0, x = left ? SX : W - SX, y = Y1 + Math.floor(k / 2) * P; seats += person(g, x, y, 26, i, 's', nm(g, x, y + 41), '', tag(g, left ? L + 5 : R - 5, y - 6, left ? 's' : 'e', true), lea(left ? x - 33 : x + 17, y - 22, 16, 44)) }
+  });
+  if (deps.length) {
+    h += `<text x="${cx}" y="${dy - 34}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#d9c09a" letter-spacing="1">סגני השרים</text>`;
+    deps.forEach((g, i) => { const row = Math.floor(i / per), inRow = Math.min(per, deps.length - row * per), sp = 76, x = cx + (i % per - (inRow - 1) / 2) * sp, y = dy + row * 94, [a, ...b] = g.name.split(' ');
+      const lines = [a, b.join(' ')].filter(Boolean).map((t, j) => `<tspan x="${x}" y="${y + 36 + j * 12}">${esc(t)}</tspan>`).join('');
+      seats += person(g, x, y, 21, i, 'd', `<text class="cname" text-anchor="middle" style="font-size:11.5px">${lines}</text>`, `<text class="crole" x="${x}" y="${y + 61}" text-anchor="middle" style="font-size:9.8px">${esc(roleShort(shortMin(String((g.titles || [])[0] || '').replace(/^(סגן|סגנית) /, '')).replace(/^ראש הממשלה$/, 'במשרד רה"מ').replace(/^ל(?=ביטחון)/, ''), 15))}</text>`, '', '') });
+  }
+  svg.innerHTML = h + seats;
+}
 function cabinet(svg, mini = false) {
+  if (!mini && TALL.matches) return cabinetTall(svg);
+  svg.classList.remove('tall');
   const mins = GOV.filter(g => !isDeputy(g)), deps = GOV.filter(isDeputy); const n = mins.length;
   // a larger cabinet (an emergency government) gets a longer table, so the names do not collide
   const R = 150, A = Math.max(330, (n * 96 - 2 * Math.PI * (R + 60)) / 4), W = Math.max(1300, Math.round(2 * (A + R + 230))), H = deps.length ? 960 : 850, cx = W / 2, cy = 488;
@@ -487,6 +525,8 @@ function cabinet(svg, mini = false) {
   svg.innerHTML = h + seats;
 }
 
+TALL.addEventListener('change', () => { if ($('#cab').dataset.done) cabinet($('#cab')) });
+
 // in an earlier Knesset the government changed: pick a version, and the room, the table and the list follow
 let GPH = null;
 const phasesOf = () => ARCH() ? D.govs?.[KN()]?.phases || [] : [];
@@ -514,7 +554,7 @@ function governmentPage() {
     $('#govGridH').innerHTML = ARCH() ? `<div><p class="ey">השרים</p><h2>חברי הממשלה ה-${CUR.govNo}</h2><p>התפקידים בתקופה שנבחרה, והציון בכנסת ה-${KN()}.</p></div>` : `<div><p class="ey">השרים</p><h2>כל חברי הממשלה</h2><p>התפקידים, טלפון הלשכה, והציון מהכנסת הקודמת למי שכיהן בה.</p></div>`;
     $('#govGrid').innerHTML = GOV.map(g => {
       const p = BY[g.pid] || { id: g.pid, name: g.name, k: {} }; const c = fcol(g.faction); const pt = portrait(g.pid); const xk = ARCH() ? p.k[KN()] : null; const xm = asMin(xk); const b = xm?.score != null ? { s: xm.score, k: KN(), t: 'minister' } : xk?.score != null ? { s: xk.score, k: KN(), t: xk.track } : ARCH() ? null : bestScore(p); const lob = ARCH() ? null : (D.government || []).find(x => x.pid === g.pid);
-      return `<a class="minc" data-q="${esc(g.name + ' ' + (g.titles || [g.roles]).join(' '))}" href="${Object.keys(p.k).length ? '#mk-' + p.id : '#government'}" style="--c:${esc(c)}"><div class="im">${pt ? `<img src="${pt}" alt="" loading="lazy">` : `<b>${esc(initials(g.name))}</b>`}</div><div class="tx"><b>${esc(g.name)}</b><div class="t1">${esc((g.titles || [g.roles]).join(' · '))}</div><small>${esc(g.faction || '')}${g.isMk ? '' : ' · ' + gx(p, 'אינו חבר כנסת', 'אינה חברת כנסת')}</small>${lob?.phone ? `<small>טלפון הלשכה: <span dir="ltr">${esc(lob.phone)}</span></small>` : ''}<small>${b ? `ציון${b.interim ? ' ביניים' : ''} ${trkName(p, b.t || 'mk')} · הכנסת ה-${b.k}` : ARCH() ? esc(whyNo(p, xk, KN(), true)) || 'אין ציון' : 'אין ציון מכנסת קודמת'}</small></div>${ring(b ? b.s : null)}</a>`;
+      return `<a class="minc" data-q="${esc(g.name + ' ' + (g.titles || [g.roles]).join(' '))}" href="${Object.keys(p.k).length ? '#mk-' + p.id : '#government'}" style="--c:${esc(c)}"><div class="im">${pt ? `<img src="${pt}" alt="" loading="lazy">` : `<b>${esc(initials(g.name))}</b>`}</div><div class="tx"><b>${esc(g.name)}</b><div class="t1">${esc((g.titles || [g.roles]).join(' · '))}</div><small>${esc(g.faction || '')}${g.isMk ? '' : ' · ' + gx(p, 'אינו חבר כנסת', 'אינה חברת כנסת')}</small>${lob?.phone ? `<small class="tel"><span class="wd">טלפון הלשכה: </span><span dir="ltr">${esc(lob.phone.replace(/,\s*/g, ', '))}</span></small>` : ''}<small>${b ? `ציון<span class="wd">${b.interim ? ' ביניים' : ''}</span> <span class="wd">${trkName(p, b.t || 'mk')} · הכנסת </span><span class="nw">${b.t === 'minister' ? gx(p, 'שר', 'שרה') : 'ח"כ'} · </span>ה-${b.k}` : ARCH() ? esc(whyNo(p, xk, KN(), true)) || 'אין ציון' : 'אין ציון מכנסת קודמת'}</small></div>${ring(b ? b.s : null)}</a>`;
     }).join('');
     // the report is always about the government on the page: today's, or the archived one chosen
     const RK0 = ARCH() ? KN() : NOW.knesset, inGov = ARCH() ? null : new Set(mins.map(g => g.pid));
@@ -663,10 +703,11 @@ const pcard = (p, k) => {
   const xm = asT(x, 'mk'), s = xm?.score ?? null, minOnly = s == null && !!asMin(x); const pv = cur && s == null ? prevScoreOf(p, k) : null;
   const role = m ? (GOVBY[p.id] ? (GOVBY[p.id].titles || [])[0] : m.primary) : '';
   const sub = s != null ? `מקום ${xm.rank} מתוך ${xm.of}${x.interim ? ' · ביניים' : ''}${xm.partial ? ' · חלקי' : ''}` : minOnly ? gx(p, 'שר · נמדד בדירוג השרים', 'שרה · נמדדת בדירוג השרים') : whyNo(p, x, k, true);
+  const subH = esc(sub).replace(' · ביניים', '<span class="wd"> · ביניים</span>');
   // the score, as a coloured gauge; votes alone are not the measure, so they are not shown here
   const badge = ring(s);
   const bl = m ? sideChip(m) : x.bloc ? `<span class="chip ${x.bloc}">${x.bloc === 'co' ? 'קואליציה' : 'אופוזיציה'}</span>` : '';
-  return `<a class="pc" href="#mk-${p.id}" style="--c:${esc(c)}"><div class="im">${pt ? `<img src="${pt}" alt="" loading="lazy" decoding="async">` : `<b>${esc(initials(p.name))}</b>`}<span class="sc${s == null ? ' none' : ''}">${badge}</span>${bl ? `<span class="tg">${bl}</span>` : ''}</div><div class="tx"><b>${esc(p.name)}</b><small class="fl">${plogo(f, 'xs')}${esc(f)}</small><small class="${role ? 'rl' : ''}">${esc(role || sub)}</small>${role ? `<small>${esc(sub)}</small>` : ''}</div></a>`;
+  return `<a class="pc" href="#mk-${p.id}" style="--c:${esc(c)}"><div class="im">${pt ? `<img src="${pt}" alt="" loading="lazy" decoding="async">` : `<b>${esc(initials(p.name))}</b>`}<span class="sc${s == null ? ' none' : ''}">${badge}</span>${bl ? `<span class="tg">${bl}</span>` : ''}</div><div class="tx"><b>${esc(p.name)}</b><small class="fl">${plogo(f, 'xs')}${esc(f)}</small><small class="${role ? 'rl' : ''}">${role ? esc(role) : subH}</small>${role ? `<small>${subH}</small>` : ''}</div></a>`;
 };
 const mcard = (p, k, extra = '') => { const x = p.k[k] || {}; const s = x.score ?? null; const m = k === KN() ? NM[p.id] : null; return `<a class="mcard" href="#mk-${p.id}">${av(p)}<span class="nm"><b>${esc(p.name)}</b><small>${extra || esc(m ? m.faction : x.faction || '')}</small><small>${esc(s != null ? `מקום ${x.rank} מתוך ${x.of}` : whyNo(p, x, k, true))}</small></span>${ring(s)}</a>` };
 
@@ -1105,7 +1146,7 @@ function partiesView() {
   L.sort(by);
   $('#partySort').innerHTML = [['score', 'לפי ציון'], ['seats', 'לפי גודל'], ['name', 'לפי שם']].map(([v, l]) => `<button type="button" data-ps="${v}" aria-pressed="${PSORT === v}">${l}</button>`).join('');
   $$('#partySort button').forEach(b => b.addEventListener('click', () => { PSORT = b.dataset.ps; partiesView() }));
-  $('#partyGrid').innerHTML = L.map(p => { const n = p.seats || p.members.length; return `<a class="pcard" href="#party-${encodeURIComponent(p.k + '-' + p.name)}" style="--pc:${esc(fcol(p.name))}"><div class="hd">${plogo(p.name, 'lg')}<div class="nm"><h3>${esc(p.name)}</h3><div class="meta">${cur || p.seats ? `${n} מושבים` : `${n} חברי כנסת`} ${p.coalition != null ? sideTag(p.coalition, p.label) : ''}</div></div><div class="psc">${ring(p.score, 'md')}<small>${p.score != null ? `מקום ${p.rank} מתוך ${p.of}${it && cur ? '<br>ציון ביניים' : ''}` : 'אין ציון עדיין'}</small></div></div>${p.score != null ? `<div class="pmeter"><i style="width:${clamp(p.score, 2, 100)}%;background:${heat(p.score)}"></i></div>` : ''}${faces(p.members)}<div class="meta">${fmt(p.bills, 0)} הצעות חוק (יוזם ראשון) · ${fmt(p.laws, 0)} חוקים · ${fmt(p.queries, 0)} שאילתות</div></a>` }).join('');
+  $('#partyGrid').innerHTML = L.map(p => { const n = p.seats || p.members.length; return `<a class="pcard" href="#party-${encodeURIComponent(p.k + '-' + p.name)}" style="--pc:${esc(fcol(p.name))}"><div class="hd">${plogo(p.name, 'lg')}<div class="nm"><h3>${esc(p.name)}</h3><div class="meta">${cur || p.seats ? (n === 1 ? 'מושב אחד' : `${n} מושבים`) : n === 1 ? 'חבר כנסת אחד' : `${n} חברי כנסת`} ${p.coalition != null ? sideTag(p.coalition, p.label) : ''}</div></div><div class="psc">${ring(p.score, 'md')}<small>${p.score != null ? `מקום ${p.rank} מתוך ${p.of}${it && cur ? '<br>ציון ביניים' : ''}` : 'אין ציון עדיין'}</small></div></div>${p.score != null ? `<div class="pmeter"><i style="width:${clamp(p.score, 2, 100)}%;background:${heat(p.score)}"></i></div>` : ''}${faces(p.members)}<div class="meta">${fmt(p.bills, 0)} הצעות חוק (יוזם ראשון) · ${fmt(p.laws, 0)} חוקים · ${fmt(p.queries, 0)} שאילתות</div></a>` }).join('');
 }
 function partyPage(key) {
   const [k, ...rest] = decodeURIComponent(key).split('-'); const name = rest.join('-'); const cur = k === NOW.knesset;

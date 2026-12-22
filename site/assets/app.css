@@ -394,7 +394,7 @@ span.ring>b{position:absolute;inset:0;display:grid;place-items:center;font:900 1
 /* committee room */
 .croom{background:radial-gradient(700px 320px at 50% 50%,#ffffff 0,transparent 75%),var(--stone);border:1px solid var(--line2);border-radius:22px;padding:18px;position:relative;margin:18px 0 24px}
 .croom svg{width:100%;height:auto;display:block}
-.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr));gap:16px}
 .ccard{border:1px solid var(--line);border-radius:18px;padding:18px;text-decoration:none;display:grid;gap:10px;background:var(--card);transition:transform .15s;box-shadow:var(--shadow)}
 .ccard:hover{transform:translateY(-2px)}
 .ccard h3{font-size:19px;line-height:1.25}
@@ -1179,4 +1179,87 @@ details.iss{scroll-margin-top:90px}
   .top .brand b{font-size:16px}
   .top .brand svg{width:32px;height:32px}
   .top .kswitch summary{padding-inline:7px;font-size:12.5px;gap:4px}
+}
+
+/* party buttons on phones: even tiles, logo and seats over the name, instead of pills that ran over eight rows */
+.legend .gn{font-style:normal}
+.legend a span.gl{display:inline}
+@media(max-width:700px){
+  .legend,.fchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
+  .legend{margin-top:14px}
+  .legend a,.fchips button,.fchips button:first-child{display:grid;grid-template-columns:minmax(0,1fr) 42px auto minmax(0,1fr);grid-template-rows:24px 1fr;align-items:center;gap:3px;min-width:0;min-height:52px;padding:5px 4px;border-radius:12px;text-align:center}
+  .legend a>span:not(.plogo):not(.pdot){display:contents}
+  .legend .plogo.sm,.fchips .plogo.sm{grid-column:2;width:42px;height:24px;padding:2px 3px;margin:0}
+  .legend .pdot,.fchips .pdot{grid-column:2;margin:0;justify-self:center}
+  .legend a b,.fchips button>span:not(.plogo):not(.pdot){grid-column:1/-1;grid-row:2;letter-spacing:-.01em;min-width:0;font-size:11.5px;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+  .legend a small,.fchips button small{grid-column:3;grid-row:1;padding-inline-start:2px;font-size:13.5px;font-weight:800;line-height:1}
+  .legend .gn.co{color:#5fd6a4}.legend .gn.op{color:#ff9c8c}.legend .gn.out,.legend .gn.mixed{color:#b9cbe6}
+  /* the bloc is told by the colour, as in the figures above the hall; the words stay for screen readers */
+  .legend a span.gl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .legend a{position:relative}
+  .fchips button:first-child{display:flex;justify-content:center;font-size:13px;line-height:1.15}
+  .glogos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:12px;width:100%;box-sizing:border-box}
+  .glogos .plogo.md{width:100%;height:34px;padding:4px 5px;border-radius:8px}
+}
+
+/* phones: lists as compact grids, nothing over anything else */
+.nw{display:none}
+.cab svg.tall{max-width:480px;margin:0 auto}
+.tall .cname{font-size:12px}.tall .crole{font-size:10.5px}.tall .plate{font-size:9.8px}
+@media(max-width:700px){
+  /* the cabinet room runs to the edges of the screen */
+  .room-wrap .cab{margin-inline:-22px}
+  /* members and ministers: three in a row */
+  .pgrid,.mingrid{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+  .pc,.minc{border-radius:13px;box-shadow:0 1px 5px #0c1a2a14}
+  .pc .wd,.minc .wd{display:none}.minc .nw{display:inline}
+  .pc .im{aspect-ratio:1/1.02}
+  .pc .im>b{font-size:32px}
+  .pc .im .sc{bottom:5px;inset-inline-start:5px}
+  .pc .im .sc .ring{width:36px;height:36px}.pc .im .sc span.ring>b{font-size:13px}
+  .pc .im .tg{top:5px;inset-inline-end:5px}
+  .pc .im .tg .chip{font-size:10.5px;padding:1px 6px}
+  .pc .tx{padding:7px 7px 8px;border-top-width:3px}
+  .pc .tx b,.minc .tx b{font-size:13.5px;line-height:1.15;overflow-wrap:anywhere}
+  .pc .tx small,.minc .tx small{font-size:11px;line-height:1.25;margin-top:3px}
+  .pc .tx .plogo.xs{width:24px;height:14px;padding:1px 2px;margin-inline-end:4px}
+  .minc{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  .minc .im{min-height:0;aspect-ratio:1/1.02}
+  .minc .tx{padding:7px 7px 8px;border-inline-start:0;border-top:3px solid var(--c)}
+  .minc .tx .t1{font-size:11.5px;line-height:1.22}
+  /* the ring sits on the corner of the photo, as on the members' cards */
+  .minc>.ring{inset-block-start:5px;inset-inline-end:auto;inset-inline-start:5px;width:36px;height:36px;background:#fff;box-shadow:0 3px 10px #0004}
+  .minc>.ring>b{font-size:13px}
+  /* party cards: the name always has room of its own beside the ring */
+  .partygrid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .pcard{padding:17px 14px 12px;gap:9px;border-radius:16px}
+  .pcard .hd{display:grid;grid-template-columns:74px minmax(0,1fr) 78px;gap:9px}
+  .pcard .plogo.lg{width:74px;height:46px;padding:5px 6px}
+  .pcard h3{font-size:20px;line-height:1.1;margin:0 0 4px;overflow-wrap:anywhere}
+  .pcard .meta{font-size:12.5px;line-height:1.5}
+  .pcard .psc .ring.md{width:52px;height:52px}.pcard .psc span.ring.md>b{font-size:18px}
+  .pcard .psc small{font-size:10.5px;line-height:1.2}
+  .pcard .pmeter{margin:0;height:5px}
+  .pcard .faces span{width:28px;height:28px;font-size:9.5px;border-width:2px}
+  /* the three blocs under the hall: the word over the number, so the narrow one is not cut */
+  .meter .blocs span{white-space:normal;font-size:11.5px;line-height:1.2;overflow:visible}
+  .meter .blocs b{display:block}
+  /* the ways to colour the hall: two even rows */
+  .modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+  .modes button{justify-content:center;text-align:center;padding:4px 3px;font-size:12.5px;line-height:1.15;border-radius:12px;gap:4px}
+  .stc .stn small{white-space:normal;overflow:visible;text-overflow:clip}
+  .stc{gap:10px}
+  .meter .blocs span{padding-inline:2px}
+  /* ranking tabs: the group's name over an even grid */
+  .rtg{display:block;width:100%}.rtg>span{display:block;margin-bottom:5px}
+  .rtg .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rtg .seg button{padding:4px 3px;min-height:40px;font-size:13px;line-height:1.15}
+  #cmtBody .mgrid{gap:8px}.mcard{padding:9px 12px}
+}
+@media(max-width:350px){
+  .pcard .hd{grid-template-columns:58px minmax(0,1fr) 72px;gap:8px}
+  .pcard .plogo.lg{width:58px;height:38px}
+  .pcard h3{font-size:18px}
+  .pcard .psc small{font-size:10px}
+  .howh .ring{width:38px;height:38px;flex:none}.howh{gap:7px;padding-inline:10px}
 }
