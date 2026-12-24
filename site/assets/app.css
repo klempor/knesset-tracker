@@ -1263,3 +1263,25 @@ details.iss{scroll-margin-top:90px}
   .pcard .psc small{font-size:10px}
   .howh .ring{width:38px;height:38px;flex:none}.howh{gap:7px;padding-inline:10px}
 }
+
+/* ---------- while data is on its way: the page is there, says so, and answers to a press ---------- */
+@keyframes spin{to{transform:rotate(1turn)}}
+@keyframes shim{to{background-position:-200% 0}}
+.wait{position:fixed;inset-inline:0;bottom:26px;z-index:60;display:flex;justify-content:center;pointer-events:none}
+.wait[hidden]{display:none}
+.wait p{display:flex;align-items:center;gap:10px;margin:0;padding:10px 18px;border-radius:99px;background:#0b1828;color:#fff;font-size:15px;font-weight:600;box-shadow:0 8px 28px rgba(5,15,30,.35);border:1px solid rgba(233,207,148,.45)}
+.spin{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.28);border-top-color:var(--gold2);animation:spin .8s linear infinite}
+body.waiting #mkBody:empty,body.waiting #partyBody:empty,body.waiting #cmtBody:empty,#gates:empty,#homeNow:empty,#topMk:empty,#botMk:empty,#topMin:empty,#botMin:empty,#pbars:empty,#expTop:empty,#expCat:empty,#figs:empty{min-height:320px;border-radius:16px;background:linear-gradient(100deg,rgba(140,150,165,.10) 35%,rgba(140,150,165,.22) 50%,rgba(140,150,165,.10) 65%) 0 0/200% 100%;animation:shim 1.6s linear infinite}
+#gates:empty{min-height:560px}#figs:empty{min-height:96px}#homeNow:empty{min-height:260px}
+body.waiting #mkBody:empty,body.drawing #mkBody:empty{min-height:70vh;border-radius:0}
+body.swap .view{min-height:90vh}body.swap .view>*{display:none}
+body.drawing #partyBody:empty,body.drawing #cmtBody:empty{min-height:70vh}
+.nav a:active,.tabbar a:active,.tabbar button:active,.btn:active,.gate:active,.pc:active,.minc:active,.rl-row:active,.mcard:active,.pcard:active{opacity:.7}
+.pend{opacity:.72;cursor:progress!important;outline:2px dashed var(--gold);outline-offset:2px}
+.gfaces .fs{display:block;width:100%;aspect-ratio:1}
+@media (max-width:860px){.wait{bottom:84px}}
+@media (prefers-reduced-motion:reduce){.spin,#gates:empty,#homeNow:empty,[id]:empty{animation-duration:3s}}
+/* the governments of an earlier Knesset: rows where there is room, a strip to swipe on a phone */
+@media (min-width:861px){.gph{flex-wrap:wrap;overflow-x:visible}.gph button{flex:1 1 210px;width:auto;max-width:300px}}
+@media (max-width:350px){.howh{flex-wrap:wrap}.howh>span:not(.ring){flex:1 1 60px;min-width:0}}
+@media (max-width:350px){.rl-row{grid-template-columns:26px 36px minmax(0,1fr) auto;gap:8px;padding-inline:9px}.rl-row b{font-size:15px;overflow-wrap:anywhere}.rl-row .val{font-size:16px}}

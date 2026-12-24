@@ -997,6 +997,8 @@ def main():
     out["pastCommittees"] = past_committees(A, kn_now, sess, by_cmt, attended_by)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     json.dump(out, open(OUT, "w"), ensure_ascii=False, separators=(",", ":"))
+    from split_data import split
+    split()
     print("built", OUT, len(people), "people,", len(parties), "party-terms")
 
 

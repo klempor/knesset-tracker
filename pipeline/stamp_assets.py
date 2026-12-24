@@ -1,4 +1,4 @@
-"""Stamp the script, the stylesheet and the icon in the site's pages with a version taken from their
+"""Stamp the script, the stylesheet, the icon and the data in the site's pages with a version taken from their
 content (assets/app.js?v=1a2b3c4d5e). Browsers and GitHub Pages cache these files; a new version
 means a new address, so a visitor always gets the code that matches the page.
 
@@ -10,7 +10,7 @@ import os
 import re
 
 SITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site")
-ASSETS = ["assets/app.css", "assets/app.js", "assets/icon.svg"]
+ASSETS = ["assets/app.css", "assets/app.js", "assets/shell.js", "assets/icon.svg", "d/core.json", "d/more.json", "img/now.webp"]
 PAGES = ["index.html", "404.html"]
 
 

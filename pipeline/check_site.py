@@ -37,8 +37,22 @@ def main():
         D = json.load(open(os.path.join(SITE, "data.json")))
         if len(D.get("people", [])) < 100 or not D.get("now", {}).get("knesset"):
             bad.append("data.json: too few people or no current Knesset")
-    except (OSError, ValueError) as e:
-        bad.append(f"data.json: {e}")
+        # the parts the site loads (split_data.py) belong to this very data.json
+        core = json.load(open(os.path.join(SITE, "d", "core.json")))
+        more = json.load(open(os.path.join(SITE, "d", "more.json")))
+        ids = [p["id"] for p in D["people"]]
+        if [p["id"] for p in core["people"]] != ids or sorted(more["people"]) != sorted(map(str, ids)) \
+                or core["presence"] != D["presence"] or core["generated"] != D["generated"]:
+            bad.append("d/: does not match data.json, run pipeline/split_data.py")
+        for p, c in zip(D["people"], core["people"]):
+            rest = more["people"].get(str(p["id"]), {"k": {}})
+            if any({**c["k"][k], **rest["k"][k]} != x for k, x in p["k"].items()):
+                bad.append(f"d/: {p['id']} is not the same person as in data.json")
+                break
+            if not os.path.exists(os.path.join(SITE, "d", "p", f"{p['id']}.json")):
+                bad.append(f"missing d/p/{p['id']}.json")
+    except (OSError, ValueError, KeyError) as e:
+        bad.append(f"data.json: {e!r}")
     html = open(os.path.join(SITE, "index.html"), encoding="utf-8").read()
     for ref in re.findall(r'(?:src|href)="((?:assets|img|og)/[^"?#]+)', html):
         if not os.path.exists(os.path.join(SITE, ref)):

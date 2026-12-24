@@ -1,6 +1,7 @@
 'use strict';
 /* מפקח הנבחרים – the whole site in one script. No build step, no dependencies.
-   Data: data.json (built by pipeline/build.py), portraits in img/f (faces) and img/p (portraits). */
+   Data: d/core.json first, d/p/<id>.json for a person's page and d/more.json in the background, all cut
+   from data.json by pipeline/split_data.py; portraits in img/f (faces) and img/p (portraits). */
 (() => {
 
 // ---------- site settings (edit these) ----------
@@ -45,6 +46,16 @@ const IC = {
 // ---------- data ----------
 let D, P = [], BY = {}, PARTY = [], NOW, CUR, ERA = null, NMNOW = {}, NM = {}, FC = {}, GOV = [], GOVBY = {}, BILLS = {}, PHOTO = new Set(), LIVE = null, VOTEPCT = {}, SM = {}, SEATS = {}, LOGO = {};
 const face = id => PHOTO.has(+id) ? `img/f/${id}.webp` : null;
+// a face in the plenum drawing: cut from the one small picture of all the sitting members (img/now.webp),
+// so that a hall of 120 faces is one file; a face that is not in it (the archive) is a file of its own
+const FACES = document.getElementById('dFaces')?.getAttribute('href');
+const svgFace = (id, x, y, w, cls = '', whole = false) => {
+  const n = whole ? -1 : (D.sprite?.ids || []).indexOf(+id), c = D.sprite?.cols;
+  if (n < 0) return face(id) ? `<image ${cls ? `class="${cls}" ` : ''}href="${face(id)}" x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(w)}" clip-path="url(#cc)" preserveAspectRatio="xMidYMid slice"/>` : '';
+  return `<svg ${cls ? `class="${cls}" ` : ''}x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(w)}" viewBox="0 0 64 64"><g clip-path="url(#cf)"><image href="${FACES}" x="${-64 * (n % c)}" y="${-64 * Math.floor(n / c)}" width="${64 * c}" height="${64 * Math.ceil(D.sprite.ids.length / c)}"/></g></svg>`;
+};
+// the same for a small round face in the page
+const htmlFace = id => { const n = (D.sprite?.ids || []).indexOf(+id), c = D.sprite?.cols, r = n < 0 ? 0 : Math.ceil(D.sprite.ids.length / c); return n < 0 ? (face(id) ? `<img src="${face(id)}" alt="" loading="lazy">` : '') : `<i class="fs" style="background:url(${FACES}) ${f2(n % c / (c - 1) * 100)}% ${f2(r > 1 ? Math.floor(n / c) / (r - 1) * 100 : 0)}% / ${c * 100}% auto"></i>` };
 const portrait = id => PHOTO.has(+id) ? `img/p/${id}.webp` : null;
 const hashCol = n => { let h = 0; for (const c of n || '') h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length] };
 const fcol = name => FC[name]?.color || PARTY.find(x => x.name === name && x.color)?.color || hashCol(name);
@@ -82,7 +93,7 @@ const roleLine = p => { const g = GOVBY[p.id], m = NM[p.id]; if (g) return (g.ti
 
 // ---------- shared SVG defs (gradients and the circle clip used for every portrait) ----------
 document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
-<clipPath id="cc" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
+<clipPath id="cc" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath><clipPath id="cf"><circle cx="32" cy="32" r="32"/></clipPath>
 <radialGradient id="gFloor" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#21507f"/><stop offset=".55" stop-color="#173b61"/><stop offset="1" stop-color="#0e2540"/></radialGradient>
 <radialGradient id="gSeat" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#4a84bd"/><stop offset="1" stop-color="#1d4370"/></radialGradient>
 <linearGradient id="gStone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3ead8"/><stop offset="1" stop-color="#d6c6a6"/></linearGradient>
@@ -196,7 +207,7 @@ function plenum() {
     const ph = face(s.pid), c = fcol(m.faction), d = (Math.hypot(x - 140, y - 60) / 200 * .9 + Math.random() * .12).toFixed(2), r = s.r;
     people += `<g class="st in" data-pid="${s.pid}" data-key="${s.key}" tabindex="0" role="button" aria-label="${esc(p.name)}, ${esc(m.faction)}, ${esc(seatText(m))}" style="--d:${d}s">`
       + `<circle class="bg" cx="${x}" cy="${y}" r="${r}" fill="${esc(c)}"/><text class="ini" x="${x}" y="${f2(y + 2.1)}" text-anchor="middle">${esc(initials(p.name))}</text>`
-      + (ph ? `<image class="ph" href="${ph}" x="${f2(x - r)}" y="${f2(y - r)}" width="${f2(2 * r)}" height="${f2(2 * r)}" clip-path="url(#cc)" preserveAspectRatio="xMidYMid slice"/>` : '')
+      + (ph ? svgFace(s.pid, x - r, y - r, 2 * r, 'ph') : '')
       + `<circle class="tn" cx="${x}" cy="${y}" r="${r}" fill="transparent" opacity="0"/><circle cx="${x}" cy="${y}" r="${f2(r + 1.05)}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".45"/><circle class="rg" cx="${x}" cy="${y}" r="${f2(r + .15)}" fill="none" stroke="${esc(c)}" stroke-width="1.25" ${m.nonMk ? 'stroke-dasharray="1.6 .9"' : ''}/></g>`;
   }
   h += chairs + people + '<g id="lens" class="lens"></g></g>';
@@ -338,7 +349,7 @@ function lens(el) {
 // zoom & pan
 const svgPt = (cx, cy) => { const svg = $('#plenum'); const pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy; return pt.matrixTransform(svg.getScreenCTM().inverse()) };
 const clampZ = () => { const k = Z.k; Z.x = clamp(Z.x, (VB.x + VB.w) * (1 - k), VB.x * (1 - k)); Z.y = clamp(Z.y, (VB.y + VB.h) * (1 - k), VB.y * (1 - k)) };
-const applyZ = anim => { const pz = $('#pz'); if (!pz) return; pz.style.transition = anim ? 'transform .55s cubic-bezier(.2,.8,.2,1)' : 'none'; pz.style.transform = `translate(${f2(Z.x)}px,${f2(Z.y)}px) scale(${f2(Z.k)})`; $('#hall').classList.toggle('zoomed', Z.k > 1.01) };
+const applyZ = anim => { const pz = $('#pz'); if (!pz) return; if (Z.k > 1.6 && !pz.dataset.big) { pz.dataset.big = 1; $$('.st', pz).forEach(g => { const o = $('svg.ph', g), s = SEATS[g.dataset.key]; if (!o || !s) return; const t = document.createElementNS('http://www.w3.org/2000/svg', 'g'); t.innerHTML = svgFace(s.pid, s.x - s.r, s.y - s.r, 2 * s.r, 'ph', true); const im = t.firstElementChild; im.style.opacity = o.style.opacity; im.addEventListener('load', () => o.remove(), { once: true }); o.after(im) }) } pz.style.transition = anim ? 'transform .55s cubic-bezier(.2,.8,.2,1)' : 'none'; pz.style.transform = `translate(${f2(Z.x)}px,${f2(Z.y)}px) scale(${f2(Z.k)})`; $('#hall').classList.toggle('zoomed', Z.k > 1.01) };
 const setZ = (k, ux, uy, anim = true) => { k = clamp(k, 1, 5); if (ux == null) { ux = VB.x + VB.w / 2; uy = VB.y + VB.h / 2 } const lx = (ux - Z.x) / Z.k, ly = (uy - Z.y) / Z.k; Z.x = ux - k * lx; Z.y = uy - k * ly; Z.k = k; clampZ(); applyZ(anim); lens(null) };
 function focusSeat(pid) {
   const st = seatOf(pid); if (!st) return; const { x, y } = st;
@@ -511,7 +522,7 @@ function cabinet(svg, mini = false) {
       + `<rect x="${f2(px - pw / 2)}" y="${f2(py - plh / 2)}" width="${f2(pw)}" height="${plh}" rx="3" fill="#f1e7d0" stroke="#b08a4f" stroke-width="1"/><text class="plate" x="${f2(px)}" y="${f2(py - (plate.length - 1) * 5.5 + 3.3)}" text-anchor="middle">${plate.map((l, i) => `<tspan x="${f2(px)}" dy="${i ? 11 : 0}">${esc(l)}</tspan>`).join('')}</text>`
       + `<rect class="chair" x="${f2(bx - bw / 2)}" y="${f2(by - bh / 2)}" width="${bw}" height="${bh}" rx="10" fill="url(#gLeather)" stroke="#0d0805" stroke-width="1.5" transform="rotate(${f2(ang)} ${f2(bx)} ${f2(by)})"/>`
       + `<circle cx="${f2(q.x)}" cy="${f2(q.y)}" r="${r + 5}" fill="#1b110b"/>`
-      + `<g class="phc"><circle cx="${f2(q.x)}" cy="${f2(q.y)}" r="${r}" fill="${esc(c)}"/>${ph ? `<image href="${ph}" x="${f2(q.x - r)}" y="${f2(q.y - r)}" width="${2 * r}" height="${2 * r}" clip-path="url(#cc)" preserveAspectRatio="xMidYMid slice"/>` : `<text x="${f2(q.x)}" y="${f2(q.y + r * .33)}" text-anchor="middle" fill="#fff" font-weight="800" font-size="${f2(r * .8)}">${esc(initials(g.name))}</text>`}<circle cx="${f2(q.x)}" cy="${f2(q.y)}" r="${r}" fill="none" stroke="${pm ? '#e9cf94' : esc(c)}" stroke-width="${pm ? 4 : 3}" ${g.isMk ? '' : 'stroke-dasharray="6 3"'}/></g>`
+      + `<g class="phc"><circle cx="${f2(q.x)}" cy="${f2(q.y)}" r="${r}" fill="${esc(c)}"/>${ph ? svgFace(g.pid, q.x - r, q.y - r, 2 * r, '', !mini) : `<text x="${f2(q.x)}" y="${f2(q.y + r * .33)}" text-anchor="middle" fill="#fff" font-weight="800" font-size="${f2(r * .8)}">${esc(initials(g.name))}</text>`}<circle cx="${f2(q.x)}" cy="${f2(q.y)}" r="${r}" fill="none" stroke="${pm ? '#e9cf94' : esc(c)}" stroke-width="${pm ? 4 : 3}" ${g.isMk ? '' : 'stroke-dasharray="6 3"'}/></g>`
       + `<text class="cname" x="${f2(lx)}" y="${f2(ny1)}" text-anchor="middle">${esc(g.name)}</text><text class="crole" x="${f2(lx)}" y="${f2(ny2)}" text-anchor="middle">${esc(g.faction || '')}</text></g>`;
   });
   if (deps.length) {
@@ -519,7 +530,7 @@ function cabinet(svg, mini = false) {
     h += `<text x="${cx}" y="${y - 44}" text-anchor="middle" font-size="14" font-weight="800" fill="#d9c09a" letter-spacing="2">סגני השרים</text>`;
     deps.forEach((g, i) => {
       const x = x0 + i * sp, r = 22, c = fcol(g.faction), ph = face(g.pid);
-      seats += `<g class="cs ${mini ? '' : 'in'}" data-pid="${g.pid}" ${mini ? '' : 'tabindex="0" role="button"'} aria-label="${esc(g.name)}, ${esc((g.titles || [])[0] || '')}" style="--d:${(1.2 + i * .06).toFixed(2)}s"><rect x="${x - 28}" y="${y + 10}" width="56" height="18" rx="8" fill="url(#gLeather)"/><circle cx="${x}" cy="${y}" r="${r + 4}" fill="#1b110b"/><g class="phc"><circle cx="${x}" cy="${y}" r="${r}" fill="${esc(c)}"/>${ph ? `<image href="${ph}" x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" clip-path="url(#cc)" preserveAspectRatio="xMidYMid slice"/>` : ''}<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${esc(c)}" stroke-width="2.5"/></g><text class="cname" x="${x}" y="${y + 48}" text-anchor="middle" style="font-size:13px">${esc(g.name)}</text><text class="crole" x="${x}" y="${y + 64}" text-anchor="middle">${esc(roleShort((g.titles || [])[0], 26))}</text></g>`;
+      seats += `<g class="cs ${mini ? '' : 'in'}" data-pid="${g.pid}" ${mini ? '' : 'tabindex="0" role="button"'} aria-label="${esc(g.name)}, ${esc((g.titles || [])[0] || '')}" style="--d:${(1.2 + i * .06).toFixed(2)}s"><rect x="${x - 28}" y="${y + 10}" width="56" height="18" rx="8" fill="url(#gLeather)"/><circle cx="${x}" cy="${y}" r="${r + 4}" fill="#1b110b"/><g class="phc"><circle cx="${x}" cy="${y}" r="${r}" fill="${esc(c)}"/>${ph ? svgFace(g.pid, x - r, y - r, 2 * r, '', !mini) : ''}<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${esc(c)}" stroke-width="2.5"/></g><text class="cname" x="${x}" y="${y + 48}" text-anchor="middle" style="font-size:13px">${esc(g.name)}</text><text class="crole" x="${x}" y="${y + 64}" text-anchor="middle">${esc(roleShort((g.titles || [])[0], 26))}</text></g>`;
     });
   }
   svg.innerHTML = h + seats;
@@ -584,7 +595,7 @@ function governmentPage() {
 function plenumThumb() {
   const seats = layout(); const R = 151, y0 = 24, dx = Math.sqrt(R * R - (HC.y - y0) ** 2);
   let h = `<path d="M${f2(HC.x - dx)} ${y0}A${R} ${R} 0 1 0 ${f2(HC.x + dx)} ${y0}Z" fill="url(#gFloor)"/><path d="M117 44L117 149A23 20 0 0 0 163 149L163 44" fill="none" stroke="#b4825a" stroke-width="6" stroke-linecap="round"/>`;
-  for (const { x, y, pid, m } of seats) { const c = fcol(m.faction), ph = face(pid); h += `<circle cx="${x}" cy="${y}" r="5.6" fill="${esc(c)}"/>${ph ? `<image href="${ph}" x="${f2(x - 4.8)}" y="${f2(y - 4.8)}" width="9.6" height="9.6" clip-path="url(#cc)" loading="lazy"/>` : ''}` }
+  for (const { x, y, pid, m } of seats) { const c = fcol(m.faction), ph = face(pid); h += `<circle cx="${x}" cy="${y}" r="5.6" fill="${esc(c)}"/>${ph ? svgFace(pid, x - 4.8, y - 4.8, 9.6) : ''}` }
   return `<svg viewBox="-4 18 288 262" aria-hidden="true">${h}</svg>`;
 }
 function nowPanel() {
@@ -609,7 +620,7 @@ function nowPanel() {
 }
 function gates() {
   const K = KN(), cur = (CUR.members || []).map(m => BY[m.pid]).filter(Boolean);
-  const facesHTML = cur.filter(p => PHOTO.has(p.id)).sort((a, b) => (NM[a.id].seat || NM[a.id].aseat || 0) - (NM[b.id].seat || NM[b.id].aseat || 0)).slice(0, 21).map(p => `<img src="img/f/${p.id}.webp" alt="" loading="lazy">`).join('');
+  const facesHTML = cur.filter(p => PHOTO.has(p.id)).sort((a, b) => (NM[a.id].seat || NM[a.id].aseat || 0) - (NM[b.id].seat || NM[b.id].aseat || 0)).slice(0, 21).map(p => htmlFace(p.id)).join('');
   const k25 = hasScores(K) ? K : [...new Set(P.flatMap(p => Object.keys(p.k)))].filter(hasScores).sort().pop();
   const top = k25 ? P.filter(p => p.k[k25]?.track === 'mk' && p.k[k25].score != null && (k25 !== NOW.knesset || NMNOW[p.id])).sort((a, b) => b.k[k25].score - a.k[k25].score).slice(0, 3) : [];
   const now = new Date().toISOString().slice(0, 16); const nx = (NOW.committees || []).flatMap(c => (c.sessions || []).filter(x => x.start >= now).map(x => ({ c, x }))).sort((a, b) => a.x.start.localeCompare(b.x.start))[0];
@@ -639,6 +650,8 @@ function gates() {
 // ======================================================================================
 const rowHTML = (p, n, k, val) => `<a class="row" href="#mk-${p.id}"><span class="n">${n}</span>${av(p, '', fcol(p.k[k]?.faction))}<span><b>${esc(p.name)}</b><small>${esc(p.k[k]?.faction)}${serving(p) ? ' · מכהן/ת עכשיו' : ''}</small></span>${val}</a>`;
 function homeSections() {
+  // what this part shows (the last full Knesset, the spending) comes with the rest of the data
+  if (!MORE) return;
   const tb = P.reduce((s, p) => s + Object.values(p.k).reduce((a, x) => a + x.bills.lead, 0), 0);
   const FK = ARCH() ? KN() : [...new Set(P.flatMap(p => Object.keys(p.k)))].filter(fullScored).sort().pop();
   $$('.sumK').forEach(e => e.textContent = `סיכום הכנסת ה-${FK} · ${years(FK)}`); $$('.sumKn').forEach(e => e.textContent = `${e.textContent.startsWith('כ') ? '' : 'ה'}כנסת ה-${FK}`); $$('.sumGov').forEach(e => e.textContent = `הממשלה ה-${D.govs?.[FK]?.gov || CUR.govNo}`);
@@ -869,7 +882,9 @@ function kBlock(p, k) {
   if (x.score != null) h += scoreBox(p, k, x, two) + (two ? scoreBox(p, k, asT(x, x.alt.track), true) : '');
   else h += `<div class="box scorebox none"><div class="sbx">${ring(null, 'md')}<p>${esc(whyNo(p, x, k))}${k === NOW.knesset ? ' בינתיים, כל הפעילות עד היום:' : ''}</p></div></div>`;
   const g = (b, s, v) => `<div class="gauge"><b class="num">${esc(b)}</b><span>${esc(s)}</span>${v != null ? bar(v, heat(v)) : ''}</div>`;
-  let row = sec('נוכחות', '', `<div class="gauges g2">${g(x.voteRate != null ? fmt(x.voteRate) + '%' : '—', `השתתפות בהצבעות במליאה (${fmt(x.votesIn, 0)} מתוך ${fmt(x.votesHeld, 0)})`, x.voteRate)}${D.attendance.sessions ? g(x.cmt.rate != null ? fmt(x.cmt.rate) + '%' : '—', x.cmt.expected ? `נוכחות בישיבות של הוועדות ${gx(p, 'שהוא חבר', 'שהיא חברה')} בהן (${fmt(x.cmt.attendedMember, 0)} מתוך ${fmt(x.cmt.expected, 0)})` : 'נוכחות בוועדות: אין עדיין מספיק ישיבות', x.cmt.rate) + g(fmt(x.cmt.attended, 0), 'ישיבות ועדה בסך הכול, בכל הוועדות') : ''}${x.presence ? (x.presence.of >= 7 ? g(fmt(x.presence.week, 0), `שעות במשכן בשבוע, בממוצע (${fmt(x.presence.hours, 0)} שעות ב-${x.presence.days} ימי נוכחות, עד ${dt(D.presence.to)})`) : g('—', 'שעות במשכן: עדיין נאספים נתונים')) : ''}</div>${x.presence ? `<p style="font-size:13px;color:var(--mute);margin:10px 0 0">שעות במשכן: לפי לוח הנוכחות של הכנסת, במעקב של <a href="https://zmanknesset.co.il" target="_blank" rel="noopener">זמן כנסת</a>.</p>` : ''}`);
+  // a few sessions are too few for the score, not for showing the share itself
+  const cr = x.cmt.rate ?? (x.cmt.expected ? x.cmt.attendedMember / x.cmt.expected * 100 : null);
+  let row = sec('נוכחות', '', `<div class="gauges g2">${g(x.voteRate != null ? fmt(x.voteRate) + '%' : '—', `השתתפות בהצבעות במליאה (${fmt(x.votesIn, 0)} מתוך ${fmt(x.votesHeld, 0)})`, x.voteRate)}${D.attendance.sessions ? g(cr != null ? fmt(cr) + '%' : '—', cr != null ? `נוכחות בישיבות של הוועדות ${gx(p, 'שהוא חבר', 'שהיא חברה')} בהן (${fmt(x.cmt.attendedMember, 0)} מתוך ${fmt(x.cmt.expected, 0)})${x.cmt.rate == null ? '. עוד מעט ישיבות, ולכן לא נספר בציון' : ''}` : `נוכחות בוועדות: עוד לא התפרסמו ישיבות של ועדות ${gx(p, 'שהוא חבר', 'שהיא חברה')} בהן`, cr) + g(fmt(x.cmt.attended, 0), 'ישיבות ועדה בסך הכול, בכל הוועדות') : ''}${x.presence ? (x.presence.of >= 7 ? g(fmt(x.presence.week, 0), `שעות במשכן בשבוע, בממוצע (${fmt(x.presence.hours, 0)} שעות ב-${x.presence.days} ימי נוכחות, עד ${dt(D.presence.to)})`) : g('—', 'שעות במשכן: עדיין נאספים נתונים')) : ''}</div>${x.presence ? `<p style="font-size:13px;color:var(--mute);margin:10px 0 0">שעות במשכן: לפי לוח הנוכחות של הכנסת, במעקב של <a href="https://zmanknesset.co.il" target="_blank" rel="noopener">זמן כנסת</a>.</p>` : ''}`);
   if (x.minister && x.minDays > 0) row += sec(gx(p, 'כשר', 'כשרה'), `${fmt(x.minDays / 30.44, 0)} חודשים`, `<div class="gauges g2">${g(fmt(x.minister.q, 0), 'שאילתות הופנו למשרד בזמן הכהונה')}${g(x.minister.q ? fmt(x.minister.ans / x.minister.q * 100) + '%' : '—', 'מהן נענו', x.minister.q ? x.minister.ans / x.minister.q * 100 : null)}${g(x.minister.medDays != null ? fmt(x.minister.medDays, 0) : '—', 'חציון ימים עד תשובה')}</div>`);
   const onlyMin = x.track === 'minister' && !x.alt && x.regDays < 90;
   if (!onlyMin || x.queries.n || x.motions.n) row += sec('פיקוח על הממשלה', '', `<div class="gauges g2">${g(fmt(x.queries.n, 0), `שאילתות לשרים (${fmt(x.queries.answered, 0)} נענו)`)}${g(fmt(x.motions.n, 0), 'הצעות לסדר היום')}</div>`);
@@ -958,7 +973,7 @@ async function issueBills(d) {
 document.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details.iss') && d.open) issueBills(d) }, true);
 // the median spend on one expense category in one period, among the members who reported that period
 const CATMED = {};
-const catMed = (period, name) => { const key = period + '|' + name; if (key in CATMED) return CATMED[key]; const v = P.map(q => (q.expenses || []).find(e => e.period === period)).filter(Boolean).map(e => (e.items.find(i => i[0] === name) || [0, 0])[1]).sort((a, b) => a - b); return CATMED[key] = v.length ? v[Math.floor(v.length / 2)] || null : null };
+const catMed = (period, name) => { const key = period + '|' + name; if (key in CATMED) return CATMED[key]; return CATMED[key] = D.expenseMedians?.[period]?.[name] || null };
 const expBox = p => {
   const E = p.expenses || []; if (!E.length) return ''; const y = E[0]; const st = D.expenseStats[y.period]; const top = y.items.slice(0, 7), itMax = Math.max(1, ...top.map(i => i[1])); const yrs = [...E].reverse(); const mx = Math.max(...yrs.map(e => e.total), 1);
   return sec('הוצאות לשכה', esc(y.period), `<p style="margin:0 0 14px;color:var(--mute);font-size:14.5px">לכל חבר כנסת יש תקציב שנתי להוצאות לשכה וקשר עם הציבור: פרסום, סקרים, ייעוץ, כיבוד, ציוד ועוד. הנתונים מקובצי האקסל שהכנסת מפרסמת (גולמיים, לא מבוקרים).</p>
@@ -1273,7 +1288,7 @@ const CMP_MIN = [
 const ROLE_RANK = [45, 73, 51, 31, 50, 65, 39, 57, 122, 123, 131, 130, 40, 59, 285079, 285080, 29, 30, 41];
 function roleInK(p, k) {
   if (k === NOW.knesset) return (roleLine(p) || '').split(' · ')[0];
-  const g = (D.govs?.[k]?.members || []).find(m => m.pid === p.id); if (g) return (g.titles || [g.roles])[0] || '';
+  if (p.govRole?.[k] != null) return p.govRole[k];
   const x = p.k[k]; if (!x) return '';
   const days = r => (new Date(r.e || D.generated) - new Date(r.s)) / 864e5;
   const R = (x.roles || []).filter(r => ROLE_RANK.includes(r.pos) && days(r) >= 90).sort((a, b) => ROLE_RANK.indexOf(a.pos) - ROLE_RANK.indexOf(b.pos) || days(b) - days(a));
@@ -1383,7 +1398,7 @@ const DL = {
 function pressPage(pid) {
   $('#dlSub').textContent = `כל הנתונים עודכנו ב-${dt(D.generated)}. הקבצים בעברית ונפתחים ישירות באקסל.`;
   $('#dl').innerHTML = [['mks', 'CSV', 'חברי הכנסת המכהנים', 'סיעה, מושב, תפקיד, ציונים ופרטי קשר'], ['k25', 'CSV', 'הכנסת ה-25: כל המדדים', 'ציון, הצבעות, חקיקה ופיקוח לכל חבר כנסת'], ['exp', 'CSV', 'הוצאות לשכה', 'כל התקופות שהכנסת פרסמה'], ['gov', 'CSV', 'חברי הממשלה', 'תפקידים, סיעה וטלפון לשכה']].map(([k, ic, b, s]) => `<button type="button" data-dl="${k}"><span class="ic">${ic}</span><span><b>${b}</b><small>${s}</small></span></button>`).join('') + `<a href="data.json" download><span class="ic">JSON</span><span><b>כל הנתונים</b><small>הקובץ המלא שהאתר בנוי ממנו (${fmt(P.length, 0)} אנשים)</small></span></a>`;
-  $$('#dl [data-dl]').forEach(b => b.onclick = () => DL[b.dataset.dl]());
+  $$('#dl [data-dl]').forEach(b => b.onclick = async () => { b.classList.add('pend'); try { if (!MORE) await loadMore(); DL[b.dataset.dl]() } catch (e) { toast('ההורדה לא הצליחה, נסו שוב') } b.classList.remove('pend') });
   $('#cite').innerHTML = `<b>${SITE.name}</b>, לפי נתוני הכנסת הרשמיים, עודכן ב-${dt(D.generated)}. <span class="sub">מומלץ לצרף קישור לדף של חבר הכנסת באתר, כדי שהקוראים יוכלו לבדוק בעצמם.</span>`;
   $('#partnerBox').innerHTML = `<ul style="margin:0;padding-inline-start:20px;display:grid;gap:6px"><li><b>שיתוף נתונים:</b> גישה לנתונים הגולמיים ולסקריפטים שבונים אותם.</li><li><b>תחקירים משותפים:</b> הצלבת הנתונים עם מאגרים של ארגונים וכלי תקשורת.</li><li><b>מדדים חדשים:</b> הצעות למדדים נוספים שכדאי למדוד.</li><li><b>תיקונים:</b> מצאתם טעות? נתקן ונפרסם את התיקון.</li></ul>${SITE.contact ? `<p style="margin:16px 0 0"><a class="btn dark" href="mailto:${esc(SITE.contact)}">${IC.email}${esc(SITE.contact)}</a></p>` : ''}`;
   const setEmb = id => { const p = BY[id]; if (!p) return; const u = pageUrl('#embed-' + id); $('#embCode').textContent = `<iframe src="${u}" title="${p.name} – ${SITE.name}" width="420" height="330" style="border:0;max-width:100%" loading="lazy"></iframe>`; $('#embPrev').src = location.pathname + '#embed-' + id; $('#embPick').placeholder = p.name };
@@ -1442,19 +1457,51 @@ function menuSheet() {
   document.body.append(md); const close = () => md.remove();
   md.addEventListener('click', e => { if (e.target === md || e.target.closest('.close') || e.target.closest('a')) close(); if (e.target.closest('[data-s]')) { close(); palette() } });
 }
+const parseHash = SHELL.parse;   // assets/shell.js, which runs before this file
+// what a page needs beyond d/core.json: the rest of the data, or the details of the people on it
+function needs({ era, v, arg }) {
+  if (MORE) return [];
+  const k = era || (D ? KN() : null);
+  if (D && k !== NOW.knesset && KS().includes(k)) return [loadMore];
+  if (v === 'party' && D && !String(arg).startsWith(NOW.knesset + '-')) return [loadMore];
+  if (v === 'mk' || v === 'embed') return BY[+arg] && !FULL.has(+arg) ? [() => loadPerson(+arg)] : [];
+  if (v === 'compare') return String(arg ?? '').split('-').map(Number).filter(id => BY[id] && !FULL.has(id)).map(id => () => loadPerson(id));
+  return [];
+}
+let ASK = 0;
+const waiting = SHELL.waiting;
 function route() {
-  let h = decodeURIComponent(location.hash.slice(1)) || 'home';
+  const R = parseHash(), n = ++ASK, need = D ? needs(R) : [1];
+  if (!need.length) {
+    waiting(false);
+    // the first page, and a change inside the page that is open, are drawn at once
+    const swap = !!R.era && R.era !== KN();   // another Knesset: what the page still holds is the other one's
+    if (LASTV == null || LASTV === R.v && !swap && !['mk', 'party', 'committee'].includes(R.v)) { draw(R); return }
+    // another page: go there first and fill it a moment later. Building a page can take a second on a weak
+    // phone, and until then the old one stayed on the screen as if the press had not been noticed
+    document.body.classList.toggle('swap', swap); document.body.classList.add('drawing'); SHELL.clear(R.v); SHELL.show(R.v); if (!GOTO) window.scrollTo(0, 0);
+    afterPaint(() => { if (n === ASK) draw(R) }); return;
+  }
+  SHELL.show(R.v); waiting(true, R.v); if (LASTV !== R.v || R.v === 'mk') window.scrollTo(0, 0);
+  if (!D) return;   // load() comes back here
+  Promise.all(need.map(f => f())).then(() => { if (n === ASK) route() }, e => { console.error(e); if (n === ASK) { waiting(false); loadFailed($('#v-' + R.v)) } });
+}
+// runs once the browser has shown what was changed until now (a hidden tab shows nothing, so there: right away)
+function afterPaint(f) {
+  if (document.hidden) { f(); return }
+  let done = false; const run = () => { if (!done) { done = true; f() } };
+  requestAnimationFrame(() => setTimeout(run)); setTimeout(run, 250);
+}
+function loadFailed(box) {
+  $$('.loaderr').forEach(e => e.remove());
+  const m = document.createElement('p'); m.className = 'loaderr'; m.innerHTML = 'לא הצלחנו לטעון את הנתונים. <a href="">לנסות שוב</a>'; $('a', m).addEventListener('click', e => { e.preventDefault(); location.reload() }); box.prepend(m);
+}
+function draw({ era, v, arg, tab }) {
+  $$('.loaderr').forEach(e => e.remove()); document.body.classList.remove('drawing', 'swap');
   // #k25/rankings views the 25th Knesset; the era sticks until changed, and the address keeps showing it so links can be shared
-  const em = h.match(/^k(\d+)\/?(.*)$/); if (em) { setEra(em[1]); h = em[2] || 'home' } else if (ARCH()) window.history.replaceState(null, '', `#k${KN()}/${location.hash.slice(1) || 'home'}`);
-  let v = h, arg = null;
-  const m = h.match(/^(mk|party|committee|rankings|compare|press|embed)-(.+)$/); if (m) { v = m[1]; arg = m[2] }
-  if (v === 'ministers') v = 'government';
-  let tab = null; if (v === 'mks' || v === 'parties') { tab = v; v = 'plenum' }
-  if (!['home', 'plenum', 'government', 'mks', 'mk', 'parties', 'party', 'rankings', 'compare', 'committees', 'committee', 'press', 'method', 'embed'].includes(v)) v = 'home';
+  if (era) setEra(era); else if (ARCH()) window.history.replaceState(null, '', `#k${KN()}/${location.hash.slice(1) || 'home'}`);
   document.body.classList.toggle('embed', v === 'embed');
-  $$('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
-  const nav = { mk: 'plenum', party: 'plenum', committee: 'committees' }[v] || v; $$('.nav a, .tabbar a').forEach(a => a.dataset.r === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  const more = ['compare', 'press', 'method'].includes(nav); $('#moreNav summary').toggleAttribute('aria-current', more); $('#moreNav').open = false;
+  SHELL.show(v);
   document.title = SITE.name + ' · בחרת. עכשיו תבדוק.';
   if (v === 'home' && !homeDone) { homeDone = true; gates(); homeSections(); fetchLive() }
   if (v === 'plenum' && !plenDone) { plenDone = true; plenum(); if (!PLEN) initPlenumUI(); fetchLive() }
@@ -1478,10 +1525,22 @@ let GOTO = null;
 document.addEventListener('click', e => { const a = e.target.closest('a[data-goto]'); if (a) GOTO = a.dataset.goto });
 let LASTV = null;
 
+// the data comes in parts (pipeline/split_data.py). Each address carries the version of its content
+const FULL = new Set(); let MORE = false, MOREP = null; const PERS = {};
+const getData = async (u, tries = 2, opt = {}) => {
+  for (let i = 0; ; i++) try {
+    // a copy a cache kept may be broken (a bad deploy once left one behind): the second time, past every cache
+    const r = await fetch(i ? u + (u.includes('?') ? '&' : '?') + 'r=' + Date.now() : u, i ? { cache: 'reload' } : opt); if (!r.ok) throw new Error(u + ' ' + r.status); return await r.json();
+  } catch (e) { if (i + 1 >= tries) throw e; console.warn('trying a fresh copy', e) }
+};
+const fill = (p, x) => { if (!p || !x) return; if (x.expenses) p.expenses = x.expenses; if (x.govRole) p.govRole = x.govRole; for (const [k, o] of Object.entries(x.k || {})) if (p.k[k]) Object.assign(p.k[k], o); FULL.add(p.id) };
+const loadPerson = id => PERS[id] ||= getData(`d/p/${id}.json?v=${encodeURIComponent(D.generated)}`).then(x => fill(BY[id], x)).catch(e => { delete PERS[id]; throw e });
+const loadMore = quiet => MOREP ||= getData($('#dMore').content, 2, quiet === true ? { priority: 'low' } : {}).then(m => {
+  D.govs = m.govs; D.pastCommittees = m.pastCommittees; P.forEach(p => fill(p, m.people[p.id])); MORE = true;
+  if (homeDone) homeSections(), animate($('#v-home'));
+}).catch(e => { MOREP = null; throw e });
 async function load() {
-  // a copy a cache kept may be broken (a bad deploy once left one behind): once more, past every cache
-  const get = async o => { const r = await fetch(o ? `data.json?r=${Date.now()}` : 'data.json', { cache: o ? 'reload' : 'no-cache' }); if (!r.ok) throw new Error('data.json ' + r.status); return r.json() };
-  try { D = await get(false) } catch (e) { console.warn('data.json: trying a fresh copy', e); D = await get(true) }
+  D = await getData($('#dCore').getAttribute('href'));
   P = D.people; P.forEach(p => BY[p.id] = p); PARTY = D.parties; NOW = D.now;
   (NOW.members || []).forEach(m => NMNOW[m.pid] = m); LOGO = NOW.logos || {};
   PHOTO = new Set(D.photos || []); MK = PK = NOW.knesset;
@@ -1497,12 +1556,22 @@ async function load() {
   // typing a name always searches the members, whichever tab is open
   $('#mq').addEventListener('input', () => { if (KTAB !== 'mks') { window.history.replaceState(null, '', ARCH() ? `#k${KN()}/mks` : '#mks'); knessetBelow('mks') } else renderMks() });
   $('#mf').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; MF = b.dataset.f; $$('#mf button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderMks() });
-  $('#tabMore').addEventListener('click', menuSheet);
-  addEventListener('hashchange', route); route(); setInterval(fetchLive, 120000);
+  route(); setInterval(fetchLive, 120000); replay();
+  // the rest comes quietly once the first page is up
+  // and its pictures have arrived, so that it never competes with what is on the screen
+  let on = false; const later = () => { if (on) return; on = true; loadMore(true).catch(e => console.warn('more.json', e)) };
+  document.readyState === 'complete' ? setTimeout(later, 200) : addEventListener('load', later, { once: true }); setTimeout(later, 5000);
 }
+function replay() {
+  SHELL.ready = true;
+  $$('main input').forEach(i => { if (i.value && i.type === 'search') i.dispatchEvent(new Event('input', { bubbles: true })) }); $('.palette input')?.dispatchEvent(new Event('input'));
+  SHELL.replay();
+}
+// the menu and the search work from here on, even before the data
+$('#tabMore').addEventListener('click', menuSheet); SHELL.menus = true; SHELL.replay('#tabMore, #openPalette');
+addEventListener('hashchange', route);
 addEventListener('claude:export', e => { if (!P.length) return; e.detail.setRows('#mgrid', P.map(p => { const k = latestK(p), x = p.k[k]; return { 'שם': p.name, 'כנסת': k, 'מפלגה': x.faction, 'ציון': x.score ?? '', 'השתתפות בהצבעות %': x.voteRate ?? '', 'הצעות חוק': x.bills.init, 'חוקים': x.bills.law, 'דוא"ל': p.contact?.email || '' } })) });
-load().catch(e => { console.error(e); const h = $('.chamber h1'); if (h) h.textContent = 'שגיאה בטעינת הנתונים';
-  const m = document.createElement('p'); m.className = 'loaderr'; m.innerHTML = 'לא הצלחנו לטעון את הנתונים. <a href="">לנסות שוב</a>'; h?.after(m) });
+load().catch(e => { console.error(e); waiting(false); loadFailed($('.view:not([hidden])') || $('main')) });
 })();
 
 document.addEventListener('click', e => { const a = e.target.closest('a[data-go-i]'); if (!a) return; e.preventDefault();

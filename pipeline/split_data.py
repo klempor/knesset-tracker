@@ -1,0 +1,105 @@
+"""Cuts site/data.json into what the site loads, so that a slow connection shows something soon.
+
+  d/core.json     everything the first screens need: the sitting Knesset, and one line per person
+                  about the earlier ones (a quarter of the whole);
+  d/p/<id>.json   the details of one person's page;
+  d/more.json     the rest (the archive, all expenses), fetched in the background;
+  img/now.webp    the faces of everyone in the plenum and the government in one small picture,
+                  instead of 130 separate files. Each place in it is given by its index in core "sprite".
+
+data.json itself stays whole: it is the open data people download. Runs at the end of build.py and
+of build_pages.py.
+"""
+import hashlib
+import json
+import os
+
+SITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site")
+OUT = os.path.join(SITE, "d")
+CELL = 64
+# fields kept in core.json for an earlier Knesset (cards, history and ranks show these)
+OLD = ("faction", "mkFrom", "mkTo", "mkDays", "regDays", "minDays", "track", "score", "rank", "of", "side",
+       "blocRank", "blocOf", "bloc", "mkBloc", "interim", "partial", "voteRate", "alt", "minTo")
+# fields of the sitting Knesset that only a person's own page (or the comparison) shows
+OWN = ("cmtList", "committees")
+TOP = ("govs", "pastCommittees")
+
+
+def write(path, obj):
+    """Written only when it changed, so that git and the caches see only real changes."""
+    s = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    if not os.path.exists(path) or open(path, encoding="utf-8").read() != s:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(s)
+    return len(s.encode())
+
+
+def sprite(ids):
+    """One picture of all the faces, in the order of ids; made again only when a face changed."""
+    try:
+        from PIL import Image
+    except ImportError:
+        print("no Pillow: the faces picture was not remade")
+        return None
+    src = [os.path.join(SITE, "img", "f", f"{i}.webp") for i in ids]
+    key = hashlib.sha1(f"{CELL}|{ids}|".encode() + b"".join(open(f, "rb").read() for f in src)).hexdigest()
+    out, mark = os.path.join(SITE, "img", "now.webp"), os.path.join(SITE, "..", "data", "cache", "sprite.json")
+    cols = 12
+    if not (os.path.exists(out) and os.path.exists(mark) and json.load(open(mark)).get("key") == key):
+        im = Image.new("RGB", (cols * CELL, -(-len(ids) // cols) * CELL), "#dfe5ec")
+        for n, f in enumerate(src):
+            im.paste(Image.open(f).convert("RGB").resize((CELL, CELL), Image.LANCZOS), (n % cols * CELL, n // cols * CELL))
+        im.save(out, "WEBP", quality=68, method=6)
+        json.dump({"key": key}, open(mark, "w"))
+    return {"cols": cols, "ids": ids}
+
+
+def split():
+    D = json.load(open(os.path.join(SITE, "data.json"), encoding="utf-8"))
+    now = D["now"]["knesset"]
+    core = {k: v for k, v in D.items() if k not in TOP + ("people",)}
+    more = {k: D[k] for k in TOP if k in D}
+    # numbers of the earlier governments, for the Knesset menu
+    core["govs"] = {k: {"gov": g.get("gov")} for k, g in (D.get("govs") or {}).items()}
+    # what each minister was at the end of an earlier Knesset
+    role = {}
+    for k, g in (D.get("govs") or {}).items():
+        for m in g.get("members") or []:
+            role.setdefault(m["pid"], {})[k] = (m.get("titles") or [m.get("roles")])[0] or ""
+    years = D.get("expenseYears") or []
+    full = next((y for y in reversed(years) if "(" not in y), years[-1] if years else None)
+    core["people"], more["people"] = [], {}
+    for p in D["people"]:
+        c, rest = {k: v for k, v in p.items() if k not in ("k", "expenses")}, {"k": {}}
+        if p["id"] in role:
+            rest["govRole"] = role[p["id"]]
+        if p.get("expenses"):
+            rest["expenses"] = p["expenses"]
+            c["expenses"] = [{f: e.get(f) for f in ("period", "total", "n", "rank", "of")}
+                             for i, e in enumerate(p["expenses"]) if i == 0 or e["period"] == full]
+        c["k"] = {}
+        for kn, x in p["k"].items():
+            here = (lambda f: f not in OWN) if kn == now else (lambda f: f in OLD)
+            c["k"][kn] = {f: v for f, v in x.items() if here(f)}
+            rest["k"][kn] = {f: v for f, v in x.items() if not here(f)}
+        core["people"].append(c)
+        more["people"][str(p["id"])] = rest
+        write(os.path.join(OUT, "p", f"{p['id']}.json"), rest)
+    # the median member's spending per category: a person's page compares with it
+    cats = {}
+    for p in D["people"]:
+        for e in p.get("expenses") or []:
+            cats.setdefault(e["period"], []).append(dict((i[0], i[1]) for i in e["items"]))
+    core["expenseMedians"] = {y: {c: v for c in sorted({c for r in rows for c in r})
+                                  if (v := sorted(r.get(c, 0) for r in rows)[len(rows) // 2])} for y, rows in cats.items()}
+    photos = set(D.get("photos") or [])
+    ids = sorted({m["pid"] for m in D["now"]["members"]} | {g["pid"] for g in D["now"]["government"]})
+    core["sprite"] = sprite([i for i in ids if i in photos])
+    a = write(os.path.join(OUT, "core.json"), core)
+    b = write(os.path.join(OUT, "more.json"), more)
+    print(f"d/core.json {a // 1024} KB, d/more.json {b // 1024} KB, {len(core['people'])} people")
+
+
+if __name__ == "__main__":
+    split()

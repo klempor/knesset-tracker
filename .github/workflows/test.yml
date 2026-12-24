@@ -1,0 +1,35 @@
+name: Browser test
+
+# Opens the site in a browser after a push that changes how it looks or works, and fails (GitHub sends
+# an e-mail) if a page does not fit some screen or does not answer while it loads. It does not hold
+# back the publishing; deploy.yml has its own quick check for that.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/assets/**"
+      - "site/index.html"
+      - "tests/**"
+      - ".github/workflows/test.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - name: Every page on every screen, and the first seconds of loading
+        run: python tests/site_test.py

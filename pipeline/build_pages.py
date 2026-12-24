@@ -331,6 +331,8 @@ def main():
     with open(os.path.join(SITE, "robots.txt"), "w", encoding="utf-8") as fh:
         fh.write("User-agent: *\nAllow: /\n" + (f"Sitemap: {base}sitemap.xml\n" if base else ""))
     print(f"{len(ids)} share pages{' for ' + base if base else ' (no SITE_URL: previews will have no image)'}")
+    from split_data import split
+    split()
     # the pages ask for the current script and stylesheet, never a cached older one
     from stamp_assets import stamp
     stamp()
