@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
 sys.path.insert(0, os.path.dirname(__file__))
+from filed import initiators  # noqa: E402
 from knesset_api import odata_all, odata_count, odata_sync, get_json, ODATA, RAW, FULL_EVERY  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -51,7 +52,7 @@ def main():
     bills = odata_sync("act_bills", "KNS_Bill", "KnessetNum ge 25", "Id,KnessetNum,Name,SubTypeID,StatusID")
     bill_by = {b["Id"]: b for b in bills}
     print("initiators…")
-    binit = odata_sync("act_initiators", "KNS_BillInitiator", f"BillID ge {min(bill_by)}", "BillID,PersonID,IsInitiator,Ordinal", workers=6)
+    binit = initiators("act_initiators", bill_by)
     print("queries…")
     queries = odata_sync("act_queries", "KNS_Query", "KnessetNum ge 25",
                         "Id,KnessetNum,TypeDesc,StatusID,PersonID,GovMinistryID,SubmitDate,ReplyMinisterDate")

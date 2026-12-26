@@ -15,6 +15,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+from filed import initiators, role  # noqa: E402
 from knesset_api import odata_all, odata_sync  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -30,15 +31,13 @@ def main():
                       "Id,KnessetNum,Name,StatusID,PrivateNumber,PublicationDate", workers=6)
     by = {b["Id"]: b for b in bills}
     print(f"{len(bills)} private bills; initiators…")
-    rows = odata_sync("bills_initiators", "KNS_BillInitiator", f"BillID ge {min(by)}", "BillID,PersonID,IsInitiator,Ordinal", workers=6)
+    rows = initiators("bills_initiators", by)
     people = {}
     n_init = {}
     for r in rows:
         if r["BillID"] not in by or not r.get("PersonID"):
             continue
-        # 1 = first initiator, 2 = co-initiator, 3 = joined later
-        role = 3 if not r["IsInitiator"] else 1 if r.get("Ordinal") == 1 else 2
-        people.setdefault(str(r["PersonID"]), []).append([r["BillID"], role])
+        people.setdefault(str(r["PersonID"]), []).append([r["BillID"], role(r)])
         if r["IsInitiator"]:
             n_init[r["BillID"]] = n_init.get(r["BillID"], 0) + 1
     out = {

@@ -41,7 +41,33 @@ def _pace():
         time.sleep(wait)
 
 
+def allowed(url):
+    """Only the Knesset's own servers, over https. Addresses of files and pictures come inside the data, so
+    a wrong one there must not make us read something else (another server, or file:// on this machine)."""
+    u = urllib.parse.urlsplit(url)
+    if u.scheme != "https" or not (u.hostname == "knesset.gov.il" or (u.hostname or "").endswith(".knesset.gov.il")):
+        raise ValueError(f"not an address of the Knesset: {url[:120]}")
+    return url
+
+
+class _Stay(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return super().redirect_request(req, fp, code, msg, headers, allowed(newurl))
+
+
+_open = urllib.request.build_opener(_Stay).open
+MAX_BYTES = 80_000_000   # far above any real answer
+
+
+def read_max(r, most=MAX_BYTES):
+    b = r.read(most + 1)
+    if len(b) > most:
+        raise ValueError("the answer is too large")
+    return b
+
+
 def http_get(url, headers=None, tries=6, timeout=60):
+    allowed(url)
     h = {"User-Agent": UA, "Accept": "application/json"}
     h.update(headers or {})
     last = None
@@ -49,8 +75,8 @@ def http_get(url, headers=None, tries=6, timeout=60):
         _pace()
         try:
             req = urllib.request.Request(url, headers=h)
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                return r.status, r.read()
+            with _open(req, timeout=timeout) as r:
+                return r.status, read_max(r)
         except urllib.error.HTTPError as e:
             if e.code in (404, 400):
                 raise
@@ -58,6 +84,8 @@ def http_get(url, headers=None, tries=6, timeout=60):
             if e.code in BLOCK_CODES:
                 time.sleep(60)
                 continue
+        except ValueError:   # a wrong address or a huge file: asking again will not help
+            raise
         except Exception as e:  # network hiccup
             last = e
         time.sleep(2 * (i + 1))

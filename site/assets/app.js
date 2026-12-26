@@ -846,7 +846,7 @@ function scoreBox(p, k, x, two) {
   return `<div class="box scorebox" id="trk-${x.track}"><h3>${head}</h3>
     <div class="sbx">${ring(x.score, 'md')}<div class="pls">${pillRows(x, true)}</div></div>
     <p class="rk">${[x.track === 'minister' ? `מקום ${x.rank} מתוך ${x.of} שרים` : '', x.blocRank ? `מקום ${x.blocRank} מתוך ${x.blocOf} בחברי ${blocName(mkb(x))}` : '', x.facRank ? `מקום ${x.facRank} מתוך ${x.facOf} בסיעה` : '', x.partial ? 'נתונים חלקיים' : ''].filter(Boolean).join(' · ')}</p>
-    ${x.track === 'minister' ? `<p class="mnote">הציון מודד <b>אחריותיות מול הכנסת</b>: מענה לשאילתות של חברי הכנסת והשתתפות בעבודת המליאה. הוא אינו מודד את תוצאות המדיניות של המשרד${mm ? `. את אלה בודק <a href="${esc(mm.url)}" rel="noopener" target="_blank">מדד "מיניסטר-מטר" של שקוף</a> (${esc(mm.org)}), לפי יעדים, הבטחות ונתונים רשמיים` : ''}.</p>` : ''}
+    ${x.track === 'minister' ? `<p class="mnote">הציון מודד <b>אחריותיות מול הכנסת</b>: מענה לשאילתות של חברי הכנסת והשתתפות בעבודת המליאה. הוא אינו מודד את תוצאות המדיניות של המשרד${mm ? `. את אלה בודק <a href="${esc(safeUrl(mm.url) || '#')}" rel="noopener" target="_blank">מדד "מיניסטר-מטר" של שקוף</a> (${esc(mm.org)}), לפי יעדים, הבטחות ונתונים רשמיים` : ''}.</p>` : ''}
     ${inFold('איך חושב הציון? כל רכיב, הערך ומול מי הוא מושווה', howBox(p, k, x))}</div>`;
 }
 // strengths in green, weak spots in red: the components where the member stands out from their peers
@@ -1443,7 +1443,7 @@ function committeePage(id) {
 // ======================================================================================
 // PRESS / DATA / EMBED
 // ======================================================================================
-const csv = rows => '\ufeff' + rows.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }).join(',')).join('\n');
+const csv = rows => '\ufeff' + rows.map(r => r.map(v => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && isNaN(s)) s = "'" + s; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }).join(',')).join('\n');
 const download = (name, text, type = 'text/csv;charset=utf-8') => { const u = URL.createObjectURL(new Blob([text], { type })); const a = document.createElement('a'); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000) };
 const DL = {
   mks: () => download(`knesset-members-${D.generated}.csv`, csv([['מזהה כנסת', 'שם', 'סיעה', 'קואליציה/אופוזיציה', 'מקום במליאה', 'תפקיד', 'ציון כנסת 25', 'מקום', 'מתוך', 'השתתפות בהצבעות כנסת 25 %', 'הצעות חוק כנסת 25', 'חוקים כנסת 25', 'שאילתות כנסת 25', 'השתתפות בהצבעות כנסת 26 %', 'הצעות חוק כנסת 26', 'דוא"ל', 'טלפון'], ...P.filter(p => NM[p.id]).map(p => { const m = NM[p.id], a = p.k['25'], b = p.k['26']; return [p.id, p.name, m.faction, sideLabel(m), seatText(m), roleLine(p), a?.score ?? '', a?.rank ?? '', a?.of ?? '', a?.voteRate ?? '', a?.bills.init ?? '', a?.bills.law ?? '', a?.queries.n ?? '', b?.voteRate ?? '', b?.bills.init ?? '', p.contact?.email || '', p.contact?.phone || ''] })])),

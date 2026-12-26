@@ -20,17 +20,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5
         with:
           python-version: "3.12"
-      - run: pip install openpyxl pillow
+      - run: pip install openpyxl==3.1.5 pillow==13.0.0
       # The raw Knesset tables from the last run (data/raw, see knesset_api.odata_sync). With them,
       # each fetch downloads only rows added or changed since then; once a week, and whenever this
       # cache is missing, everything is downloaded again. They live in the Actions cache, not in git,
       # so the repository does not grow with every run.
       - name: Restore the Knesset tables from the last run
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
         with:
           path: data/raw
           key: knesset-raw-${{ github.run_id }}
@@ -95,10 +95,10 @@ jobs:
           echo "could not push"; exit 1
       - name: Check the site before publishing
         run: python pipeline/check_site.py
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa   # v3
         with:
           path: site
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e   # v4
       # presence.yml should be running by now; if GitHub skipped its start times, this starts it (and if
       # it is running, this one waits in its queue)
       - name: Make sure the day's run is on

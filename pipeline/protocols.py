@@ -49,7 +49,10 @@ def documents(sessions, sittings):
 def docx_text(b):
     if b[:2] != b"PK":
         return None
-    x = zipfile.ZipFile(io.BytesIO(b)).read("word/document.xml").decode("utf-8", "replace")
+    z = zipfile.ZipFile(io.BytesIO(b))
+    if z.getinfo("word/document.xml").file_size > 200_000_000:   # a small file that opens into a huge one
+        return None
+    x = z.read("word/document.xml").decode("utf-8", "replace")
     x = re.sub(r"<w:tab/>|<w:br/>", " ", x)
     P = (html.unescape(re.sub(r"<[^>]+>", "", p)) for p in re.findall(r"<w:p[ >].*?</w:p>", x, re.S))
     return "\n".join(re.sub(r"\s+", " ", p).strip() for p in P if p.strip())

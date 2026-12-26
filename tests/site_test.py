@@ -252,10 +252,13 @@ async def summaries(br, base, D, bad, width=390):
     if not r or not r["n"] or not r["a"] or r["w"] < 240:
         bad.append(f"the summary of session {c[1]} does not open as it should: {str(r)[:120]}")
     # the last ones are also near the top, before the members' cards
-    await pg.evaluate("() => { const d = document.querySelector('.told details'); if (d) d.open = true }")
-    await pg.wait_for_timeout(1200)
-    top = await pg.evaluate("""() => { const t = document.querySelector('.told'), m = document.querySelector('#cmtBody .mgrid') || document.querySelector('.schedbox');
-      return !!t && !!t.querySelector('.sst') && t.getBoundingClientRect().top < m.getBoundingClientRect().top }""")
+    for _ in range(50):
+        await pg.evaluate("() => { const d = document.querySelector('.told details'); if (d) d.open = true }")
+        await pg.wait_for_timeout(100)
+        top = await pg.evaluate("""() => { const t = document.querySelector('.told'), m = document.querySelector('#cmtBody .mgrid') || document.querySelector('.schedbox');
+          return !!t && !!t.querySelector('.sst') && t.getBoundingClientRect().top < m.getBoundingClientRect().top }""")
+        if top:
+            break
     if not top:
         bad.append(f"{br.browser_type.name} at {width}: the last summaries of committee {c[0]} are not at the top of its page")
     out = await pg.evaluate("""() => [...document.querySelectorAll('.smy')].flatMap(b => { b.querySelectorAll('details').forEach(d => d.open = true); const r = b.getBoundingClientRect();
