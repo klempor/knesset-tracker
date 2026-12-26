@@ -3,6 +3,7 @@
   d/core.json     everything the first screens need: the sitting Knesset, and one line per person
                   about the earlier ones (a quarter of the whole);
   d/p/<id>.json   the details of one person's page;
+  d/c/<id>.json   a committee's earlier sessions, fetched when someone asks for more of its schedule;
   d/more.json     the rest (the archive, all expenses), fetched in the background;
   img/now.webp    the faces of everyone in the plenum and the government in one small picture,
                   instead of 130 separate files. Each place in it is given by its index in core "sprite".
@@ -14,6 +15,7 @@ import hashlib
 import json
 import os
 import sys
+from datetime import date, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from insights import build as insights  # noqa: E402
@@ -59,10 +61,42 @@ def sprite(ids):
     return {"cols": cols, "ids": ids}
 
 
+def recent(D, keep=6, days=10):
+    """The committees with the sessions the pages show at once: those to come, those of the last days (the day's
+    agenda replaces them, see extra.js) and the last few held. The earlier ones go to d/c/<id>.json: a committee
+    may hold a thousand sessions in a term, and core.json is loaded by every page."""
+    edge = str(date.fromisoformat(D["generated"][:10]) - timedelta(days=days))
+    out, folder = [], os.path.join(OUT, "c")
+    files = set()
+    for c in D["now"]["committees"]:
+        S = sorted(c.get("sessions") or [], key=lambda x: x["start"], reverse=True)
+        held, near, old = 0, [], []
+        for x in S:
+            if x["start"][:10] >= edge or held < keep:
+                near.append(x)
+                held += x["start"][:10] < edge and x["status"] in (None, "", "פעילה")
+            else:
+                old.append(x)
+        c = {**c, "sessions": near}
+        if old:
+            c["older"] = {"n": len(old), "held": sum(x["status"] in (None, "", "פעילה") for x in old)}
+            write(os.path.join(folder, f"{c['id']}.json"), old)
+            files.add(f"{c['id']}.json")
+        by = {x["id"]: x for x in S}
+        if c.get("told"):
+            c["told"] = [{"id": i, "start": by[i]["start"], "topics": by[i]["topics"]} for i in c["told"]]
+        out.append(c)
+    for f in os.listdir(folder) if os.path.isdir(folder) else []:   # a committee of an earlier Knesset
+        if f not in files:
+            os.remove(os.path.join(folder, f))
+    return out
+
+
 def split():
     D = json.load(open(os.path.join(SITE, "data.json"), encoding="utf-8"))
     now = D["now"]["knesset"]
     core = {k: v for k, v in D.items() if k not in TOP + ("people",)}
+    core["now"] = {**D["now"], "committees": recent(D)}
     more = {k: D[k] for k in TOP if k in D}
     # numbers of the earlier governments, for the Knesset menu
     core["govs"] = {k: {"gov": g.get("gov")} for k, g in (D.get("govs") or {}).items()}
@@ -90,7 +124,9 @@ def split():
                              for i, e in enumerate(p["expenses"]) if i == 0 or e["period"] == full]
         c["k"] = {}
         for kn, x in p["k"].items():
-            here = (lambda f: f not in OWN) if kn == now else (lambda f: f in OLD)
+            # no score yet in this Knesset: the quick card shows the parts of the last one
+            old = OLD + ("pillars",) if (p["k"].get(now) or {}).get("score") is None and now in p["k"] else OLD
+            here = (lambda f: f not in OWN) if kn == now else (lambda f: f in old)
             c["k"][kn] = {f: v for f, v in x.items() if here(f)}
             rest["k"][kn] = {f: v for f, v in x.items() if not here(f)}
         core["people"].append(c)

@@ -121,7 +121,9 @@ def main():
             txt.append(s)
         return txt.index(s)
 
-    for r in ptp:
+    # a committee may change its name (the temporary finance committee became the Finance Committee) and
+    # the older rows keep the old one, so the newest row names it, and a role keeps the committee's id
+    for r in sorted(ptp, key=lambda r: r.get("LastUpdatedDate") or ""):
         if r["PositionID"] in (41, 42, 66) and r.get("CommitteeID"):
             cm_names[str(r["CommitteeID"])] = r["CommitteeName"]
 
@@ -142,8 +144,8 @@ def main():
                     f = (r["FactionName"], d10(r["StartDate"]), d10(r["FinishDate"]) or end[k])
                     if f not in fac:
                         fac.append(f)
-            roles = [(r["PositionID"], r.get("GovMinistryName") or r.get("CommitteeName") or r.get("DutyDesc"),
-                      r.get("GovMinistryID"), d10(r["StartDate"]), d10(r["FinishDate"]) or end[k])
+            roles = [(r["PositionID"], r.get("GovMinistryName") or cm_names.get(str(r.get("CommitteeID"))) or r.get("CommitteeName") or r.get("DutyDesc"),
+                      r.get("GovMinistryID"), d10(r["StartDate"]), d10(r["FinishDate"]) or end[k], r.get("CommitteeID"))
                      for r in rows if r["PositionID"] in ROLE]
             cms = [(r["CommitteeID"], d10(r["StartDate"]), d10(r["FinishDate"]) or end[k])
                    for r in rows if r["PositionID"] in (42, 66) and r.get("CommitteeID")]
@@ -176,7 +178,7 @@ def main():
             rec["k"][str(k)] = {
                 "iv": [[ym(a_), ym(b_)] for a_, b_ in iv],
                 "fac": [[ti(n), ym(s), ym(e)] for n, s, e in fac],
-                "ro": [[r[0], ti(r[1]), ym(r[3]), ym(r[4])] for r in roles],
+                "ro": [[r[0], ti(r[1]), ym(r[3]), ym(r[4])] + ([r[5]] if r[5] else []) for r in roles],
                 "cm": [[c, ym(s), ym(e)] for c, s, e in cms],
                 "sub": sum(1 for r in rows if r["PositionID"] == 67),
                 "vh": sum(votes_between(a_, b_) for a_, b_ in iv),

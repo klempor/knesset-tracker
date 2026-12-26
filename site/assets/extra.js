@@ -19,9 +19,47 @@ window.EXTRA = (() => {
   // ---------------------------------------------------------------- the day's agenda
   let DAY = null, DAYT = 0, SPEAK = null, timer = 0;
   async function load() {
-    if (!DAY || Date.now() - DAYT > 6e5) { DAY = await getData('d/day.json', 2, { cache: 'no-cache' }); DAYT = Date.now() }
+    if (!DAY || Date.now() - DAYT > 6e5) { [DAY, SUMS] = await Promise.all([getData('d/day.json', 2, { cache: 'no-cache' }), getData('d/s/index.json', 1, { cache: 'no-cache' }).then(L => { PLS = L.pl; return new Set(L.ids) }).catch(() => new Set())]); DAYT = Date.now() }
     return DAY;
   }
+  // ---- what happened in a session: d/s/<id>.json (pipeline/protocols.py), fetched when it is opened
+  let SUMS = new Set(), PLS = [];
+  const facOf = p => p.k[KN()]?.faction || '';
+  const lnk = p => `<a href="#mk-${p.id}">${esc(p.name)}</a>`;
+  const ppl = ids => ids.map(id => people().find(p => p.id === id)).filter(Boolean);
+  // a vote: what it was on, how it ended, the numbers, and the chair's own words
+  function voteLi(v) {
+    const of = { rev: 'רוויזיה: האם להצביע מחדש', res: 'הסתייגות' }[v.of], r = v.ok === true ? ['y', 'התקבל'] : v.ok === false ? ['n', 'לא התקבל'] : null;
+    const nn = [['בעד', v.y], ['נגד', v.n], ['נמנעו', v.a || null]].filter(x => x[1] != null).map(([l, x]) => `${l} <b>${esc(x)}</b>`).join(' · ');
+    return `<li>${r ? `<em class="${r[0]}">${r[1]}</em>` : ''}<div><p>${esc([of, v.t].filter(Boolean).join(' · ') || (v.say ? '' : 'הצבעה'))}</p>${v.say ? `<q>${esc(v.say)}</q>` : ''}${nn ? `<small>${nn}${v.roll ? ' · הצבעה שמית' : ''}</small>` : ''}</div></li>`;
+  }
+  const more = (L, n, name, tag) => L.length > n + 1 ? `<${tag}>${L.slice(0, n).join('')}</${tag}><details class="smym"><summary>${name(L.length - n)}</summary><${tag}>${L.slice(n).join('')}</${tag}></details>` : `<${tag}>${L.join('')}</${tag}>`;
+  function sumHTML(J) {
+    const top = Math.max(...J.sp.map(x => x.w), 1), c = J.kind === 'c';
+    const stat = [J.mins ? [span(J.mins), 'משך'] : 0, J.att ? [J.att, 'ח"כים נכחו'] : 0, [J.nsp, 'דוברים'], J.votes.length + (J.minor?.[0] || 0) ? [J.votes.length + (J.minor?.[0] || 0), 'הצבעות'] : ['ללא', 'הצבעות'], J.heckle ? [fmt(J.heckle, 0), 'קריאות ביניים'] : 0].filter(Boolean);
+    const say = J.sp.map(x => { const p = x.id && people().find(q => q.id === x.id);
+      return `<li>${p ? av(p, 'sm') : '<i class="gst"></i>'}<div><p>${p ? lnk(p) : `<b>${esc(x.n)}</b>`}<small>${esc([x.c && c ? 'ניהל/ה את הישיבה' : '', p ? facOf(p) : x.r || ''].filter(Boolean).join(' · '))}</small><span class="shw"><span class="shr" title="חלק מהמילים שנאמרו"><i style="width:${(x.w / top * 100).toFixed(0)}%"></i></span><b class="shp">${x.w < 1 ? 'פחות מ-1' : fmt(x.w, 0)}%</b></span></p>${x.q ? `<q>${esc(x.q)}</q>` : ''}</div></li>` });
+    return `<dl class="sst">${stat.map(([n, l]) => `<div><dd>${n}</dd><dt>${l}</dt></div>`).join('')}</dl>
+      ${J.open ? `<h5>היו"ר בפתיחה</h5><blockquote><q>${esc(J.open.q)}</q><cite>${esc(J.open.n)}</cite></blockquote>` : ''}
+      ${J.items?.length ? `<h5>על מה דיברו</h5><ul class="its">${J.items.map(x => { const P = ppl(x.sp); return `<li><p>${x.t.map(esc).join('<br>')}</p>${P.length ? `<small>${P.slice(0, 6).map(lnk).join(', ')}${P.length > 6 ? ` ועוד ${P.length - 6}` : ''}</small>` : ''}</li>` }).join('')}</ul>` : ''}
+      ${J.votes.length || J.minor ? `<h5>מה הוצבע</h5>${more(J.votes.map(voteLi), 6, n => `עוד ${n} הצבעות`, 'ul').replaceAll('<ul>', '<ul class="vts">')}${J.minor ? `<p class="smy-f">${J.minor[0]} הצבעות על הסתייגויות${J.minor[1] ? `, ${J.minor[1]} התקבלו` : ', כולן נדחו'}.</p>` : ''}` : ''}
+      ${say.length ? `<h5>מי דיבר, וכמה</h5>${more(say, c ? 5 : 6, n => `עוד ${n} דוברים`, 'ul').replaceAll('<ul>', '<ul class="says">')}` : ''}
+      ${J.close ? `<h5>היו"ר לקראת הסיום</h5><blockquote><q>${esc(J.close.q)}</q><cite>${esc(J.close.n)}</cite></blockquote>` : ''}
+      <p class="smy-n">ציטוטים ונתונים מהפרוטוקול הרשמי. לכל ח"כ: תחילת הנאום הארוך ביותר.${safeUrl(httpsU(J.doc)) ? ` <a href="${esc(httpsU(J.doc))}" target="_blank" rel="noopener">לפרוטוקול המלא ↗</a>` : ''}</p>`;
+  }
+  const sumBox = id => SUMS.has(id) ? `<div class="smy" data-sum="${id}"><p class="smy-n">טוען…</p></div>` : '';
+  const sumFold = id => SUMS.has(id) ? `<details class="smyd"><summary>מה היה בישיבה?</summary>${sumBox(id)}</details>` : '';
+  const fill = el => el.querySelectorAll?.('[data-sum]').forEach(async b => {
+      const id = b.dataset.sum; if (b.dataset.on) return; b.dataset.on = 1;
+      try { b.innerHTML = sumHTML(await getData(`d/s/${id}.json`, 2, { cache: 'no-cache' })) } catch (x) { delete b.dataset.on; b.innerHTML = '<p class="smy-n">הסיכום לא נטען. סגרו ופתחו שוב.</p>' }
+    });
+  document.addEventListener('toggle', e => { if (e.target.open && e.target.className !== 'smym') fill(e.target) }, true);
+  // the sessions on a committee's own page
+  const deco = box => {
+    $$('[data-sid]', box).forEach(l => { const id = +l.dataset.sid; if (SUMS.has(id) && !$('.smyd', l)) l.insertAdjacentHTML('beforeend', sumFold(id)) });
+    $$('.told details[open]', box).forEach(fill);   // opened before this file arrived
+  };
+
   // before / on / over / open: started, and nobody has published an end yet
   // whoever is speaking speaks in the last sitting that began, and in no other
   const lastBegun = () => { const n = now(); return Object.values(DAY?.days || {}).flatMap(x => x.pl).filter(s => s.start <= n && mins(s.start, n) < 24 * 60).sort((a, b) => a.start.localeCompare(b.start)).pop() };
@@ -58,6 +96,7 @@ window.EXTRA = (() => {
     });
     const rest = V.filter(v => !s.items.some(x => x.i === v.i)), most = 12;
     return `<article class="sit ${st}"><header><h3>מליאת הכנסת${s.special ? ' · ישיבה מיוחדת' : ''}${s.n ? ` <small>ישיבה ${s.n}</small>` : ''}</h3><p class="sst"><span class="live-dot${st === 'on' ? '' : ' off'}"></span><b>${head[0]}</b> · ${head[1]}</p></header>
+      ${sumFold(s.id)}
       ${st === 'on' ? `<div class="spk">${who ? av(who) : ''}<div><small>${who ? gx(who, 'נואם עכשיו', 'נואמת עכשיו') : 'נואם/ת עכשיו'}</small><b>${who ? `<a href="#mk-${who.id}">${esc(who.name)}</a>` : esc(SPEAK.name)}</b>${SPEAK.subject ? `<p>${esc(SPEAK.subject)}</p>` : ''}</div></div>` : ''}
       ${items.length ? `<ol class="x-ag">${items.slice(0, most).join('')}</ol>${items.length > most ? `<details class="fold in"><summary><span>עוד ${items.length - most} סעיפים</span></summary><ol class="x-ag">${items.slice(most).join('')}</ol></details>` : ''}`
         : `<p class="sub">סדר היום עוד לא פורסם. הכנסת מפרסמת אותו בדרך כלל ביום הישיבה או ביום שלפניה.</p>`}
@@ -69,8 +108,8 @@ window.EXTRA = (() => {
     const n = now(), today = n.slice(0, 10) === d;
     const state = c => c.off ? 'off' : n < c.start ? 'up' : (c.end ? n < c.end : mins(c.start, n) < 120) ? 'on' : 'done';
     const card = c => { const st = state(c), T = c.topics, u = safeUrl(httpsU(c.url));
-      return `<details class="cmi ${st}"><summary><time>${c.start.slice(11)}</time><span><b>${esc(c.cn)}</b>${c.off ? `<em>${esc(c.off)}</em>` : ''}${T.length ? `<small>${esc(T[0])}</small>` : ''}</span></summary>
-        <div>${T.length > 1 ? `<ul>${T.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : T.length ? `<p>${esc(T[0])}</p>` : '<p>הנושא לא פורסם.</p>'}${c.note ? `<p>${esc(c.note)}</p>` : ''}
+      return `<details class="cmi ${st}"><summary><time>${c.start.slice(11)}</time><span><b>${esc(c.cn)}</b>${c.off ? `<em>${esc(c.off)}</em>` : SUMS.has(c.id) ? '<em class="has">סיכום</em>' : ''}${T.length ? `<small>${esc(T[0])}</small>` : ''}</span></summary>
+        <div>${sumBox(c.id)}${T.length > 1 ? `<ul>${T.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : T.length ? `<p>${esc(T[0])}</p>` : '<p>הנושא לא פורסם.</p>'}${c.note ? `<p>${esc(c.note)}</p>` : ''}
         <p class="cmr">${[c.end ? `${c.start.slice(11)}–${c.end.slice(11)}` : '', c.type && c.type !== 'פתוחה' ? 'ישיבה ' + c.type : '', c.room].filter(Boolean).map(esc).join(' · ')}</p>
         <p class="cml"><a href="#committee-${c.c}">לעמוד הוועדה ←</a><a href="${esc(u || LOBBY)}" target="_blank" rel="noopener">${u ? 'לישיבה באתר הכנסת' : 'לרשימת הישיבות באתר הכנסת'} ↗</a></p></div></details>` };
     const h = c => +c.start.slice(11, 13), live = C.filter(c => !c.off), off = C.filter(c => c.off);
@@ -163,6 +202,8 @@ window.EXTRA = (() => {
     return `<div class="wk" style="--n:${K.length}">${K.map(d => { const D = DAY.days[d] || { pl: [], cm: [] }, X = [...D.pl.map(x => [x, 1]), ...D.cm.map(x => [x, 0])].sort((p, q) => p[0].start.localeCompare(q[0].start));
       return `<section class="${d === t ? 'today' : d < t ? 'gone' : ''}"><h3>${DAY.days[d] ? `<button type="button" data-day="${d}">` : '<span>'}${DOW[at(d).getDay()]} <small>${at(d).getDate()}.${at(d).getMonth() + 1}${d === t ? ' · היום' : ''}</small>${DAY.days[d] ? '</button>' : '</span>'}</h3>${X.length ? `<ul>${X.map(([x, p]) => item(x, p, d)).join('')}</ul>` : `<p class="sub">${d > t ? 'עוד לא פורסמו ישיבות' : 'אין ישיבות'}</p>`}</section>` }).join('')}</div>`;
   }
+  // the plenum's sittings from before the days above, each with what happened in it
+  const earlier = () => PLS.filter(([, s]) => !DAY.days[s.slice(0, 10)]?.pl.length).map(([id, s, m, t]) => `<li><p><b>${dt(s)}</b> <small>${s.slice(11)}${m ? ` · ${span(m)}` : ''}</small></p>${t ? `<p>${esc(t)}</p>` : ''}${sumFold(id)}</li>`);
   function drawSchedule(box) {
     const K = daysOf('all'); if (!K.length) { box.innerHTML = '<p class="sub">אין ישיבות בשבועות הקרובים.</p>'; return }
     const d = K.includes(PICKS.all) ? PICKS.all : pickDay('all'), D = DAY.days[d], w = WK || sunday(d), W = [...new Set(K.map(sunday))], i = W.indexOf(w);
@@ -172,6 +213,8 @@ window.EXTRA = (() => {
       <p class="sub">${WEEK ? `<b>${name}</b>, ${dayDate(w)} עד ${dayDate(plus(w, 4))} · ${countLine(sum, 'all')}` : `<b>${dateLine(d)}</b> · ${countLine(D, 'all')}`}</p></div>
       ${WEEK ? `<div class="wnav"><button type="button" class="btn" data-go="${W[i - 1] || ''}"${i > 0 ? '' : ' disabled'}>→ השבוע הקודם</button><button type="button" class="btn" data-go="${W[i + 1] || ''}"${i < W.length - 1 ? '' : ' disabled'}>השבוע הבא ←</button></div>${weekHTML(w)}`
         : `${tabs(K, d, true)}${lanes(d, D)}<div class="dgrid one">${D.pl.map(sitting).join('')}${D.cm.length ? `<section class="cday"><h3>הוועדות</h3>${cmtList(D.cm, d)}</section>` : ''}</div>`}${NOTE()}`;
+    const L = earlier();
+    if (L.length) { box.insertAdjacentHTML('beforeend', '<section class="bef"><h3>ישיבות המליאה הקודמות</h3><ul></ul></section>'); APP.pager($('.bef ul', box), L, { n: 5, step: 15, word: 'ישיבות', key: 'bef' }) }
     const say = () => { window.history.replaceState(null, '', WEEK ? '#schedule-week' : `#schedule-${PICKS.all || d}`); drawSchedule(box) };
     $$('[data-w]', box).forEach(x => x.addEventListener('click', () => { WEEK = x.dataset.w === '1'; WK = null; PICKS.all = d; say(); $(`[data-w="${WEEK ? 1 : 0}"]`, box)?.focus({ preventScroll: true }) }));
     $$('[data-go]', box).forEach(x => x.addEventListener('click', () => { WK = x.dataset.go; const j = $$('[data-go]', box).indexOf(x); drawSchedule(box); $$('[data-go]', box)[j]?.focus({ preventScroll: true }) }));
@@ -254,5 +297,5 @@ window.EXTRA = (() => {
     if (x.mix) L.push(`<li><b>${Math.round(x.mix[0] / x.mix[1] * 100)}%</b><span>מהצעות החוק ${gx(p, 'שלו', 'שלה')} הוגשו יחד עם הצד השני (${x.mix[0]} מתוך ${x.mix[1]})${x.mix[2] ? `. ${gx(p, 'השותף העיקרי', 'השותף העיקרי')}: ${nm(x.mix[2])}, ${x.mix[3]} הצעות` : ''}</span></li>`);
     return L.length ? `<section class="box sec"><h3>איך ${gx(p, 'הוא מצביע ועם מי הוא', 'היא מצביעה ועם מי היא')} עובד${gx(p, '', 'ת')} <small>הכנסת ה-${k}</small></h3><ul class="pins">${L.join('')}</ul><p class="inn"><a href="#insights">איך זה מחושב, ומי בולט ←</a></p></section>` : '';
   }
-  return { day, next, sessions, schedule, insights, personBox };
+  return { day, next, sessions, deco, schedule, insights, personBox };
 })();

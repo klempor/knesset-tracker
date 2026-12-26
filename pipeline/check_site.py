@@ -51,6 +51,12 @@ def main():
                 break
             if not os.path.exists(os.path.join(SITE, "d", "p", f"{p['id']}.json")):
                 bad.append(f"missing d/p/{p['id']}.json")
+        # every session of a committee is in core.json or in the committee's own file
+        for c, d in zip(core["now"]["committees"], D["now"]["committees"]):
+            f = os.path.join(SITE, "d", "c", f"{c['id']}.json")
+            old = json.load(open(f)) if c.get("older") else []
+            if sorted(x["id"] for x in c["sessions"] + old) != sorted(x["id"] for x in d.get("sessions") or []):
+                bad.append(f"d/c/{c['id']}.json: sessions are missing")
         # a session's link opens that session (session_url.py), or there is none
         day = json.load(open(os.path.join(SITE, "d", "day.json")))
         links = [(c["id"], c.get("url")) for d in day["days"].values() for c in d["cm"]]

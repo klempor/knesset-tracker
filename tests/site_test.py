@@ -5,7 +5,7 @@
   * the site answers while it is still loading: the menu opens the page that was pressed at once, a button
     pressed too early is carried out when the data arrives, and the first screens need only d/core.json.
 
-Run:  pip install playwright && playwright install chromium
+Run:  pip install playwright && playwright install chromium firefox
       python tests/site_test.py            (about a minute; exits with 1 if something is wrong)
 .github/workflows/test.yml runs it after every push that changes the site.
 """
@@ -70,6 +70,9 @@ def pages(D):
          "schedule", "schedule-week", "insights", "press", "method", f"mk-{long_}", f"mk-{full}", f"compare-{full}-{minister}", f"party-{now}-{party}"]
     if cmt:
         a.append(f"committee-{cmt}")
+    f = os.path.join(SITE, "d", "s", "index.json")
+    have = set(json.load(open(f))["ids"]) if os.path.exists(f) else set()
+    a += [f"committee-{c['id']}" for c in D["now"]["committees"] if c["id"] != cmt and any(s["id"] in have for s in c.get("sessions") or [])][:1]
     J = json.load(open(os.path.join(SITE, "d", "day.json"), encoding="utf-8"))["days"]
     if J:
         a.append("schedule-" + max(J, key=lambda d: len(J[d]["cm"]) + 3 * len(J[d]["pl"])))
@@ -225,6 +228,92 @@ async def agenda(br, base, bad):
         await cx.close()
 
 
+async def summaries(br, base, D, bad, width=390):
+    """What happened in a session opens where the session is, with its figures and speakers, links the protocol,
+    and nothing in it sticks out of its box."""
+    f = os.path.join(SITE, "d", "s", "index.json")
+    if not os.path.exists(f):
+        return
+    have = set(json.load(open(f))["ids"])
+    c = next(((c["id"], s["id"]) for c in D["now"]["committees"] for s in (c.get("sessions") or [])[:20] if s["id"] in have), None)
+    if not c:
+        return
+    pg = await br.new_page(viewport={"width": width, "height": 900})
+    await pg.route("**/WebSiteApi/**", lambda r: r.abort())
+    await pg.goto(f"{base}#committee-{c[0]}")
+    await ready(pg)
+    r = None
+    for _ in range(50):
+        await pg.wait_for_timeout(100)
+        await pg.evaluate("id => { const d = document.querySelector(`[data-sid=\"${id}\"] .smyd`); if (d) d.open = true; else if (!document.querySelector(`[data-sid=\"${id}\"]`)) [...document.querySelectorAll('.schedbox .morebtn')].pop()?.click() }", c[1])
+        r = await pg.evaluate("id => { const b = document.querySelector(`[data-sid=\"${id}\"] .smy`); return b && b.querySelector('.sst') ? { t: b.textContent, a: !!b.querySelector('.smy-n a'), n: b.querySelectorAll('.says li').length, w: b.clientWidth } : null }", c[1])
+        if r:
+            break
+    if not r or not r["n"] or not r["a"] or r["w"] < 240:
+        bad.append(f"the summary of session {c[1]} does not open as it should: {str(r)[:120]}")
+    # the last ones are also near the top, before the members' cards
+    await pg.evaluate("() => { const d = document.querySelector('.told details'); if (d) d.open = true }")
+    await pg.wait_for_timeout(1200)
+    top = await pg.evaluate("""() => { const t = document.querySelector('.told'), m = document.querySelector('#cmtBody .mgrid') || document.querySelector('.schedbox');
+      return !!t && !!t.querySelector('.sst') && t.getBoundingClientRect().top < m.getBoundingClientRect().top }""")
+    if not top:
+        bad.append(f"{br.browser_type.name} at {width}: the last summaries of committee {c[0]} are not at the top of its page")
+    out = await pg.evaluate("""() => [...document.querySelectorAll('.smy')].flatMap(b => { b.querySelectorAll('details').forEach(d => d.open = true); const r = b.getBoundingClientRect();
+      return [...b.querySelectorAll('*')].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.left < r.left - 1 || q.right > r.right + 1) }).map(e => e.className || e.tagName) })""")
+    if out:
+        bad.append(f"{br.browser_type.name} at {width}: {len(out)} parts of the summary of session {c[1]} stick out of it: {sorted(set(map(str, out)))[:4]}")
+    await pg.close()
+
+
+async def long_lists(br, base, D, bad):
+    """A long list shows its beginning, and its button brings the rest, all of it and nothing twice."""
+    now, old = D["now"]["knesset"], str(int(D["now"]["knesset"]) - 1)
+    big = max(D["now"]["committees"], key=lambda c: len(c.get("sessions") or []))
+    seats = len({m["pid"] for m in D["now"]["members"]})
+    for h, q, total in ((f"#k{now}/mks", "#mgrid .pc", seats), (f"#k{now}/rankings-score", "#rankList .rl-row", None),
+                        (f"#k{old}/committees", "#cgrid .ccard", len((D.get("pastCommittees") or {}).get(old) or [])),
+                        (f"#k{now}/committee-{big['id']}", ".schedbox [data-sid]", len(big.get("sessions") or []))):
+        pg = await br.new_page(viewport={"width": 390, "height": 900})
+        await pg.route("**/WebSiteApi/**", lambda r: r.abort())
+        await pg.goto(base + h)
+        await ready(pg)
+        await pg.wait_for_timeout(1500)
+        count = "q => { const L = [...document.querySelectorAll(q)]; return [L.length, new Set(L.map(e => e.dataset.sid || e.getAttribute('href'))).size] }"
+        first = (await pg.evaluate(count, q))[0]
+        for _ in range(60):
+            if not await pg.evaluate("() => { const b = document.querySelector('.view:not([hidden]) .morebtn'); if (b && !b.disabled) b.click(); return !!b }"):
+                break
+            await pg.wait_for_timeout(150)
+        n, own = await pg.evaluate(count, q)
+        if n != own or n < first or first > 40 or (total is not None and n != total):
+            bad.append(f"{h}: the list begins with {first} and ends with {n} ({own} different), of {total}")
+        await pg.close()
+
+
+async def quick_cards(br, base, D, bad):
+    """The card over a seat of someone without a score yet: why, and the whole score of the last Knesset if there was one."""
+    now = D["now"]["knesset"]
+    seated = {m["pid"] for m in D["now"]["members"]}
+    L = [p for p in D["people"] if p["id"] in seated and now in p["k"] and p["k"][now].get("score") is None]
+    pg = await br.new_page(viewport={"width": 1280, "height": 900})
+    await pg.route("**/WebSiteApi/**", lambda r: r.abort())
+    await pg.route("**/d/more.json*", lambda r: r.abort())   # it arrives later; the card must not wait for it
+    await pg.goto(f"{base}#k{now}/plenum")
+    await ready(pg)
+    await pg.wait_for_timeout(800)
+    for p in L:
+        old = [k for k, x in p["k"].items() if k < now and x.get("score") is not None]
+        t = await pg.evaluate("""id => { const s = document.querySelector(`#plenum [data-pid="${id}"]`); if (!s) return null;
+          s.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+          const c = [...document.querySelectorAll('.pop')].find(e => e.querySelector('h4')); return c && [c.querySelector('h4').textContent, c.querySelector('.ps-h')?.textContent || '', c.querySelectorAll('.plr').length, (c.querySelector('.nowk') || c.querySelector('.ps2 p'))?.textContent || ''] }""", p["id"])
+        if not t:
+            continue
+        back = any(k < now for k in p["k"])
+        if t[0] != p["name"] or not t[3] or (old and (f"ה-{max(old)}" not in t[1] or t[2] < 2)) or (back and "נכנס" in t[3]):
+            bad.append(f"the quick card of {p['name']} without a score: {t}")
+    await pg.close()
+
+
 async def every_width(br, base, D, bad):
     """The party cards at every width, not only the seven: a name must never touch its score or logo."""
     now = D["now"]["knesset"]
@@ -266,9 +355,16 @@ async def main():
         local = glob.glob(os.path.expanduser("~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell"))
         br = await p.chromium.launch(executable_path=local[0] if local else None)
         await answers(br, base, D, bad)
-        await asyncio.gather(agenda(br, base, bad), every_width(br, base, D, bad))
+        await asyncio.gather(agenda(br, base, bad), every_width(br, base, D, bad), summaries(br, base, D, bad), long_lists(br, base, D, bad), quick_cards(br, base, D, bad))
         await fits(br, base, routes, bad)
         await br.close()
+        try:   # Firefox lays some things out differently
+            fx = await p.firefox.launch()
+        except Exception:
+            print("Firefox is not installed (playwright install firefox): the summaries were checked in Chromium only")
+        else:
+            await asyncio.gather(*(summaries(fx, base, D, bad, w) for w in (390, 1280)))
+            await fx.close()
     print(f"{len(routes)} pages at {len(WIDTHS)} widths, and the first seconds of loading:", "all good" if not bad else f"{len(bad)} problems")
     for b in sorted(bad):
         print("  " + b)

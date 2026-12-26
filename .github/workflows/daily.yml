@@ -49,6 +49,8 @@ jobs:
         run: python pipeline/fetch_votes.py
       - name: Agendas of the plenum and the committees
         run: python pipeline/fetch_day.py || echo "agendas not fetched, the day's run will"
+      - name: What happened in each session, from new protocols
+        run: python pipeline/protocols.py || echo "protocols not read, the next run will"
       - name: Official portraits (new people daily, a full check weekly)
         run: python pipeline/fetch_photos.py
       - name: Party logos (only missing ones are downloaded)

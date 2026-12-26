@@ -351,12 +351,11 @@ def past_committees(A, kn_now, sess, by_cmt, attended_by):
                 c = cm.setdefault(cid, {"id": cid, "name": A["cm"].get(str(cid), str(cid)), "members": [], "chair": []})
                 if p["id"] not in c["members"]:
                     c["members"].append(p["id"])
-        by_name = {c["name"]: c for c in cm.values()}
         for p in A["people"]:
             k = p["k"].get(kn)
             for r in (k or {}).get("ro", []):
-                if r[0] == 41 and r[1] is not None and A["txt"][r[1]] in by_name:
-                    c = by_name[A["txt"][r[1]]]
+                if r[0] == 41 and len(r) > 4 and r[4] in cm:   # by id: committees change their names
+                    c = cm[r[4]]
                     if p["id"] not in c["chair"]:
                         c["chair"].append(p["id"])
         for c in cm.values():
@@ -704,7 +703,7 @@ def main():
                 "mkFrom": iso(min(a for a, _ in iv)), "mkTo": iso(max(e for _, e in iv)),
                 "mkDays": mk_days, "regDays": regular, "minDays": min_days,
                 "roles": [{"pos": r[0], "org": TXT[r[1]] if r[1] is not None else None,
-                           "s": iso(r[2]), "e": iso(r[3])} for r in k["ro"]],
+                           "s": iso(r[2]), "e": iso(r[3]), **({"cid": r[4]} if len(r) > 4 else {})} for r in k["ro"]],
                 "committees": sorted({A["cm"].get(str(c), str(c)) for c, _, _ in k["cm"]}),
                 "cmAvg": round(cm_days / mk_days, 2) if mk_days else 0,
                 "chairDays": chair_days,
@@ -786,9 +785,9 @@ def main():
                     if sd and s_ <= sd <= e_:
                         c["held"] += 1
                         c["att"] += sid in mine
-            chair_of = {TXT[r[1]] for r in k["ro"] if r[0] == 41 and r[1] is not None}
+            chair_of = {r[4] for r in k["ro"] if r[0] == 41 and len(r) > 4}
             for c in cl.values():
-                if c["name"] in chair_of:
+                if c["id"] in chair_of:
                     c["chair"] = True
             x["cmtList"] = sorted(cl.values(), key=lambda c: (not c.get("chair"), -c["att"], -c["held"], c["name"]))
             rec["k"][kn] = x
@@ -1200,14 +1199,19 @@ def current_knesset(A, people, LOB, today, colors):
                 c = cmt.setdefault(cid, {"id": cid, "name": A["cm"].get(str(cid), str(cid)), "members": [], "chair": []})
                 if pid not in c["members"]:
                     c["members"].append(pid)
-    name_to = {c["name"]: c for c in cmt.values()}
-    for m in members:
-        for r in by_id[m["pid"]]["k"][kn]["roles"]:
-            if r["pos"] == 41 and r["e"] >= today and r.get("org") in name_to:
-                c = name_to[r["org"]]
-                c["chair"].append(m["pid"])
-                if m["pid"] not in c["members"]:
-                    c["members"].append(m["pid"])
+    was = {}   # who chaired each committee last, for the ones that have no chair now
+    for pid, k in raw.items():
+        for r in k["ro"]:
+            if r[0] != 41 or len(r) < 5:
+                continue
+            cid, e = r[4], iso(r[3]) or today
+            if e >= today and pid in mk_ids:
+                c = cmt.setdefault(cid, {"id": cid, "name": A["cm"].get(str(cid), str(cid)), "members": [], "chair": []})
+                c["chair"].append(pid)
+                if pid not in c["members"]:
+                    c["members"].append(pid)
+            elif e > was.get(cid, ("",))[0]:
+                was[cid] = (e, pid)
     CM = load("committees.json", {"sessions": [], "items": [], "committees": []})
     items = {}
     for it in sorted(CM["items"], key=lambda i: i.get("Ordinal") or 0):
@@ -1218,6 +1222,11 @@ def current_knesset(A, people, LOB, today, colors):
         if c["Id"] in cmt:
             cmt[c["Id"]].update({"type": c.get("CommitteeTypeDesc"), "current": bool(c.get("IsCurrent")),
                                  "email": c.get("Email"), "since": (c.get("StartDate") or "")[:10]})
+            if c.get("FinishDate") and not c.get("IsCurrent"):
+                cmt[c["Id"]]["to"] = c["FinishDate"][:10]
+    for cid, (e, pid) in was.items():
+        if cid in cmt and not cmt[cid]["chair"]:
+            cmt[cid]["was"] = {"pid": pid, "to": e}
     cmt_codes = codes()
     for ss in CM["sessions"]:
         cid = ss["CommitteeID"]
@@ -1228,6 +1237,13 @@ def current_knesset(A, people, LOB, today, colors):
             "status": ss.get("StatusDesc"), "room": ss.get("Location"),
             "url": session_url(cmt_codes, cid, ss["Id"]), "video": ss.get("BroadcastUrl"),
             "topics": items.get(ss["Id"], [])})
+    # the last sessions with a summary (protocols.py), for the top of the committee's page
+    told = os.path.join(ROOT, "site", "d", "s", "index.json")
+    told = set(json.load(open(told, encoding="utf-8"))["ids"]) if os.path.exists(told) else set()
+    for c in cmt.values():
+        last = sorted((x for x in c.get("sessions") or [] if x["id"] in told), key=lambda x: x["start"], reverse=True)[:3]
+        if last:
+            c["told"] = [x["id"] for x in last]
     for c in cmt.values():
         c.setdefault("sessions", []).sort(key=lambda x: x["start"], reverse=True)
         c.setdefault("type", None)

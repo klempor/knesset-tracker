@@ -30,6 +30,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install playwright
-      - run: playwright install --with-deps chromium
+      - run: playwright install --with-deps chromium firefox
       - name: Every page on every screen, and the first seconds of loading
         run: python tests/site_test.py
