@@ -13,6 +13,10 @@ of build_pages.py.
 import hashlib
 import json
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from insights import build as insights  # noqa: E402
 
 SITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site")
 OUT = os.path.join(SITE, "d")
@@ -21,7 +25,7 @@ CELL = 64
 OLD = ("faction", "mkFrom", "mkTo", "mkDays", "regDays", "minDays", "track", "score", "rank", "of", "side",
        "blocRank", "blocOf", "bloc", "mkBloc", "interim", "partial", "voteRate", "alt", "minTo")
 # fields of the sitting Knesset that only a person's own page (or the comparison) shows
-OWN = ("cmtList", "committees")
+OWN = ("cmtList", "committees", "rec")
 TOP = ("govs", "pastCommittees")
 
 
@@ -62,6 +66,10 @@ def split():
     more = {k: D[k] for k in TOP if k in D}
     # numbers of the earlier governments, for the Knesset menu
     core["govs"] = {k: {"gov": g.get("gov")} for k, g in (D.get("govs") or {}).items()}
+    # how members vote and work together: a page of its own, and a few lines on each person's page
+    ins, per = insights(D)
+    if ins:
+        write(os.path.join(OUT, "insights.json"), ins)
     # what each minister was at the end of an earlier Knesset
     role = {}
     for k, g in (D.get("govs") or {}).items():
@@ -74,6 +82,8 @@ def split():
         c, rest = {k: v for k, v in p.items() if k not in ("k", "expenses")}, {"k": {}}
         if p["id"] in role:
             rest["govRole"] = role[p["id"]]
+        if p["id"] in per:
+            rest["ins"] = per[p["id"]]
         if p.get("expenses"):
             rest["expenses"] = p["expenses"]
             c["expenses"] = [{f: e.get(f) for f in ("period", "total", "n", "rank", "of")}

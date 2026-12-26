@@ -10,7 +10,7 @@ import os
 import re
 
 SITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site")
-ASSETS = ["assets/app.css", "assets/app.js", "assets/shell.js", "assets/icon.svg", "d/core.json", "d/more.json", "img/now.webp"]
+ASSETS = ["assets/app.css", "assets/app.js", "assets/shell.js", "assets/extra.js", "assets/icon.svg", "d/core.json", "d/more.json", "img/now.webp"]
 PAGES = ["index.html", "404.html"]
 
 

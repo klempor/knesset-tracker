@@ -1,58 +1,43 @@
-name: Presence sample
+name: Knesset day (presence and agendas)
 
-# The Knesset only publishes who is inside the building *right now*. A sample every 15 minutes on
-# working days (07:00-23:00) builds our own history of it, for days that fetch_presence.py cannot get.
-# GitHub starts scheduled runs late and skips most of them when they are frequent (a run every 15
-# minutes gave two samples a day), so each run stays and takes the samples itself for up to 5.5
-# hours. Several start times a day: the next run waits in the queue and takes over when one ends.
+# All through the working day (Sunday-Thursday, 07:00 to midnight in Israel):
+#   * every 15 minutes, who is inside the building. The Knesset publishes only "right now", so our own
+#     samples are the only history of it that the site has;
+#   * every half hour, the agendas of the plenum and the committees. When they changed, the site is
+#     published again.
+# GitHub starts scheduled runs hours late or not at all, so the schedule only has to start the day: the
+# start times are spread over the night, whichever run comes first waits for 07:00, and a run that nears
+# GitHub's limit of six hours starts the next one itself. A second run waits in the queue meanwhile.
 on:
   schedule:
-    - cron: "40 4,7,10,13,16,18 * * 0-4"   # UTC; Israel is two hours ahead in winter, three in summer
-  workflow_dispatch: {}
+    - cron: "10 21,22,23 * * 6,0-3"        # UTC, the evening before; Israel is two or three hours ahead
+    - cron: "10 0,1,2,3,4,5,7,9,12,15 * * 0-4"
+  workflow_dispatch:
+    inputs:
+      once:
+        description: One sample now, at any hour
+        type: boolean
+        default: false
 
 permissions:
   contents: write
+  actions: write     # to start the next run and the publishing
 
 concurrency:
   group: presence
   cancel-in-progress: false
 
 jobs:
-  sample:
+  day:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Sample every 15 minutes, push every hour
+      - name: Presence every 15 minutes, agendas every half hour
         env:
-          ONCE: ${{ github.event_name == 'workflow_dispatch' }}   # by hand: one sample, at any hour
-        run: |
-          git config user.name "knesset-tracker-bot"
-          git config user.email "actions@users.noreply.github.com"
-          # retry if the daily run pushed meanwhile; a rebase that stops is undone
-          push() {
-            git add data/presence
-            git diff --cached --quiet || git commit -q -m "presence sample"
-            for i in 1 2 3 4 5; do
-              if git pull -q --rebase --autostash && git push -q; then return 0; fi
-              git rebase --abort 2>/dev/null || true
-              sleep 5
-            done
-            return 1
-          }
-          if [ "$ONCE" = true ]; then python pipeline/poll_presence.py && push; exit; fi
-          n=0
-          while [ $SECONDS -lt 19800 ]; do
-            h=$((10#$(TZ=Asia/Jerusalem date +%H)))
-            if [ $h -ge 23 ] || [ $h -lt 6 ]; then break; fi
-            # one failed sample is a gap of a quarter of an hour, not a reason to stop
-            python pipeline/poll_presence.py || echo "sample failed"
-            n=$((n + 1))
-            if [ $((n % 4)) = 1 ]; then push || echo "not pushed yet, trying again in an hour"; fi
-            sleep $((900 - $(date +%s) % 900))
-          done
-          # the step fails (rather than passing quietly) if the samples could not be pushed
-          push
+          ONCE: ${{ inputs.once }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash pipeline/day.sh

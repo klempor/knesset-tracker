@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from issues import issue_of, ISSUES
+from session_url import codes, session_url
 from social import update as social_update
 from topics import classify, classify_sub, short_name, LABEL as TOPIC_LABEL, ORDER as TOPIC_ORDER, SUB_LABEL, SUB_PARENT
 
@@ -24,10 +25,10 @@ MIN_DAYS = 180        # a Knesset gets full scores once it is half a year old
 MEMBER_DAYS = 90      # a member needs three months of service to be scored
 INTERIM_DAYS = 21
 TZ = ZoneInfo("Asia/Jerusalem")
-PRES_DAYS = 21        # hours in the building are scored from three weeks of measured days
+PRES_DAYS = 15        # hours in the building are scored from three weeks (15 working days) of measured days
 PRES_GAP = 40         # minutes: two of our samples further apart say nothing about the time between
-PRES_COVER = 10       # hours of the day our samples must cover for the day to count
-PRES_CAP = 16         # hours: the most one day counts for
+PRES_COVER = 12       # hours of the day (07:00 to midnight) our samples must cover for the day to count
+PRES_CAP = 16         # hours: the most one day of the fixed history counts for
 SHRINK_M = 3          # per-month rates are pulled toward the bloc's median by three months of typical work
 EXEC = {39, 57, 45, 40, 59, 285079, 285080}
 MIN_TRACK = {39, 57, 45}
@@ -142,19 +143,25 @@ def side_overrides(OV):
 
 
 def presence_days():
-    """Minutes in the Knesset building per day and PersonID, for the days that were really measured.
+    """Minutes in the Knesset building per working day and PersonID.
 
-    A full day comes from Zman Knesset, which follows the Knesset's live board all day (see
-    fetch_presence.py). A day it is missing is filled from our own samples, but only if they cover
-    most of the working day: a few samples say who was in then, not how long anyone stayed. Days
-    with neither are left out altogether, so nobody is counted as absent because we did not look."""
+    The Knesset publishes live who is inside and keeps no history; .github/workflows/presence.yml
+    samples it every 15 minutes, 07:00 to midnight, Sunday to Thursday. A day counts only if the
+    samples cover most of it: a few samples say who was in then, not how long anyone stayed. Other
+    days are left out altogether, so nobody is counted as absent because we did not look.
+
+    The days before our sampling worked (11 November to 24 December 2026) are a fixed history in
+    data/presence/days, taken once from Zman Knesset and credited on the site. Nothing is fetched from
+    there any more. In those days someone who is not listed was not measured, which is not "absent".
+    -> ({day: {pid: minutes}}, {the days of that history})"""
     global LAST_SAMPLE
-    out = {}
+    old = {}
     for f in sorted(glob.glob(os.path.join(ROOT, "data", "presence", "days", "*.jsonl"))):
         for line in open(f):
-            if line.strip():
-                r = json.loads(line)
-                out[r["d"]] = {int(p): m for p, m in r["m"].items()}
+            r = json.loads(line)
+            if date.fromisoformat(r["d"]).isoweekday() in (7, 1, 2, 3, 4):
+                # a stay whose exit nobody reported (some last over 40 hours) counts as one long day
+                old[r["d"]] = {int(p): min(m, PRES_CAP * 60) for p, m in r["m"].items()}
     samples = []
     for f in sorted(glob.glob(os.path.join(ROOT, "data", "presence", "*.jsonl"))):
         for line in open(f):
@@ -163,21 +170,39 @@ def presence_days():
                 samples.append((datetime.fromisoformat(r["t"]), set(r["p"])))
     samples.sort(key=lambda x: x[0])
     LAST_SAMPLE = {"t": samples[-1][0].isoformat(), "present": sorted(samples[-1][1])} if samples else None
-    own, seen = {}, {}
+    mins, seen = {}, {}
     for (t, ps), (t2, _) in zip(samples, samples[1:]):
-        day, gap = t.astimezone(TZ).date().isoformat(), (t2 - t).total_seconds() / 60
-        if gap <= PRES_GAP:
+        day, gap = t.astimezone(TZ).date(), (t2 - t).total_seconds() / 60
+        if gap <= PRES_GAP and day.isoweekday() in (7, 1, 2, 3, 4):
+            day = day.isoformat()
             seen[day] = seen.get(day, 0) + gap
             for p in ps:
-                own.setdefault(day, {})[p] = own.get(day, {}).get(p, 0) + gap
-    listed = {p for ms in out.values() for p in ms}   # on a day of our own, they were absent if not seen
-    for day, covered in seen.items():
-        if day not in out and covered >= PRES_COVER * 60:
-            out[day] = {**dict.fromkeys(listed, 0), **{p: round(m) for p, m in own.get(day, {}).items()}}
-    # the day the build runs is still going on; and a stay whose exit nobody reported (some last
-    # over 40 hours) counts as one long day, not as nights spent working
-    now = datetime.now(TZ).date().isoformat()
-    return {day: {p: min(m, PRES_CAP * 60) for p, m in ms.items()} for day, ms in sorted(out.items()) if day < now}
+                mins.setdefault(day, {})[p] = mins.get(day, {}).get(p, 0) + gap
+    now = datetime.now(TZ).date().isoformat()   # today is still going on
+    own = {day: {p: round(m) for p, m in mins.get(day, {}).items()}
+           for day, covered in seen.items() if covered >= PRES_COVER * 60 and day < now}
+    return dict(sorted({**old, **own}.items())), set(old) - set(own)
+
+
+def recorded_days(att, sess, today):
+    """The days on which the Knesset's own records show a member there: they voted in the plenum (votes
+    on bills) or are in the attendance list of a committee protocol. Unlike the hours, this goes back
+    to the first day of the 25th Knesset. -> ({pid: {day}}, {pid: {vote day}}, [vote days])"""
+    V = load("votes.json", {"votes": {}, "res": {}})
+    days, vdays, all_v = {}, {}, set()
+    for vid, r in V["res"].items():
+        d = (V["votes"].get(vid) or [0, None])[1]
+        if not d or not any(r.values()):
+            continue
+        all_v.add(d)
+        for p in r["f"] + r["a"] + r["n"]:
+            days.setdefault(p, set()).add(d)
+            vdays.setdefault(p, set()).add(d)
+    for sid, ps in att.items():
+        if sid in sess and sess[sid][1]:
+            for p in ps:
+                days.setdefault(p, set()).add(sess[sid][1])
+    return days, vdays, sorted(all_v)
 
 
 LAST_SAMPLE = None
@@ -557,7 +582,8 @@ def main():
         e["year"] = r["period"]
         e["budget"] = budget.get((r["pid"], r["period"]))
         exp_by.setdefault(r["pid"], []).append(e)
-    PRES = presence_days()
+    PRES, PRES_OLD = presence_days()
+    REC, RECV, VDAYS = recorded_days(att, sess, today)
     lob = {m["pid"]: m for m in LOB["mks"] if m.get("pid")}
     SOC = social_update(LOB["mks"])
     gov_now = {g["pid"]: g for g in LOB.get("government", []) if g.get("pid")}
@@ -696,11 +722,16 @@ def main():
             # the measured days on which this person was a member of the Knesset or of the government
             if kn == kn_now:
                 served = [(iso(a), iso(b_) or today) for a, b_ in list(iv) + exec_iv if a]
-                on = [ms[p["id"]] for day, ms in PRES.items() if day >= now_start and p["id"] in ms
-                      and any(a <= day <= b_ for a, b_ in served)]
+                on = [ms.get(p["id"], 0) for day, ms in PRES.items() if day >= now_start
+                      and (p["id"] in ms or day not in PRES_OLD) and any(a <= day <= b_ for a, b_ in served)]
                 if on:
                     x["presence"] = {"hours": round(sum(on) / 60, 1), "days": sum(m > 0 for m in on), "of": len(on),
-                                     "week": round(sum(on) / 60 / len(on) * 7, 1)}
+                                     "week": round(sum(on) / 60 / len(on) * 5, 1)}
+            # days with a record of them being there, over the days they were a member: every Knesset
+            mine_d = [d_ for d_ in REC.get(p["id"], ()) if any(iso(a) <= d_ <= (iso(b_) or today) for a, b_ in iv if a)]
+            vd = [d_ for d_ in VDAYS if any(iso(a) <= d_ <= (iso(b_) or today) for a, b_ in iv if a)]
+            if vd:
+                x["rec"] = {"days": len(mine_d), "vd": sum(d_ in RECV.get(p["id"], ()) for d_ in vd), "of": len(vd)}
             interim = kn == kn_now and interim_now
             thr = INTERIM_DAYS if interim else MEMBER_DAYS
             if interim:
@@ -975,6 +1006,7 @@ def main():
         "medians": medians, "counts": counts, "people": people, "parties": parties,
         "attendance": {"sessions": len(att), "protocols": len(att)},
         "presence": {"since": min(PRES, default=None), "to": max(PRES, default=None), "days": len(PRES),
+                     "own": min((d_ for d_ in PRES if d_ not in PRES_OLD), default=None), "oldTo": max(PRES_OLD, default=None),
                      "need": PRES_DAYS, "last": LAST_SAMPLE},
         "siteIds": {str(m["siteId"]): m["pid"] for m in LOB["mks"] if m.get("pid")},
         "government": LOB.get("government", []),
@@ -1186,6 +1218,7 @@ def current_knesset(A, people, LOB, today, colors):
         if c["Id"] in cmt:
             cmt[c["Id"]].update({"type": c.get("CommitteeTypeDesc"), "current": bool(c.get("IsCurrent")),
                                  "email": c.get("Email"), "since": (c.get("StartDate") or "")[:10]})
+    cmt_codes = codes()
     for ss in CM["sessions"]:
         cid = ss["CommitteeID"]
         if cid not in cmt:
@@ -1193,7 +1226,7 @@ def current_knesset(A, people, LOB, today, colors):
         cmt[cid].setdefault("sessions", []).append({
             "id": ss["Id"], "start": (ss.get("StartDate") or "")[:16], "type": ss.get("TypeDesc"),
             "status": ss.get("StatusDesc"), "room": ss.get("Location"),
-            "url": ss.get("SessionUrl"), "video": ss.get("BroadcastUrl"),
+            "url": session_url(cmt_codes, cid, ss["Id"]), "video": ss.get("BroadcastUrl"),
             "topics": items.get(ss["Id"], [])})
     for c in cmt.values():
         c.setdefault("sessions", []).sort(key=lambda x: x["start"], reverse=True)

@@ -51,6 +51,13 @@ def main():
                 break
             if not os.path.exists(os.path.join(SITE, "d", "p", f"{p['id']}.json")):
                 bad.append(f"missing d/p/{p['id']}.json")
+        # a session's link opens that session (session_url.py), or there is none
+        day = json.load(open(os.path.join(SITE, "d", "day.json")))
+        links = [(c["id"], c.get("url")) for d in day["days"].values() for c in d["cm"]]
+        links += [(x["id"], x.get("url")) for c in D["now"]["committees"] for x in c.get("sessions") or []]
+        wrong = [u for i, u in links if u and not re.fullmatch(rf"https://main\.knesset\.gov\.il/APPS/committees/\d+/sessions/{i}", u)]
+        if wrong:
+            bad.append(f"{len(wrong)} session links do not open the session, e.g. {wrong[0]}")
     except (OSError, ValueError, KeyError) as e:
         bad.append(f"data.json: {e!r}")
     html = open(os.path.join(SITE, "index.html"), encoding="utf-8").read()

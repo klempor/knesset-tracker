@@ -4,7 +4,7 @@
    on a button that cannot work yet, so that nothing on the screen feels dead. app.js takes over from here. */
 window.SHELL = (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  const VIEWS = ['home', 'plenum', 'government', 'mk', 'party', 'rankings', 'compare', 'committees', 'committee', 'press', 'method', 'embed'];
+  const VIEWS = ['home', 'plenum', 'government', 'mk', 'party', 'rankings', 'compare', 'committees', 'committee', 'schedule', 'insights', 'press', 'method', 'embed'];
   let timer = 0;
   const S = {
     ready: false, pressed: null,
@@ -14,7 +14,7 @@ window.SHELL = (() => {
       h = h || 'home';
       const em = h.match(/^k(\d+)\/?(.*)$/), era = em ? em[1] : null; if (em) h = em[2] || 'home';
       let v = h, arg = null, tab = null;
-      const m = h.match(/^(mk|party|committee|rankings|compare|press|embed)-(.+)$/); if (m) { v = m[1]; arg = m[2] }
+      const m = h.match(/^(mk|party|committee|rankings|compare|press|embed|schedule)-(.+)$/); if (m) { v = m[1]; arg = m[2] }
       if (v === 'ministers') v = 'government';
       if (v === 'mks' || v === 'parties') { tab = v; v = 'plenum' }
       if (!VIEWS.includes(v)) v = 'home';
@@ -25,7 +25,7 @@ window.SHELL = (() => {
       document.body.classList.toggle('embed', v === 'embed');
       const nav = { mk: 'plenum', party: 'plenum', committee: 'committees' }[v] || v;
       $$('.nav a, .tabbar a').forEach(a => a.dataset.r === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-      $('#moreNav summary').toggleAttribute('aria-current', ['compare', 'press', 'method'].includes(nav)); $('#moreNav').open = false;
+      $('#moreNav summary').toggleAttribute('aria-current', ['insights', 'compare', 'press', 'method'].includes(nav)); $('#moreNav').open = false;
     },
     // the last person's page must not pass for the new one's
     clear(v) { const box = { mk: '#mkBody', party: '#partyBody', committee: '#cmtBody' }[v]; if (box) $(box).innerHTML = '' },

@@ -44,8 +44,8 @@ def font(name, size, weight):
     return f
 
 
-def serif(size, weight="Black"):
-    return font("FrankRuhlLibre[wght].ttf", size, weight)
+def serif(size, weight="ExtraBold"):   # headings: the site has one family, Heebo
+    return font("Heebo[wght].ttf", size, "ExtraBold")
 
 
 def sans(size, weight="Medium"):

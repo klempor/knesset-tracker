@@ -1,0 +1,258 @@
+'use strict';
+/* The Knesset's schedule (agendas, and where the plenum is now) and the insights page. Loaded in the background
+   after the first page is on the screen, so it never delays it. APP holds the helpers of app.js.
+   Data: d/day.json (pipeline/fetch_day.py, every half hour on working days), d/insights.json
+   (pipeline/insights.py), and who speaks right now straight from the Knesset's website. */
+window.EXTRA = (() => {
+  const { $, $$, esc, fmt, dt, av, plogo, gx, heat, now, billUrl, httpsU, safeUrl, person, people, fcol, getData, KN, ARCH, go } = APP;
+  const LIVE = 'https://knesset.gov.il/WebSiteApi/knessetapi/Plenum/GetCurrentPlenumSpeakers';
+  // where a session whose own address is not known yet can be found
+  const LOBBY = 'https://main.knesset.gov.il/APPS/committees/lobby/sessions?SearchType=1';
+  const DOW = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+  const MON = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+  const at = s => new Date(s.length > 10 ? s : s + 'T00:00');
+  const mins = (a, b) => (at(b) - at(a)) / 6e4;
+  const dayName = d => `יום ${DOW[at(d).getDay()]}`, dayDate = d => `${at(d).getDate()} ב${MON[at(d).getMonth()]}`;
+  const span = m => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? `${h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : h + ' שעות'}${r ? ` ו-${r} דק׳` : ''}` : `${r} דק׳` };
+  const inDays = d => { const n = Math.round((at(d) - at(now().slice(0, 10))) / 864e5); return n === 0 ? 'היום' : n === 1 ? 'מחר' : n === 2 ? 'מחרתיים' : n === -1 ? 'אתמול' : '' };
+
+  // ---------------------------------------------------------------- the day's agenda
+  let DAY = null, DAYT = 0, SPEAK = null, timer = 0;
+  async function load() {
+    if (!DAY || Date.now() - DAYT > 6e5) { DAY = await getData('d/day.json', 2, { cache: 'no-cache' }); DAYT = Date.now() }
+    return DAY;
+  }
+  // before / on / over / open: started, and nobody has published an end yet
+  // whoever is speaking speaks in the last sitting that began, and in no other
+  const lastBegun = () => { const n = now(); return Object.values(DAY?.days || {}).flatMap(x => x.pl).filter(s => s.start <= n && mins(s.start, n) < 24 * 60).sort((a, b) => a.start.localeCompare(b.start)).pop() };
+  const stateOf = s => { const n = now(); if (n < s.start) return 'before'; if (SPEAK?.name && lastBegun()?.start === s.start) return 'on'; if (s.end && n >= s.end) return 'over'; return mins(s.start, n) > 16 * 60 ? 'over' : 'open' };
+  const yesterday = () => { const d = at(now()); d.setDate(d.getDate() - 1); const p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` };
+  const norm = s => String(s || '').replace(/["'׳״.,\-–()]/g, ' ').replace(/^\s*הצעת\s+/, '').replace(/\s+/g, ' ').trim();
+  // the subject on the plenum's board, as an item of the agenda: the same words, or most of them
+  function itemNow(s) {
+    const t = norm(SPEAK?.subject); if (!t) return -1;
+    const W = new Set(t.split(' ').filter(w => w.length > 2)); let best = [-1, 0];
+    s.items.forEach((x, i) => { const w = norm(x.n).split(' ').filter(z => z.length > 2); if (!w.length) return; const hit = w.filter(z => W.has(z)).length / Math.min(w.length, Math.max(3, W.size)); if (hit > best[1]) best = [i, hit] });
+    return best[1] >= .6 ? best[0] : -1;
+  }
+  async function speaker() {
+    try {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
+      const j = await (await fetch(`${LIVE}?var=${Date.now() % 1000}`, { signal: c.signal, cache: 'no-store' })).json(); clearTimeout(t);
+      SPEAK = { name: (j.speaker1Name || '').trim(), faction: (j.speaker1Faction || '').trim(), subject: (j.currentSubject || '').trim() };
+    } catch (e) { SPEAK = null }
+  }
+  const voteOf = (s, i) => (s.votes || []).filter(v => v.i === i).pop();
+  const resHTML = v => v?.r ? `<span class="x-vr ${v.r[0] > v.r[1] ? 'yes' : 'no'}"><b>${v.r[0] > v.r[1] ? 'אושר' : 'נדחה'}</b> ${v.r[0]} בעד, ${v.r[1]} נגד${v.r[2] ? `, ${v.r[2]} נמנעו` : ''}</span>` : '';
+  const isBill = x => /הצעת חוק|חוק/.test(x.t);
+
+  function sitting(s) {
+    const st = stateOf(s), n = now(), cur = st === 'on' ? itemNow(s) : -1, V = s.votes || [];
+    const left = mins(n, s.start), d = s.start.slice(0, 10), t = s.start.slice(11);
+    const head = st === 'before' ? [`מתחילה ב-${t}`, left < 24 * 60 ? `בעוד ${span(left)}` : `${inDays(d) || dayName(d)}`] : st === 'on' ? ['בדיון עכשיו', `מ-${t}, כבר ${span(mins(s.start, n))}`]
+      : st === 'open' ? [`התחילה ב-${t}`, 'שעת הסיום עוד לא פורסמה'] : [`הסתיימה${s.end ? ` ב-${s.end.slice(11)}` : ''}`, `התחילה ב-${t}${s.end ? `, נמשכה ${span(mins(s.start, s.end))}` : ''}`];
+    const who = st === 'on' && SPEAK?.name ? people().find(p => SPEAK.name.includes(p.name) || p.name.includes(SPEAK.name.replace(/^(ח"כ|השר|השרה|היו"ר)\s+/, ''))) : null;
+    const items = s.items.map((x, i) => {
+      const v = voteOf(s, x.i), done = st === 'over' || !!v || (cur >= 0 && i < cur), on = i === cur;
+      return `<li class="${on ? 'on' : done ? 'done' : ''}"><span class="x-dot" aria-hidden="true"></span><div><small>${esc(x.t)}${on ? ' · <b>עכשיו</b>' : v ? ` · הצבעה ב-${v.at}` : ''}</small><p>${isBill(x) && x.i ? `<a href="${billUrl(x.i)}" target="_blank" rel="noopener">${esc(x.n)}</a>` : esc(x.n)}</p>${resHTML(v)}</div></li>`;
+    });
+    const rest = V.filter(v => !s.items.some(x => x.i === v.i)), most = 12;
+    return `<article class="sit ${st}"><header><h3>מליאת הכנסת${s.special ? ' · ישיבה מיוחדת' : ''}${s.n ? ` <small>ישיבה ${s.n}</small>` : ''}</h3><p class="sst"><span class="live-dot${st === 'on' ? '' : ' off'}"></span><b>${head[0]}</b> · ${head[1]}</p></header>
+      ${st === 'on' ? `<div class="spk">${who ? av(who) : ''}<div><small>${who ? gx(who, 'נואם עכשיו', 'נואמת עכשיו') : 'נואם/ת עכשיו'}</small><b>${who ? `<a href="#mk-${who.id}">${esc(who.name)}</a>` : esc(SPEAK.name)}</b>${SPEAK.subject ? `<p>${esc(SPEAK.subject)}</p>` : ''}</div></div>` : ''}
+      ${items.length ? `<ol class="x-ag">${items.slice(0, most).join('')}</ol>${items.length > most ? `<details class="fold in"><summary><span>עוד ${items.length - most} סעיפים</span></summary><ol class="x-ag">${items.slice(most).join('')}</ol></details>` : ''}`
+        : `<p class="sub">סדר היום עוד לא פורסם. הכנסת מפרסמת אותו בדרך כלל ביום הישיבה או ביום שלפניה.</p>`}
+      ${rest.length ? `<h4>הצבעות נוספות בישיבה</h4><ul class="vl">${rest.slice(0, 8).map(v => `<li><time>${v.at}</time><div><p>${esc(v.n)}</p>${v.s && v.s !== v.n ? `<small>${esc(v.s)}</small>` : ''}${resHTML(v)}</div></li>`).join('')}</ul>` : ''}
+      ${s.laid ? `<p class="sub laid">${s.laid === 1 ? 'עוד מסמך אחד הונח' : `עוד ${fmt(s.laid, 0)} הצעות ומסמכים הונחו`} על שולחן הכנסת, בלי דיון.</p>` : ''}</article>`;
+  }
+  // the committees of a day as small cards that open, in groups: by what is on now, or by the part of the day
+  function cmtList(C, d) {
+    const n = now(), today = n.slice(0, 10) === d;
+    const state = c => c.off ? 'off' : n < c.start ? 'up' : (c.end ? n < c.end : mins(c.start, n) < 120) ? 'on' : 'done';
+    const card = c => { const st = state(c), T = c.topics, u = safeUrl(httpsU(c.url));
+      return `<details class="cmi ${st}"><summary><time>${c.start.slice(11)}</time><span><b>${esc(c.cn)}</b>${c.off ? `<em>${esc(c.off)}</em>` : ''}${T.length ? `<small>${esc(T[0])}</small>` : ''}</span></summary>
+        <div>${T.length > 1 ? `<ul>${T.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : T.length ? `<p>${esc(T[0])}</p>` : '<p>הנושא לא פורסם.</p>'}${c.note ? `<p>${esc(c.note)}</p>` : ''}
+        <p class="cmr">${[c.end ? `${c.start.slice(11)}–${c.end.slice(11)}` : '', c.type && c.type !== 'פתוחה' ? 'ישיבה ' + c.type : '', c.room].filter(Boolean).map(esc).join(' · ')}</p>
+        <p class="cml"><a href="#committee-${c.c}">לעמוד הוועדה ←</a><a href="${esc(u || LOBBY)}" target="_blank" rel="noopener">${u ? 'לישיבה באתר הכנסת' : 'לרשימת הישיבות באתר הכנסת'} ↗</a></p></div></details>` };
+    const h = c => +c.start.slice(11, 13), live = C.filter(c => !c.off), off = C.filter(c => c.off);
+    const G = today ? [['עכשיו', live.filter(c => state(c) === 'on')], ['בהמשך היום', live.filter(c => state(c) === 'up')], ['הסתיימו', live.filter(c => state(c) === 'done'), 1]]
+      : [['בוקר', live.filter(c => h(c) < 12)], ['צהריים', live.filter(c => h(c) >= 12 && h(c) < 16)], ['אחר הצהריים וערב', live.filter(c => h(c) >= 16)]];
+    if (off.length) G.push(['בוטלו', off, 1]);
+    const phone = matchMedia('(max-width:700px)').matches, open = G.some(([, L, f]) => L.length && !f);   // something to see without opening a group
+    return G.filter(([, L]) => L.length).map(([t, L, f]) => { const g = X => `<div class="cmg">${X.map(card).join('')}</div>`, few = phone && L.length > 7;
+      const grid = few ? `${g(L.slice(0, 5))}<details class="cmf more5"><summary>עוד ${L.length - 5} ועדות</summary>${g(L.slice(5))}</details>` : g(L), hd = `${t} <small>${L.length}</small>`;
+      return f && open ? `<details class="cmf"><summary>${hd}</summary>${grid}</details>` : `<h4 class="cmh">${hd}</h4>${grid}` }).join('');
+  }
+  // ---- three pages show it: the plenum's (pl), the committees' (cm), and the schedule, with all of it
+  const PICKS = {};
+  const NOTE = () => `<p class="dnote">לפי מאגר הנתונים והיומן של הכנסת. נבדק כל חצי שעה בימי עבודה; השינוי האחרון נקלט ב-${dt(DAY.at)} ב-${DAY.at.slice(11)}.${stateNow() === 'on' ? ' מי נואם עכשיו: ישירות מאתר הכנסת.' : ''}</p>`;
+  const daysOf = only => Object.keys(DAY.days).filter(d => only === 'pl' ? DAY.days[d].pl.length : only === 'cm' ? DAY.days[d].cm.length : true);
+  function pickDay(only) {
+    const K = daysOf(only), t = now().slice(0, 10), y = yesterday();
+    // a sitting that began yesterday and goes on past midnight is still today's story
+    if (only !== 'cm' && DAY.days[y]?.pl.some(s => ['on', 'open'].includes(stateOf(s)) && (!s.end || s.end > now()))) return y;
+    const left = d => (only === 'cm' ? 0 : DAY.days[d].pl.filter(s => d > t || stateOf(s) !== 'over').length) + (only === 'pl' ? 0 : DAY.days[d].cm.filter(c => !c.off && (d > t || (c.end || c.start) >= now())).length);
+    return K.find(d => d >= t && left(d)) || K.find(d => d >= t) || K[K.length - 1];
+  }
+  const countLine = (D, only) => { const live = D.cm.filter(c => !c.off).length, off = D.cm.length - live;
+    return [only === 'cm' ? '' : D.pl.length ? (D.pl.length === 1 ? 'ישיבת מליאה' : `${D.pl.length} ישיבות מליאה`) : 'אין ישיבת מליאה', only === 'pl' ? '' : live ? (live === 1 ? 'ישיבת ועדה אחת' : `${live} ישיבות ועדה`) : 'אין ישיבות ועדה', only !== 'pl' && off ? (off === 1 ? 'אחת בוטלה' : `${off} בוטלו`) : ''].filter(Boolean).join(' · ') };
+  const dateLine = d => { const r = inDays(d); return `${r ? r + ', ' : ''}${dayName(d)}, ${dayDate(d)}` };
+  function tabs(K, d, dots) {
+    const t = now().slice(0, 10);
+    return `<div class="dtabs" role="group" aria-label="בחירת יום">${K.map(k => `<button type="button" data-day="${k}" aria-pressed="${k === d}"${k === t ? ' class="today"' : ''}><b>${inDays(k) && k !== yesterday() ? inDays(k) : DOW[at(k).getDay()]}</b><small>${at(k).getDate()}.${at(k).getMonth() + 1}</small>${dots && DAY.days[k].pl.length ? '<i title="יש ישיבת מליאה"></i>' : ''}</button>`).join('')}</div>`;
+  }
+  function wire(box, on) {
+    $$('[data-day]', box).forEach(b => b.addEventListener('click', () => { on(b.dataset.day); $(`.dtabs [data-day="${b.dataset.day}"]`, box)?.focus({ preventScroll: true }) }));
+    const p = $('.dtabs [aria-pressed=true]', box), T = $('.dtabs', box); if (p && T.scrollWidth > T.clientWidth) T.scrollLeft = p.offsetLeft - T.clientWidth / 2 + p.offsetWidth / 2;
+  }
+  function draw(box, only) {
+    if (only === 'all') { drawSchedule(box); return }
+    if (only === 'pl') { brief(box); return }
+    const K = daysOf(only); if (!K.length) { box.hidden = true; return }
+    const d = K.includes(PICKS[only]) ? PICKS[only] : pickDay(only), D = DAY.days[d];
+    box.innerHTML = `<div class="ksh"><h2>סדר היום בוועדות</h2><p class="sub">${dateLine(d)} · ${countLine(D, only)}</p></div>
+      ${tabs(K, d)}<div class="dgrid one"><section class="cday">${cmtList(D.cm, d)}</section></div>
+      <p class="dall"><a class="more" href="#schedule-${d}">ללו"ז המלא, עם המליאה ←</a></p>${NOTE()}`;
+    wire(box, k => { PICKS[only] = k; draw(box, only) });
+  }
+  // the Knesset page: only the gist, and the way to the schedule
+  function brief(box) {
+    const n = now(), t = n.slice(0, 10), all = Object.values(DAY.days), S = all.flatMap(x => x.pl);
+    const s = S.find(x => stateOf(x) === 'on') || S.find(x => stateOf(x) === 'open') || S.find(x => stateOf(x) === 'before') || S[S.length - 1];
+    const C = all.flatMap(x => x.cm).filter(c => !c.off && (c.end ? n < c.end : mins(c.start, n) < 60)).slice(0, 3);
+    if (!s && !C.length) { box.hidden = true; return }
+    let P = '';
+    if (s) {
+      const st = stateOf(s), d = s.start.slice(0, 10), h = s.start.slice(11), cur = st === 'on' ? itemNow(s) : -1, voted = s.items.filter(x => voteOf(s, x.i)?.r);
+      const X = cur >= 0 ? s.items.slice(cur, cur + 3) : st === 'over' && voted.length ? voted.slice(0, 3) : st === 'open' ? (s.items.filter(x => !voteOf(s, x.i)).slice(0, 3)) : s.items.slice(0, 3);
+      const head = st === 'on' ? 'בדיון עכשיו' : st === 'open' ? `התכנסה ב-${h}` : st === 'before' ? `${inDays(d) || dayName(d)} ב-${h}` : `הסתיימה, ${inDays(d) || dayName(d)}`;
+      const sub = st === 'before' ? (inDays(d) ? `${dayName(d)}, ${dayDate(d)}` : dayDate(d)) : st === 'on' ? `מ-${h}` : dateLine(d);
+      P = `<article class="brf${st === 'on' ? ' on' : ''}"><p class="bk"><span class="live-dot${st === 'on' ? '' : ' off'}"></span>המליאה</p><h3>${head}</h3><p class="sub">${sub}</p>
+        ${st === 'on' && SPEAK?.name ? `<p class="bs"><small>נואם/ת עכשיו</small><b>${esc(SPEAK.name)}</b></p>` : ''}
+        ${X.length ? `<ul>${X.map((x, i) => `<li${cur >= 0 && !i ? ' class="on"' : ''}>${esc(x.n)}${st === 'over' || cur < 0 ? resHTML(voteOf(s, x.i)) : ''}</li>`).join('')}</ul>${s.items.length > X.length ? `<p class="sub">מתוך ${s.items.length} סעיפים בסדר היום</p>` : ''}` : '<p class="sub">סדר היום עוד לא פורסם.</p>'}
+        <a class="more" href="#schedule-${d}">לסדר היום המלא ←</a></article>`;
+    }
+    const cd = C[0]?.start.slice(0, 10), Q = C.length ? `<article class="brf"><p class="bk">הוועדות</p><h3>${C.some(c => n >= c.start) ? 'יושבות עכשיו' : inDays(cd) || dayName(cd)}</h3><p class="sub">${countLine({ pl: [], cm: DAY.days[cd].cm }, 'cm')}</p>
+      <ul>${C.map(c => `<li${n >= c.start ? ' class="on"' : ''}><a href="#committee-${c.c}"><time>${c.start.slice(0, 10) === cd ? '' : DOW[at(c.start.slice(0, 10)).getDay()] + ' '}${c.start.slice(11)}</time> ${esc(c.cn)}</a>${c.topics[0] ? `<small>${esc(c.topics[0])}</small>` : ''}</li>`).join('')}</ul>
+      <a class="more" href="#schedule-${cd}">לכל הישיבות ←</a></article>` : '';
+    box.innerHTML = `<div class="ksh"><h2>${s && s.start.slice(0, 10) === t || cd === t ? 'היום בכנסת' : 'בקרוב בכנסת'}</h2><a class="more" href="#schedule">ללו"ז המלא ←</a></div><div class="brfs">${P}${Q}</div>`;
+  }
+
+  // ---------------------------------------------------------------- the schedule: everything, by day or by week
+  let WEEK = false, WK = null;
+  const sunday = d => { const x = at(d); x.setDate(x.getDate() - x.getDay()); const p = n => String(n).padStart(2, '0'); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}` };
+  const plus = (d, n) => { const x = at(d); x.setDate(x.getDate() + n); const p = m => String(m).padStart(2, '0'); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}` };
+  // one lane for the plenum and one for each committee, over the hours of the day
+  function lanes(d, D) {
+    const n = now(), today = n.slice(0, 10) === d, C = D.cm.filter(c => !c.off); if (!D.pl.length && C.length < 2) return '';
+    const L = [...D.pl.map(s => ({ n: 'מליאת הכנסת', p: 1, X: [s] }))]; const by = {};
+    if (C.length) L.push({ n: `ועדות (${C.length} ישיבות)`, k: 'sum', X: C });   // on a phone: all the committees in one lane
+    C.forEach(c => { if (!by[c.c]) L.push(by[c.c] = { n: c.cn, k: 'each', X: [] }); by[c.c].X.push(c) });
+    const endOf = (x, p) => x.end || (() => { const m = mins(d, x.start) + (p ? 300 : 60); return `${m >= 1440 ? plus(d, 1) : d}T${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` })();
+    const all = L.flatMap(l => l.X.map(x => [mins(d, x.start), mins(d, endOf(x, l.p))])), a = Math.floor(Math.min(...all.map(x => x[0]), today ? Math.max(mins(d, n), 420) : 1e9) / 60), z = Math.max(a + 6, Math.ceil(Math.max(...all.map(x => x[1])) / 60));
+    const pos = m => APP.clamp((m / 60 - a) / (z - a) * 100, 0, 100), step = z - a > 12 ? 2 : 1, H = []; for (let i = a; i < z; i += step) H.push(i);
+    return `<div class="lanes" role="img" aria-label="לוח הזמנים של היום"><div class="lh">${H.map(i => `<span style="inset-inline-start:${pos(i * 60)}%">${String(i % 24).padStart(2, '0')}:00</span>`).join('')}</div>
+      ${L.map(l => `<div class="ln ${l.p ? 'p' : l.k}"><b>${esc(l.n)}</b><div>${l.X.map(x => { const s0 = mins(d, x.start), e0 = mins(d, endOf(x, l.p)); return `<i class="${x.end ? '' : 'open'}${today && n >= x.start && n < endOf(x, l.p) ? ' on' : ''}" style="inset-inline-start:${pos(s0)}%;width:${Math.max(1.2, pos(e0) - pos(s0))}%" title="${x.start.slice(11)}${x.end ? '–' + x.end.slice(11) : ''}"></i>` }).join('')}</div></div>`).join('')}
+      <div class="lg-l">${H.map(i => `<u style="inset-inline-start:${pos(i * 60)}%"></u>`).join('')}${today && mins(d, n) / 60 <= z ? `<em style="inset-inline-start:${pos(mins(d, n))}%"><b>${n.slice(11)}</b></em>` : ''}</div></div>
+      ${L.some(l => l.X.some(x => !x.end)) ? '<p class="inn ln-n">פס דוהה: שעת הסיום לא פורסמה.</p>' : ''}`;
+  }
+  function weekHTML(w) {
+    const t = now().slice(0, 10), n = now(), K = [...Array(7).keys()].map(i => plus(w, i)).filter((d, i) => i < 5 || DAY.days[d]);
+    const item = (x, p, d) => { const st = x.off ? 'off' : p ? { before: '', on: 'on', open: 'on', over: 'past' }[stateOf(x)] : n < x.start ? '' : (x.end ? n < x.end : mins(x.start, n) < 120) ? 'on' : 'past';
+      const T = p ? x.items.slice(0, 3).map(i => i.n) : x.topics.slice(0, 1);
+      return `<li class="${p ? 'p ' : ''}${st}"><a href="${p ? `#schedule-${d}` : `#committee-${x.c}`}"${p ? ` data-day="${d}"` : ''}><time>${x.start.slice(11)}${p && x.end ? `–${x.end.slice(11)}` : ''}</time><b>${p ? 'מליאת הכנסת' : esc(x.cn)}</b>${x.off ? `<em>${esc(x.off)}</em>` : ''}${T.map(q => `<small>${esc(q)}</small>`).join('')}${p && x.items.length > 3 ? `<small>ועוד ${x.items.length - 3} סעיפים</small>` : ''}</a></li>` };
+    return `<div class="wk" style="--n:${K.length}">${K.map(d => { const D = DAY.days[d] || { pl: [], cm: [] }, X = [...D.pl.map(x => [x, 1]), ...D.cm.map(x => [x, 0])].sort((p, q) => p[0].start.localeCompare(q[0].start));
+      return `<section class="${d === t ? 'today' : d < t ? 'gone' : ''}"><h3>${DAY.days[d] ? `<button type="button" data-day="${d}">` : '<span>'}${DOW[at(d).getDay()]} <small>${at(d).getDate()}.${at(d).getMonth() + 1}${d === t ? ' · היום' : ''}</small>${DAY.days[d] ? '</button>' : '</span>'}</h3>${X.length ? `<ul>${X.map(([x, p]) => item(x, p, d)).join('')}</ul>` : `<p class="sub">${d > t ? 'עוד לא פורסמו ישיבות' : 'אין ישיבות'}</p>`}</section>` }).join('')}</div>`;
+  }
+  function drawSchedule(box) {
+    const K = daysOf('all'); if (!K.length) { box.innerHTML = '<p class="sub">אין ישיבות בשבועות הקרובים.</p>'; return }
+    const d = K.includes(PICKS.all) ? PICKS.all : pickDay('all'), D = DAY.days[d], w = WK || sunday(d), W = [...new Set(K.map(sunday))], i = W.indexOf(w);
+    const inW = K.filter(k => sunday(k) === w), sum = { pl: inW.flatMap(k => DAY.days[k].pl), cm: inW.flatMap(k => DAY.days[k].cm) };
+    const cur = sunday(now().slice(0, 10)), name = w === cur ? 'השבוע' : w === plus(cur, 7) ? 'השבוע הבא' : w === plus(cur, -7) ? 'השבוע שעבר' : 'שבוע';
+    box.innerHTML = `<div class="sbar"><div class="seg" role="group" aria-label="תצוגה"><button type="button" data-w="0" aria-pressed="${!WEEK}">יום</button><button type="button" data-w="1" aria-pressed="${WEEK}">שבוע</button></div>
+      <p class="sub">${WEEK ? `<b>${name}</b>, ${dayDate(w)} עד ${dayDate(plus(w, 4))} · ${countLine(sum, 'all')}` : `<b>${dateLine(d)}</b> · ${countLine(D, 'all')}`}</p></div>
+      ${WEEK ? `<div class="wnav"><button type="button" class="btn" data-go="${W[i - 1] || ''}"${i > 0 ? '' : ' disabled'}>→ השבוע הקודם</button><button type="button" class="btn" data-go="${W[i + 1] || ''}"${i < W.length - 1 ? '' : ' disabled'}>השבוע הבא ←</button></div>${weekHTML(w)}`
+        : `${tabs(K, d, true)}${lanes(d, D)}<div class="dgrid one">${D.pl.map(sitting).join('')}${D.cm.length ? `<section class="cday"><h3>הוועדות</h3>${cmtList(D.cm, d)}</section>` : ''}</div>`}${NOTE()}`;
+    const say = () => { window.history.replaceState(null, '', WEEK ? '#schedule-week' : `#schedule-${PICKS.all || d}`); drawSchedule(box) };
+    $$('[data-w]', box).forEach(x => x.addEventListener('click', () => { WEEK = x.dataset.w === '1'; WK = null; PICKS.all = d; say(); $(`[data-w="${WEEK ? 1 : 0}"]`, box)?.focus({ preventScroll: true }) }));
+    $$('[data-go]', box).forEach(x => x.addEventListener('click', () => { WK = x.dataset.go; const j = $$('[data-go]', box).indexOf(x); drawSchedule(box); $$('[data-go]', box)[j]?.focus({ preventScroll: true }) }));
+    $$('.wk a[data-day]', box).forEach(x => x.addEventListener('click', e => e.preventDefault()));
+    wire(box, k => { WEEK = false; WK = null; PICKS.all = k; say() });
+  }
+  async function schedule(box, arg) {
+    if (ARCH()) { box.innerHTML = `<p class="note">הלו"ז קיים רק לכנסת הנוכחית. <a href="#k${APP.nowK()}/schedule">ללו"ז של היום ←</a></p>`; return }
+    WEEK = arg === 'week'; WK = null; if (/^\d{4}-\d\d-\d\d$/.test(arg || '')) PICKS.all = arg; else if (!WEEK) delete PICKS.all;
+    await load(); if (sitsNow().length) await speaker(); drawSchedule(box); tick(box, 'all');
+  }
+  const sitsNow = () => Object.values(DAY?.days || {}).flatMap(x => x.pl).filter(s => { const n = now(); return mins(s.start, n) >= -10 && mins(s.start, n) < 24 * 60 });
+  const stateNow = () => sitsNow().some(s => stateOf(s) === 'on') ? 'on' : '';
+  // looks again every minute, only while the page is on the screen and a sitting may be on
+  function tick(box, only) {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      if (box.isConnected && box.offsetParent && !document.hidden) { if (sitsNow().length) await speaker(); await load().catch(() => { }); const open = $$('details[open]', box).length; if (!open) draw(box, only) }
+      tick(box, only);
+    }, 6e4);
+  }
+  async function day(box, only) {
+    if (ARCH()) { box.hidden = true; box.innerHTML = ''; return }
+    try { await load(); if (sitsNow().length) await speaker() } catch (e) { box.hidden = true; return }
+    box.hidden = false; draw(box, only); tick(box, only);
+  }
+  // the next plenum sitting in one line, for the home page and the top of the Knesset page
+  async function next() {
+    try { await load(); if (sitsNow().length) await speaker() } catch (e) { return '' }
+    const S = Object.values(DAY.days).flatMap(x => x.pl).filter(s => ['on', 'open', 'before'].includes(stateOf(s))).sort((a, b) => a.start.localeCompare(b.start))[0];
+    if (!S) return '';
+    const st = stateOf(S), d = S.start.slice(0, 10);
+    return st === 'on' ? `<b>המליאה בדיון עכשיו</b>${SPEAK?.name ? ` · ${esc(SPEAK.name)}` : ''}` : st === 'open' ? `המליאה התכנסה ב-${S.start.slice(11)}` : `הישיבה הבאה של המליאה: <b>${inDays(d) || dayName(d)}, ${S.start.slice(11)}</b>`;
+  }
+  // the fresh sessions of one committee, over the ones that came with the daily data
+  async function sessions(c) {
+    try { await load() } catch (e) { return c.sessions || [] }
+    const K = Object.keys(DAY.days), a = K[0], z = K[K.length - 1];
+    const fresh = K.flatMap(d => DAY.days[d].cm).filter(x => String(x.c) === String(c.id)).map(x => ({ ...x, status: x.off || 'פעילה' }));
+    return [...(c.sessions || []).filter(x => x.start.slice(0, 10) < a || x.start.slice(0, 10) > z), ...fresh].sort((p, q) => q.start.localeCompare(p.start));
+  }
+
+  // ---------------------------------------------------------------- insights
+  const who = (id, sub) => { const p = person(id); if (!p) return ''; return `<a class="x-who" href="#mk-${id}">${av(p, 'sm')}<span><b>${esc(p.name)}</b><small>${sub ?? esc(p.k[KN()]?.faction || '')}</small></span></a>` };
+  const bill = (n, id) => id ? `<a href="${billUrl(id)}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n);
+  const SIDE = s => s > 0 ? 'בעד' : 'נגד';
+  async function insights(box) {
+    const J = await getData('d/insights.json', 2, { cache: 'no-cache' }), k = KN(), x = J[k]; if (!x) { box.innerHTML = '<p>אין עדיין תובנות לכנסת הזו.</p>'; return }
+    const old = Object.keys(J).sort()[0], early = x.votes < 100, pl = x.plenum;
+    const card = (cls, t, lead, body, note) => `<section class="ins ${cls}"><h2>${t}</h2><p class="x-lead">${lead}</p>${body}${note ? `<p class="inn">${note}</p>` : ''}</section>`;
+    const H = [];
+    if (early && k !== old) H.push(`<p class="note">הכנסת ה-${k} רק התחילה: עד היום ${x.votes} הצבעות על חוקים בלבד, ולכן חלק מהתובנות עוד חסרות. <a href="#k${old}/insights">לתובנות של הכנסת ה-${old}, על ${fmt(J[old].votes, 0)} הצבעות ←</a></p>`);
+    if (x.listed) H.push(card('', 'מי הצביע נגד הסיעה שלו?', `<b class="x-big">${x.loyal} מתוך ${x.listed}</b> חברי הכנסת לא הצביעו אפילו פעם אחת נגד רוב הסיעה שלהם.`,
+      x.rebels.length ? `<ol class="x-rk">${x.rebels.map(r => `<li>${who(r.p)}<span class="v"><b>${r.n}</b><small>מתוך ${fmt(r.of, 0)} (${fmt(r.n / r.of * 100)}%)</small></span><details><summary>ההצבעות האחרונות</summary><ul>${r.last.map(([d, n, s, v]) => `<li>${dt(d)} · ${s} · <b>${SIDE(v)}</b> · ${esc(n)}</li>`).join('')}</ul></details></li>`).join('')}</ol>` : '',
+      'רק הצבעות על חוקים שבהן לפחות שני שלישים מהסיעה הצביעו יחד. הימנעות לא נספרת. ייתכנו גם טעויות הצבעה.'));
+    if (x.pairs.length) H.push(card('', 'חברים מעבר לקווים', 'קואליציה ואופוזיציה שמגישות חוקים יחד: הזוגות עם הכי הרבה הצעות חוק משותפות.',
+      `<ol class="x-pr">${x.pairs.map(r => `<li><div>${who(r.a)}<i aria-hidden="true">+</i>${who(r.b)}</div><p><b>${r.n}</b> הצעות משותפות${r.laws ? `, <b>${r.laws === 1 ? 'אחת הפכה' : r.laws + ' הפכו'}</b> לחוק` : ''}${r.ex ? `<small>למשל: ${esc(r.ex)}</small>` : ''}</p></li>`).join('')}</ol>`));
+    if (x.bridges.length) H.push(card('half', 'בוני הגשרים', 'חלק ההצעות שהגישו יחד עם מישהו מהצד השני.',
+      `<ol class="br">${x.bridges.map(r => `<li>${who(r.p)}<span class="v"><b>${r.pct}%</b><small>${r.n} מתוך ${r.of}</small></span><span class="x-bar"><i style="width:${r.pct}%"></i></span></li>`).join('')}</ol>`));
+    if (x.funnel[0]) { const F = x.funnel, L = ['הוגשו', 'עברו טרומית', 'עברו קריאה ראשונה', 'הפכו לחוק']; H.push(card('half', 'הדרך של הצעת חוק פרטית', F[3] ? `רק <b class="x-big">1 מכל ${Math.round(F[0] / F[3])}</b> הצעות הפכה לחוק.` : 'עוד אף הצעה לא הפכה לחוק.',
+      `<div class="fu">${F.map((n, i) => `<div><span>${L[i]}</span><span class="x-bar"><i style="width:${Math.max(1, Math.sqrt(n / F[0]) * 100)}%"></i></span><b>${fmt(n, 0)}</b></div>`).join('')}</div>`, 'אורך הפסים מוקטן (שורש) כדי שגם השלבים האחרונים ייראו. הצעות שמוזגו נספרות בנפרד.')) }
+    if (x.close.length) H.push(card('', 'ההצבעות הצמודות', 'הצבעות על חוקים שהוכרעו על חודו של קול.',
+      `<ul class="clv">${x.close.map(c => { const [f, a] = c.r, t = f + a; return `<li><p>${bill(c.b, c.id)}</p><small>${dt(c.d)} · ${c.st} · ${f > a ? 'עבר' : 'נפל'} על הפרש של ${Math.abs(f - a) === 1 ? 'קול אחד' : Math.abs(f - a) === 0 ? 'אפס קולות' : Math.abs(f - a) + ' קולות'}</small><div class="x-fa"><b>${f}</b><span><i style="width:${f / t * 100}%"></i></span><b>${a}</b></div></li>` }).join('')}</ul>`));
+    if (pl) { const h = pl.hour || [], mx = Math.max(...h, 1), tot = h.reduce((a, b) => a + b, 0), night = [22, 23, 0, 1, 2, 3, 4, 5].reduce((a, i) => a + (h[i] || 0), 0), top = h.indexOf(mx), order = [...Array(24).keys()].map(i => (i + 8) % 24);
+      H.push(card('', 'מתי הכנסת באמת מצביעה?', tot ? `<b class="x-big">${Math.round(night / tot * 100)}%</b> מההצבעות במליאה נערכו בין 22:00 ל-06:00. השעה העמוסה ביותר: ${String(top).padStart(2, '0')}:00.` : '',
+        `${tot ? `<div class="hrs" role="img" aria-label="מספר ההצבעות בכל שעה">${order.map(i => `<div class="${i >= 22 || i < 6 ? 'x-n' : ''}" title="${String(i).padStart(2, '0')}:00 · ${h[i]} הצבעות"><i style="height:${h[i] / mx * 100}%"></i>${(i - 8 + 24) % 4 === 0 ? `<small>${String(i).padStart(2, '0')}</small>` : ''}</div>`).join('')}</div>` : ''}
+        <div class="st4"><div><b>${fmt(pl.n, 0)}</b><small>ישיבות מליאה</small></div><div><b>${fmt(pl.hours, 0)}</b><small>שעות בסך הכול</small></div><div><b>${fmt(pl.avg)}</b><small>שעות לישיבה, בממוצע</small></div><div><b>${pl.night}</b><small>ישיבות שנמשכו אחרי חצות</small></div></div>
+        <h3>הישיבות הארוכות ביותר</h3><ol class="x-lg">${pl.long.map(l => `<li><b>${span(l.h * 60)}</b><small>${dayName(l.start.slice(0, 10))}, ${dt(l.start)} · מ-${l.start.slice(11)} עד ${l.end.slice(11)}${l.end.slice(0, 10) > l.start.slice(0, 10) ? ' למחרת' : ''}</small></li>`).join('')}</ol>`)) }
+    if (x.factions.length > 3 && !early) H.push(card('', 'כמה כל סיעה מצביעה כאיש אחד', 'בכמה מהקולות הצביעו חברי הסיעה כמו הרוב שלה.',
+      `<ul class="fc2">${x.factions.map(([f, pct]) => `<li>${plogo(f, 'sm')}<span>${esc(f)}</span><b>${fmt(pct)}%</b></li>`).join('')}</ul>`));
+    box.innerHTML = H.join('');
+  }
+  // how one person votes and with whom they work, on their own page
+  function personBox(p, k) {
+    const x = p.ins?.[k]; if (!x) return '';
+    const L = [], nm = id => { const q = person(id); return q ? `<a href="#mk-${id}">${esc(q.name)}</a> <small>(${esc(q.k[k]?.faction || '')})</small>` : '' };
+    if (x.n) L.push(`<li><b>${x.ag ? `${x.ag} פעמים` : 'אף פעם'}</b><span>${x.ag ? '' : 'לא '}${gx(p, 'הצביע', 'הצביעה')} נגד רוב הסיעה ${gx(p, 'שלו', 'שלה')}, מתוך ${fmt(x.n, 0)} הצבעות על חוקים${x.last ? `<details><summary>ההצבעות האחרונות</summary><ul>${x.last.map(([d, n, s, v]) => `<li>${dt(d)} · ${s} · <b>${SIDE(v)}</b> · ${esc(n)}</li>`).join('')}</ul></details>` : ''}</span></li>`);
+    if (x.other) L.push(`<li><b>${x.other[1]}%</b><span>הסכמה עם ${nm(x.other[0])}: מי שמחוץ לסיעה ומצביע הכי דומה ${gx(p, 'לו', 'לה')}</span></li>`);
+    if (x.across && x.across[1] >= 5 && x.across[0] !== x.other?.[0]) L.push(`<li><b>${x.across[1]}%</b><span>הסכמה עם ${nm(x.across[0])}: ${gx(p, 'הקרוב', 'הקרובה')} ביותר ${gx(p, 'אליו', 'אליה')} מהצד השני</span></li>`);
+    if (x.mix) L.push(`<li><b>${Math.round(x.mix[0] / x.mix[1] * 100)}%</b><span>מהצעות החוק ${gx(p, 'שלו', 'שלה')} הוגשו יחד עם הצד השני (${x.mix[0]} מתוך ${x.mix[1]})${x.mix[2] ? `. ${gx(p, 'השותף העיקרי', 'השותף העיקרי')}: ${nm(x.mix[2])}, ${x.mix[3]} הצעות` : ''}</span></li>`);
+    return L.length ? `<section class="box sec"><h3>איך ${gx(p, 'הוא מצביע ועם מי הוא', 'היא מצביעה ועם מי היא')} עובד${gx(p, '', 'ת')} <small>הכנסת ה-${k}</small></h3><ul class="pins">${L.join('')}</ul><p class="inn"><a href="#insights">איך זה מחושב, ומי בולט ←</a></p></section>` : '';
+  }
+  return { day, next, sessions, schedule, insights, personBox };
+})();

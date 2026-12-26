@@ -20,15 +20,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg?v=65a3ae16e8" type="image/svg+xml">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="assets/app.css?v=6b71058463">
-<link rel="preload" href="assets/shell.js?v=bb9eeb639f" as="script">
-<link rel="preload" href="assets/app.js?v=6f1043b9aa" as="script">
+<link rel="stylesheet" href="assets/app.css?v=781223860f">
+<link rel="preload" href="assets/shell.js?v=78d8493a45" as="script">
+<link rel="preload" href="assets/app.js?v=d6b0d81064" as="script">
 <!-- in the order a slow line should bring them: the code, the first data, the letters, the faces -->
-<link rel="preload" href="d/core.json?v=3f4dc9576c" as="fetch" crossorigin id="dCore">
+<link rel="preload" href="d/core.json?v=b5bbe8501e" as="fetch" crossorigin id="dCore">
 <link rel="preload" href="assets/fonts/heebo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/frank-ruhl-libre.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/now.webp?v=9be75467a7" as="image" fetchpriority="low" id="dFaces">
-<meta id="dMore" content="d/more.json?v=07054870b5">
+<meta id="dMore" content="d/more.json?v=27210c1dc3">
+<meta id="dExtra" content="assets/extra.js?v=bdcae8c6d6">
 </head>
 <body>
 <a class="skip" href="#main">דלגו לתוכן</a>
@@ -43,7 +43,9 @@
     <a href="#government" data-r="government">הממשלה</a>
     <a href="#rankings" data-r="rankings">דירוגים</a>
     <a href="#committees" data-r="committees">ועדות</a>
+    <a href="#schedule" data-r="schedule">לו"ז</a>
     <details class="morenav" id="moreNav"><summary data-r="more">עוד</summary><div class="menu">
+      <a href="#insights" data-r="insights"><b>תובנות</b><small>מי מורד, מי משתף פעולה, ומתי מצביעים</small></a>
       <a href="#compare" data-r="compare"><b>השוואה</b><small>שני חברי כנסת זה מול זה</small></a>
       <a href="#press" data-r="press"><b>לעיתונאים ולארגונים</b><small>הורדת נתונים, הטמעה, שיתופי פעולה</small></a>
       <a href="#method" data-r="method"><b>איך מודדים</b><small>השיטה, המקורות והמגבלות</small></a>
@@ -121,7 +123,8 @@
         <div>
           <p class="kick"><span class="live-dot off" id="liveDot"></span><span id="kickTxt">הכנסת ה-26 · מליאת הכנסת</span></p>
           <h1 id="plenH">הכנסת</h1>
-          <p class="lede" id="plenLede">כל חבר כנסת במושב שלו, והשרים סביב שולחן הממשלה. צבעו את האולם לפי סיעה, גוש, תפקיד, הצבעות או נוכחות עכשיו, ורחפו מעל מושב כדי לראות מי יושב בו.</p>
+          <p class="nextl" id="plenNext" hidden></p>
+          <p class="lede" id="plenLede" hidden></p>
         </div>
         <div class="hero-side">
           <div class="finder">
@@ -162,8 +165,9 @@
     </div>
   </div>
   <div class="wrap kbelow">
+    <section class="ksec kday" id="sec-day" aria-label="סדר היום"></section>
     <section class="ksec" id="sec-stand" aria-labelledby="standH">
-      <div class="ksh"><h2 id="standH">מי בולט בדירוג</h2><p class="sub" id="standNote"></p></div>
+      <div class="ksh"><h2 id="standH">מי בולט בדירוג?</h2><p class="sub" id="standNote"></p></div>
       <div class="stand" id="stand"></div>
     </section>
     <section class="ksec" id="sec-list" aria-label="חברי הכנסת והסיעות">
@@ -249,10 +253,23 @@
 
 <!-- ============ COMMITTEES ============ -->
 <section class="view page" id="v-committees" hidden><div class="wrap">
-  <div class="ph"><div><h1>הוועדות</h1><p class="note" id="cmtArch" hidden></p><p class="sub">רוב העבודה של הכנסת נעשית בוועדות. לכל ועדה: מי יושב בראש, מי החברים, איך מתחלקים המושבים בין הסיעות, ומה על סדר היום.</p></div></div>
+  <div class="ph"><div><h1>הוועדות</h1><p class="note" id="cmtArch" hidden></p><p class="sub">רוב העבודה של הכנסת נעשית בוועדות.</p></div></div>
+  <section class="kday" id="cmtDay" aria-label="סדר היום בוועדות"></section>
   <div class="cgrid" id="cgrid"></div>
 </div></section>
 <section class="view page" id="v-committee" hidden><div class="wrap" id="cmtBody"></div></section>
+
+<!-- ============ SCHEDULE ============ -->
+<section class="view page" id="v-schedule" hidden><div class="wrap">
+  <div class="ph"><div><h1>הלו"ז של הכנסת</h1></div></div>
+  <div class="kday" id="schBox"></div>
+</div></section>
+
+<!-- ============ INSIGHTS ============ -->
+<section class="view page" id="v-insights" hidden><div class="wrap">
+  <div class="ph"><div><h1 id="insH">תובנות</h1><p class="sub">מה מלמדות אלפי ההצבעות והצעות החוק, מעבר לציון.</p></div></div>
+  <div class="insg" id="insBody"></div>
+</div></section>
 
 <!-- ============ PRESS ============ -->
 <section class="view page" id="v-press" hidden><div class="wrap">
@@ -273,12 +290,15 @@
 <!-- ============ METHOD ============ -->
 <section class="view page" id="v-method" hidden><div class="wrap meth">
   <h1>איך מודדים?</h1>
-  <p class="sub" style="font-size:18px">המספרים באתר מגיעים מהמקורות הרשמיים של הכנסת ומתעדכנים אוטומטית (שעות הנוכחות במשכן, דרך המעקב של "זמן כנסת"). כך מחושב הציון, ואלה המגבלות שחשוב להכיר.</p>
+  <p class="sub" style="font-size:18px">המספרים באתר מגיעים מהמקורות הרשמיים של הכנסת ומתעדכנים אוטומטית. כך מחושב הציון, ואלה המגבלות שחשוב להכיר.</p>
   <h2>מקורות הנתונים</h2>
   <ul>
     <li><b>מאגר הנתונים הפתוח של הכנסת (OData)</b>: הצעות חוק והיוזמים שלהן, חוקים, שאילתות, הצעות לסדר היום, הצבעות במליאה, תפקידים וחברות בוועדות.</li>
     <li><b>פרוטוקולי הוועדות</b>: בראש כל פרוטוקול מופיעה רשימת "נכחו". האתר קורא את הרשימה ומצליב אותה עם חברי הכנסת. <span id="mAtt"></span></li>
-    <li><b>נוכחות במשכן</b>: הכנסת מפרסמת בזמן אמת מי נמצא בבניין, אבל לא שומרת היסטוריה. את שעות הנוכחות של כל יום אנחנו לוקחים מ<a href="https://zmanknesset.co.il" target="_blank" rel="noopener">זמן כנסת</a>, מיזם עצמאי שעוקב אחרי הלוח הזה ורושם כניסות ויציאות. לימים שחסרים שם משמשת הדגימה שלנו (כל 15 דקות בימי עבודה), ורק אם היא מכסה את רוב היום. יום שלא נמדד לא נספר לאף אחד כהיעדרות. לפעמים היציאה לא מדווחת ונרשמת שהייה של יממה ויותר, ולכן יום אחד נספר לכל היותר כ-16 שעות. הרכיב נכנס לציון אחרי שלושה שבועות של ימים שנמדדו, ורק בכנסת הנוכחית. <span id="mPres"></span></li>
+    <li><b>נוכחות במשכן</b>: הכנסת מפרסמת בזמן אמת מי נמצא בבניין, אבל לא שומרת היסטוריה. האתר דוגם את הלוח הזה בעצמו כל 15 דקות, מ-07:00 עד חצות בימים א'–ה', ובונה ממנו שעות. יום נספר רק אם הדגימות מכסות את רובו; יום שלא נמדד לא נספר לאף אחד כהיעדרות. הנתונים מ-11.11.2026 עד 24.12.2026, לפני שהדגימה שלנו פעלה באופן מלא, נלקחו פעם אחת מהמעקב של <a href="https://zmanknesset.co.il" target="_blank" rel="noopener">זמן כנסת</a>; בתקופה הזו יום אחד נספר לכל היותר כ-16 שעות, כי לפעמים היציאה לא דווחה. הרכיב נכנס לציון אחרי שלושה שבועות של ימים שנמדדו, ורק בכנסת הנוכחית. <span id="mPres"></span></li>
+    <li><b>ימי נוכחות מתועדת</b>: ימים שבהם לחבר הכנסת יש רישום רשמי: הצבעה במליאה על חוק, או הופעה ברשימת הנוכחים בפרוטוקול של ועדה. הנתון קיים מתחילת הכנסת ה-25. הוא מוצג לידיעה ואינו חלק מהציון, כי ההצבעות והוועדות כבר נספרות בו.</li>
+    <li><b>סדר היום</b>: ישיבות המליאה והוועדות, הנושאים וההצבעות ממאגר הכנסת ומהיומן שבאתר הכנסת, נבדקים כל חצי שעה בימי עבודה. מי נואם עכשיו ועל מה: ישירות מאתר הכנסת, בזמן שהדף פתוח.</li>
+    <li><b>תובנות</b>: מחושבות מההצבעות על חוקים (טרומית, ראשונה ושלישית) ומרשימות היוזמים. הצבעה נגד הסיעה נספרת רק כשלפחות שלושה מחבריה הצביעו ושני שלישים מהם הצביעו יחד; הימנעות לא נספרת. "הסכמה" היא חלק ההצבעות הזהות מתוך אלה ששניהם הצביעו בהן. הצעה משותפת היא הצעה ששניהם היו יוזמים שלה כשהוגשה.</li>
     <li><b>מושבים במליאה ותמונות</b>: המושב והתמונה הרשמית של כל חבר כנסת, כפי שהם מופיעים באתר הכנסת. השרים מוצבים סביב שולחן הממשלה לפי הסדר הרשמי של הממשלה, כי תרשים המושבים של הכנסת מתעדכן רק שבועות אחרי הקמת ממשלה. בממשלות קודמות (בארכיון) השרים מסודרים לפי הוותק בממשלה, כי הסדר הרשמי של אז אינו במאגר, ושרים שמעולם לא היו חברי כנסת חסרים, כי אינם במאגר חברי הכנסת.</li>
     <li><b>קואליציה, אופוזיציה ובין הגושים</b>: לפי אתר הכנסת, ועם עדכונים שהוכרזו ועוד לא נרשמו (מעברי סיעה, תמיכה מבחוץ), כל אחד עם מקור. בכנסת הנוכחית מוצג הצד של היום: שר בממשלה הוא קואליציה גם אם התפטר מהכנסת לפי "החוק הנורבגי". מי שבין הגושים מסומן כך, ולצורך הציון שלו כחבר כנסת הוא מושווה לקבוצת האופוזיציה.</li>
     <li><b>סמלי המפלגות</b>: מתוך ויקיפדיה, לזיהוי בלבד.</li>
@@ -355,7 +375,7 @@
 </main>
 
 <footer class="foot"><div class="wrap cols">
-  <div><b style="font:900 22px var(--serif)">מפקח הנבחרים</b><p>אתר שקיפות עצמאי שעוקב אחרי העבודה של חברי הכנסת, השרים והמפלגות, לפי הנתונים הרשמיים של הכנסת. האתר אינו מטעם הכנסת ואינו מביע עמדה פוליטית.</p><p>עודכן לאחרונה: <b id="upd"></b></p></div>
+  <div><b style="font:800 24px var(--sans)">מפקח הנבחרים</b><p>אתר שקיפות עצמאי שעוקב אחרי העבודה של חברי הכנסת, השרים והמפלגות, לפי הנתונים הרשמיים של הכנסת. האתר אינו מטעם הכנסת ואינו מביע עמדה פוליטית.</p><p>עודכן לאחרונה: <b id="upd"></b></p></div>
   <div><b>באתר</b><ul><li><a href="#home">דף הבית</a></li><li><a href="#plenum">המליאה</a></li><li><a href="#government">הממשלה</a></li><li><a href="#mks">חברי הכנסת</a></li><li><a href="#parties">מפלגות</a></li><li><a href="#rankings">דירוגים</a></li><li><a href="#committees">ועדות</a></li></ul></div>
   <div><b>על הנתונים</b><ul><li><a href="#method">איך מודדים</a></li><li><a href="#press">לעיתונאים ולארגונים</a></li><li><a href="data.json" download>הורדת כל הנתונים (JSON)</a></li><li><a href="https://main.knesset.gov.il/Activity/Info/pages/databases.aspx" rel="noopener">מאגרי המידע של הכנסת</a></li></ul></div>
 </div></footer>
@@ -367,7 +387,7 @@
   <a href="#rankings" data-r="rankings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>דירוגים</a>
   <button type="button" id="tabMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>עוד</button>
 </nav>
-<script src="assets/shell.js?v=bb9eeb639f"></script>
-<script src="assets/app.js?v=6f1043b9aa" defer></script>
+<script src="assets/shell.js?v=78d8493a45"></script>
+<script src="assets/app.js?v=d6b0d81064" defer></script>
 </body>
 </html>

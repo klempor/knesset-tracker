@@ -3,7 +3,7 @@
 The Knesset publishes live who is inside the building right now (updated by the Knesset
 ushers) and keeps no history, so this script appends a sample to data/presence/YYYY-MM.jsonl.
 .github/workflows/presence.yml runs it every 15 minutes during working hours. build.py uses the
-samples for days that fetch_presence.py has no hours for, if they cover enough of the day.
+samples of a day if they cover most of it.
 """
 import json
 import os

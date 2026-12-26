@@ -16,7 +16,9 @@ import json
 import os
 import sys
 import threading
+from datetime import datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from zoneinfo import ZoneInfo
 
 from playwright.async_api import async_playwright
 
@@ -31,12 +33,14 @@ FIT = r"""(() => {
   const name = e => { const c = e.closest('[class]'); return (c?.className?.baseVal ?? c?.className ?? '') + ' > ' + e.tagName.toLowerCase() };
   const walk = document.createTreeWalker(view, NodeFilter.SHOW_TEXT); let n;
   while (n = walk.nextNode()) {
-    const e = n.parentElement; if (!n.data.trim() || e.closest('svg,script,style,.pop,select,option') || !e.getClientRects().length || hidden(e)) continue;
+    const e = n.parentElement; if (!n.data.trim() || (e.closest('details:not([open])') && !e.closest('summary')) || e.closest('svg,script,style,.pop,select,option') || !e.getClientRects().length || hidden(e)) continue;
     const r = document.createRange(); r.selectNodeContents(n);
-    for (const q of r.getClientRects()) if (q.width > 1) items.push({ e, l: q.left, t: q.top + q.height * .18, r: q.right, b: q.bottom - q.height * .18, s: n.data.trim().slice(0, 26) });
+    // a text shortened to two lines on purpose: what is under the cut is not on the screen
+    const cut = getComputedStyle(e).webkitLineClamp !== 'none' ? e.getBoundingClientRect().bottom + 1 : 1e9, dots = getComputedStyle(e).textOverflow === 'ellipsis' ? e.getBoundingClientRect() : null;
+    for (const q of r.getClientRects()) if (q.width > 1 && q.bottom <= cut) items.push({ e, l: dots ? Math.max(q.left, dots.left) : q.left, t: q.top + q.height * .18, r: dots ? Math.min(q.right, dots.right) : q.right, b: q.bottom - q.height * .18, s: n.data.trim().slice(0, 26) });
     for (let a = e; a && a !== view; a = a.parentElement) {
       const s = getComputedStyle(a); if (s.overflowX === 'visible' || !a.clientWidth) continue;
-      if (/hidden|clip/.test(s.overflowX)) { const b = a.getBoundingClientRect(), t = r.getBoundingClientRect(); if ((t.right > b.right + 1.5 || t.left < b.left - 1.5) && !seen.has(name(a))) { seen.add(name(a)); out.push(`cut off: "${n.data.trim().slice(0, 40)}" in ${name(a)}`) } }
+      if (/hidden|clip/.test(s.overflowX)) { const b = a.getBoundingClientRect(), t = r.getBoundingClientRect(); if ((t.right > b.right + 1.5 || t.left < b.left - 1.5) && s.textOverflow !== 'ellipsis' && !seen.has(name(a))) { seen.add(name(a)); out.push(`cut off: "${n.data.trim().slice(0, 40)}" in ${name(a)}`) } }
       break;   // a strip that scrolls (auto) shows its text when it is scrolled
     }
   }
@@ -63,10 +67,13 @@ def pages(D):
     past = max((p for p in D["parties"] if p["k"] == old), key=lambda p: len(p["members"]))["name"]
     cmt = next((c["id"] for c in D["now"].get("committees") or [] if c.get("members")), None)
     a = ["home", "plenum", "mks", "parties", "government", "rankings-score", "rankings-minister", "rankings-exp", "committees",
-         "press", "method", f"mk-{long_}", f"mk-{full}", f"compare-{full}-{minister}", f"party-{now}-{party}"]
+         "schedule", "schedule-week", "insights", "press", "method", f"mk-{long_}", f"mk-{full}", f"compare-{full}-{minister}", f"party-{now}-{party}"]
     if cmt:
         a.append(f"committee-{cmt}")
-    b = ["home", "plenum", "mks", "parties", "government", "rankings-minister", f"mk-{minister}", f"party-{old}-{past}"]
+    J = json.load(open(os.path.join(SITE, "d", "day.json"), encoding="utf-8"))["days"]
+    if J:
+        a.append("schedule-" + max(J, key=lambda d: len(J[d]["cm"]) + 3 * len(J[d]["pl"])))
+    b = ["home", "plenum", "mks", "parties", "government", "rankings-minister", "insights", f"mk-{minister}", f"party-{old}-{past}"]
     return [f"#k{now}/{h}" for h in a] + [f"#k{old}/{h}" for h in b]
 
 
@@ -86,12 +93,16 @@ async def fits(br, base, routes, bad):
             pg = await br.new_page(viewport={"width": w, "height": 900}, reduced_motion="reduce")
             errs = []
             pg.on("pageerror", lambda e: errs.append(f"error: {str(e)[:160]}"))
-            await pg.route("**/GetMksPresence", lambda r: r.abort())
+            await pg.route("**/WebSiteApi/**", lambda r: r.abort())
             await pg.goto(base + h)
             if not await ready(pg):
                 errs.append("the data did not load")
+            for _ in range(40):   # the parts that come after the page itself
+                if not await pg.evaluate("[...document.querySelectorAll('.kday:empty,.insg:empty')].some(e => e.offsetParent)"):
+                    break
+                await pg.wait_for_timeout(100)
             await pg.evaluate("document.querySelectorAll('.view:not([hidden]) details:not(.morenav)').forEach(d => { d.open = true })")
-            await pg.wait_for_timeout(700)
+            await pg.wait_for_timeout(900)
             errs += await pg.evaluate(FIT)
             await pg.close()
             bad.extend(f"{w}px {h}: {x}" for x in errs)
@@ -112,7 +123,7 @@ async def answers(br, base, D, bad):
         async def hold(r):
             await go.wait()
             await r.continue_()
-        await pg.route("**/GetMksPresence", lambda r: r.abort())
+        await pg.route("**/WebSiteApi/**", lambda r: r.abort())
         await pg.route("**/d/core.json*", hold)
         await pg.goto(base + "#home", wait_until="commit")
         for _ in range(100):   # (wait_for_function polls with eval, which the site's own security policy blocks)
@@ -138,7 +149,7 @@ async def answers(br, base, D, bad):
 
     # with all the data here, a press still changes the page before the new one is built
     pg = await br.new_page(viewport={"width": 390, "height": 860})
-    await pg.route("**/GetMksPresence", lambda r: r.abort())
+    await pg.route("**/WebSiteApi/**", lambda r: r.abort())
     await pg.goto(base + "#home")
     await ready(pg)
     c = await pg.context.new_cdp_session(pg)
@@ -154,7 +165,7 @@ async def answers(br, base, D, bad):
     pg = await br.new_page(viewport={"width": 390, "height": 860})
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:120]))
-    await pg.route("**/GetMksPresence", lambda r: r.abort())
+    await pg.route("**/WebSiteApi/**", lambda r: r.abort())
     await pg.route("**/d/more.json*", lambda r: r.abort())
     now = D["now"]["knesset"]
     few = next((p["id"] for p in D["people"] if now in p["k"] and p["k"][now]["cmt"]["rate"] is None and p["k"][now]["cmt"]["expected"]), None)
@@ -178,6 +189,66 @@ async def answers(br, base, D, bad):
     await pg.close()
 
 
+async def agenda(br, base, bad):
+    """The day's agenda at three moments of a real sitting: before it, in the middle and after."""
+    J = json.load(open(os.path.join(SITE, "d", "day.json"), encoding="utf-8"))["days"]
+    s = next((p for d in J.values() for p in d["pl"] if p["end"] and len(p["items"]) > 2), None)
+    if not s:
+        return   # a recess: no sitting in these weeks
+    t0, t1 = (datetime.fromisoformat(s[k]).replace(tzinfo=ZoneInfo("Asia/Jerusalem")) for k in ("start", "end"))
+    now = s["items"][1]
+    for name, t, speaks, state in (("before", t0 - timedelta(hours=1), False, "before"), ("during", t0 + (t1 - t0) / 2, True, "on"), ("after", t1 + timedelta(minutes=30), False, "over")):
+        cx = await br.new_context(viewport={"width": 390, "height": 900}, timezone_id="America/New_York")   # a visitor abroad
+        pg = await cx.new_page()
+        await pg.clock.set_fixed_time(t)
+        body = {"speaker1Name": "פלוני אלמוני" if speaks else "", "speaker1Faction": "", "currentSubject": now["n"] if speaks else ""}
+        await pg.route("**/WebSiteApi/**", lambda r, _q, b=body: r.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body=json.dumps(b)) if "Speakers" in r.request.url else r.abort())
+        await pg.goto(base + f"#schedule-{s['start'][:10]}")
+        r = None
+        for _ in range(60):
+            await pg.wait_for_timeout(100)
+            r = await pg.evaluate("(e => e && ({ c: e.className, on: e.querySelector('.x-ag .on p')?.textContent, done: e.querySelectorAll('.x-ag .done').length, now: document.querySelector('#schBox .lanes em b')?.textContent }))(document.querySelector('#schBox .sit'))")
+            if r:
+                break
+        if not r or state not in r["c"].split():
+            bad.append(f"agenda {name} a sitting: shows {r}")
+        elif speaks and (r["on"] != now["n"] or r["done"] < 1):
+            bad.append(f"agenda during a sitting: the item on the board is not marked: {r}")
+        elif t.strftime("%H:%M") not in (r["now"] or "") and t.date() == t0.date():
+            bad.append(f"agenda {name}: the clock is not Israel's: {r['now']}")
+        # the Knesset page has only the gist of it
+        await pg.goto(base + "#plenum")
+        await pg.wait_for_timeout(1200)
+        g = await pg.evaluate("(e => ({ t: e?.innerText || '', on: e?.querySelector('.brf li.on')?.textContent, li: e?.querySelectorAll('li').length, a: !!e?.querySelector('a[href^=\"#schedule\"]') }))(document.querySelector('#sec-day'))")
+        if not g["a"] or g["li"] > 6 or (speaks and now["n"] != g["on"]) or (state == "before" and s["start"][11:] not in g["t"]):
+            bad.append(f"the gist on the Knesset page {name} a sitting: {g}")
+        await cx.close()
+
+
+async def every_width(br, base, D, bad):
+    """The party cards at every width, not only the seven: a name must never touch its score or logo."""
+    now = D["now"]["knesset"]
+    js = """[...document.querySelectorAll('#partyGrid .pcard')].map(c => { const g = document.createRange(), h = c.querySelector('h3'); g.selectNodeContents(h); const n = g.getBoundingClientRect();
+      return ['.ring', '.plogo', '.pdot', '.psc small'].some(q => { const r = c.querySelector('.hd ' + q)?.getBoundingClientRect(); return r && Math.min(n.right, r.right) - Math.max(n.left, r.left) > .5 && Math.min(n.bottom, r.bottom) - Math.max(n.top, r.top) > .5 }) ? h.textContent : null }).filter(Boolean)"""
+
+    async def one(k):
+        pg = await br.new_page(viewport={"width": 1000, "height": 900}, reduced_motion="reduce")
+        await pg.route("**/WebSiteApi/**", lambda r: r.abort())
+        await pg.goto(f"{base}#k{k}/parties")
+        await ready(pg)
+        await pg.wait_for_timeout(400)
+        hit = {}
+        for w in range(320, 2001, 20):
+            await pg.set_viewport_size({"width": w, "height": 900})
+            await pg.wait_for_timeout(30)
+            for name in await pg.evaluate(js):
+                hit.setdefault(name, []).append(w)
+        bad.extend(f"party card of {n} in the {k}th Knesset: the name touches the score or the logo at {w[0]}-{w[-1]}px" for n, w in hit.items())
+        await pg.close()
+
+    await asyncio.gather(one(now), one(str(int(now) - 1)))
+
+
 async def main():
     class Quiet(SimpleHTTPRequestHandler):
         def log_message(self, *a):
@@ -195,6 +266,7 @@ async def main():
         local = glob.glob(os.path.expanduser("~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell"))
         br = await p.chromium.launch(executable_path=local[0] if local else None)
         await answers(br, base, D, bad)
+        await asyncio.gather(agenda(br, base, bad), every_width(br, base, D, bad))
         await fits(br, base, routes, bad)
         await br.close()
     print(f"{len(routes)} pages at {len(WIDTHS)} widths, and the first seconds of loading:", "all good" if not bad else f"{len(bad)} problems")
