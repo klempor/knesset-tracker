@@ -1,0 +1,3 @@
+# Samples are only ever added, a line each. When two runs added lines, both are kept: without this,
+# "ours wins" in pipeline/day.sh would drop the samples of the other run.
+data/presence/**/*.jsonl merge=union
