@@ -12,11 +12,14 @@ dow() { TZ=Asia/Jerusalem date +%w; }        # 0 is Sunday
 workday() { [ "$(dow)" -le 4 ]; }
 
 # commits what is there; retries if another run pushed meanwhile. A rebase that stops is undone.
+# The daily run writes day.json too, and it is one line, so both changes always collide: ours is the
+# newer one and wins ("theirs" in a rebase is the commit being moved). Without this every push after
+# the daily run failed, and the samples stayed on the runner.
 push() {
   git add data/presence data/cache site/d/day.json
   git diff --cached --quiet || git commit -q -m "$1"
   for _ in 1 2 3 4 5; do
-    if git pull -q --rebase --autostash && git push -q; then return 0; fi
+    if git pull -q --rebase --autostash -X theirs && git push -q; then return 0; fi
     git rebase --abort 2>/dev/null || true
     sleep 5
   done
