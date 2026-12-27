@@ -1382,7 +1382,7 @@ body.drawing #partyBody:empty,body.drawing #cmtBody:empty{min-height:70vh}
 .brf>.more{margin-top:auto;padding-top:6px}
 @media (max-width:760px){.brfs{grid-template-columns:minmax(0,1fr);gap:12px}.brf{padding:14px 16px}}
 .lanes .ln.sum{display:none}
-@media (max-width:860px){.lanes .ln.sum{display:grid}.lanes .ln.each{display:none}.lanes{padding-bottom:30px}.lanes .ln.sum i{opacity:.75}.lanes .lh span:not(:nth-child(3n+1)){display:none}}
+@media (max-width:860px){.lanes .ln.sum{display:grid}.lanes .ln.each{display:none}.lanes{padding-bottom:30px}.lanes .ln.sum i{opacity:.75}.lanes .lh span:not(:nth-child(3n+1)){display:none}.lanes .lh span.e{inset-inline:auto 0!important}}
 /* committees of a day: small cards that open, in groups */
 .cmh,.cmf>summary{margin:16px 0 8px;font-size:15px;font-weight:600;color:var(--ink2)}.cday h3+.cmh{margin-top:6px}
 .cmh small,.cmf>summary small{display:inline-block;min-width:22px;margin-inline-start:4px;padding:0 7px;border-radius:20px;background:var(--paper2);color:var(--mute);font-size:13px;text-align:center}

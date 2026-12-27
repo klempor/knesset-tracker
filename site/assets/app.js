@@ -155,7 +155,7 @@ function layout() {
   return out;
 }
 const seatOf = pid => Object.values(SEATS).find(s => s.pid === pid);
-const seatText = m => !m ? '' : m.table != null || (ARCH() && (CUR.table || []).includes(m.pid)) ? 'ליד שולחן הממשלה' : m.speaker ? 'בכיסא יו"ר הכנסת' : m.seat && !ARCH() ? `מושב ${m.seat}` : '';
+const seatText = m => !m ? '' : m.table != null || (ARCH() && (CUR.table || []).includes(m.pid)) ? 'ליד שולחן הממשלה' : m.speaker ? 'בכיסא יו"ר הכנסת' : m.seat && !ARCH() ? (m.seatApprox ? 'מושב משוער' : `מושב ${m.seat}`) : '';
 
 function plenum() {
   const svg = $('#plenum'), S = CUR.seatMap.seats; Z = { k: 1, x: 0, y: 0 }; PULSE = null; HI = null;
@@ -309,15 +309,17 @@ function popper(box, card, sel, opts = {}) {
   let pinned = null;
   const place = el => {
     if (sheetMode()) { card.style.left = ''; card.style.top = ''; return }
-    const r = el.getBoundingClientRect(), H = box.getBoundingClientRect(); const cw = card.offsetWidth || 340, ch = card.offsetHeight || 270;
-    // above the seat when it fits; otherwise beside it (on the side with more room), kept inside the box
-    let x = clamp(r.left - H.left + r.width / 2 - cw / 2, 0, Math.max(0, H.width - cw)), y = r.top - H.top - ch - 14;
-    if (y + H.top < 70) {
-      const right = r.left - H.left + r.width / 2 < H.width / 2;
-      x = right ? r.right - H.left + 14 : r.left - H.left - cw - 14; x = clamp(x, 0, Math.max(0, H.width - cw));
-      y = clamp(r.top - H.top + r.height / 2 - ch / 2, 0, Math.max(0, H.height - ch));
+    // the seat is its circle: the element itself measures as wide as the shared picture its face is cut from
+    const r = [el, ...el.querySelectorAll('circle')].map(e => e.getBoundingClientRect()).reduce((a, b, i) => i === 1 || b.width > a.width ? b : a);
+    const H = box.getBoundingClientRect(), cw = card.offsetWidth || 340, ch = card.offsetHeight || 270, W = document.documentElement.clientWidth, gap = 14;
+    // above the seat when it fits; otherwise beside it, on the side with more room. Always inside the screen
+    const mid = r.left + r.width / 2, top = 70;
+    let x = clamp(mid - cw / 2, 8, Math.max(8, W - cw - 8)), y = r.top - ch - gap;
+    if (y < top) {
+      x = clamp(mid < W / 2 ? r.right + gap : r.left - cw - gap, 8, Math.max(8, W - cw - 8));
+      y = clamp(r.top + r.height / 2 - ch / 2, top, Math.max(top, innerHeight - ch - 8));
     }
-    card.style.left = x + 'px'; card.style.top = y + 'px';
+    card.style.left = x - H.left + 'px'; card.style.top = y - H.top + 'px';
   };
   const show = (el, pin) => { card.innerHTML = cardHTML(+el.dataset.pid); card.classList.add('on'); card.classList.toggle('pin', !!pin); place(el); opts.onShow?.(el) };
   const hide = () => { if (pinned) return; card.classList.remove('on'); opts.onHide?.() };

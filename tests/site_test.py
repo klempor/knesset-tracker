@@ -221,7 +221,8 @@ async def agenda(br, base, bad):
             bad.append(f"agenda {name}: the clock is not Israel's: {r['now']}")
         # the Knesset page has only the gist of it
         await pg.goto(base + "#plenum")
-        await pg.wait_for_timeout(1200)
+        await pg.wait_for_selector('#sec-day a[href^="#schedule"]', timeout=15000)
+        await pg.wait_for_timeout(700)
         g = await pg.evaluate("(e => ({ t: e?.innerText || '', on: e?.querySelector('.brf li.on')?.textContent, li: e?.querySelectorAll('li').length, a: !!e?.querySelector('a[href^=\"#schedule\"]') }))(document.querySelector('#sec-day'))")
         if not g["a"] or g["li"] > 6 or (speaks and now["n"] != g["on"]) or (state == "before" and s["start"][11:] not in g["t"]):
             bad.append(f"the gist on the Knesset page {name} a sitting: {g}")
@@ -317,6 +318,27 @@ async def quick_cards(br, base, D, bad):
     await pg.close()
 
 
+async def card_beside(br, base, D, bad):
+    """The quick card opens right by the seat it is about, on the screen, for every seat of the hall and the cabinet's table."""
+    pg = await br.new_page(viewport={"width": 1366, "height": 768})
+    await pg.route("**/WebSiteApi/**", lambda r: r.abort())
+    for page, box, card, sel in (("plenum", "#hall", "#pop", ".st"), ("government", "#cabBox", "#cpop", ".cs")):
+        await pg.goto(f"{base}#k{D['now']['knesset']}/{page}")
+        await ready(pg)
+        await pg.wait_for_timeout(1200)
+        far = await pg.evaluate("""([box, card, sel]) => { const c = document.querySelector(card), out = []; let n = 0; c.style.transition = 'none';
+          document.querySelector(box).scrollIntoView({ block: 'center', behavior: 'instant' });
+          for (const s of document.querySelectorAll(`${box} ${sel}`)) { s.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+            const r = [...s.querySelectorAll('circle')].map(e => e.getBoundingClientRect()).sort((a, b) => b.width - a.width)[0], k = c.getBoundingClientRect(); n++;
+            if (r.top < 70 || r.bottom > innerHeight) continue;
+            const gap = Math.hypot(Math.max(k.left - r.right, r.left - k.right, 0), Math.max(k.top - r.bottom, r.top - k.bottom, 0));
+            if (gap > 30 || k.left < -1 || k.right > innerWidth + 1 || k.top < 0 || k.bottom > innerHeight + 1) out.push(`${s.getAttribute('aria-label')}: ${Math.round(gap)}px away, ${[k.left, k.top, k.right, k.bottom].map(Math.round)}`) }
+          return n ? out : ['no seats'] }""", [box, card, sel])
+        if far:
+            bad.append(f"{page}: the quick card is not by its seat ({len(far)}): {far[0]}")
+    await pg.close()
+
+
 async def every_width(br, base, D, bad):
     """The party cards at every width, not only the seven: a name must never touch its score or logo."""
     now = D["now"]["knesset"]
@@ -358,7 +380,7 @@ async def main():
         local = glob.glob(os.path.expanduser("~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell"))
         br = await p.chromium.launch(executable_path=local[0] if local else None)
         await answers(br, base, D, bad)
-        await asyncio.gather(agenda(br, base, bad), every_width(br, base, D, bad), summaries(br, base, D, bad), long_lists(br, base, D, bad), quick_cards(br, base, D, bad))
+        await asyncio.gather(agenda(br, base, bad), every_width(br, base, D, bad), summaries(br, base, D, bad), long_lists(br, base, D, bad), quick_cards(br, base, D, bad), card_beside(br, base, D, bad))
         await fits(br, base, routes, bad)
         await br.close()
         try:   # Firefox lays some things out differently

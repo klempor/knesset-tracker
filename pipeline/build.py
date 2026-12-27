@@ -6,6 +6,7 @@ Run:  python pipeline/build.py
 import glob
 import re
 import json
+import math
 import os
 import statistics as st
 from datetime import date, datetime, timedelta
@@ -1043,7 +1044,7 @@ RANK = [45, 73, 51, 31, 50, 65, 122, 123, 285078, 39, 57, 131, 130, 40, 59, 2850
 
 
 def gov_roles(pos_names):
-    """Order a minister's titles so the real job comes first: PM, then portfolios,
+    """Order a minister's titles so the real job comes first: PM, then ministries, then liaison and the like,
     then deputy-minister posts, then honorific titles (deputy/acting PM)."""
     parts = [p.strip() for p in re.split(r',\s*(?=(?:שר|שרת|השר|השרה|ראש|סגן|סגנית|מ"מ|משנה)\s)', pos_names or "")
              if p.strip()]
@@ -1055,6 +1056,9 @@ def gov_roles(pos_names):
             return 3
         if t.startswith(("סגן שר", "סגנית שר", "סגן השר", "סגנית השר")):
             return 2
+        # a minister's title without a ministry of their own comes after one that has it
+        if re.search(r"הקשר|המקשר|בלי תיק|^(שר|שרה|השר|השרה) במשרד", t):
+            return 1.5
         return 1
     return sorted(parts, key=rank)
 
@@ -1142,7 +1146,7 @@ def current_knesset(A, people, LOB, today, colors):
     # Seats 1–28 are the presidium and the government table, so members sit only in 29 and up.
     SP = json.load(open(os.path.join(ROOT, "data", "plenum_seats.json")))
     coords = {int(k): v for k, v in SP["seats"].items()}
-    taken = {}
+    taken, asked = {}, {}
     for m in members:
         if m["pid"] in at_table:
             m["table"] = table.index(m["pid"])
@@ -1150,9 +1154,28 @@ def current_knesset(A, people, LOB, today, colors):
         if "table" in m:
             continue
         sn = lob.get(m["pid"], {}).get("seat")
-        if sn == 1 or (sn in coords and sn >= 29 and sn not in taken):
-            taken[sn] = m["pid"]
-            m["seat"] = sn
+        if sn == 1 or (sn in coords and sn >= 29):
+            asked.setdefault(sn, []).append(m)
+
+    def to_mates(m, sn):
+        """how far the nearest member of the faction is whose number nobody else has"""
+        return min((math.dist(coords[sn], coords[n]) for n, L in asked.items()
+                    if n in coords and len(L) == 1 and L[0]["faction"] == m["faction"]), default=math.inf)
+    # one number given to two members is an old one that was not cleared for one of them: it belongs to
+    # the one whose faction sits around it, not to a coalition member in the middle of the opposition
+    alone = {n: L[0] for n, L in asked.items() if n in coords and len(L) == 1}
+
+    def left_over(m, sn):
+        """an old number too: far from the whole faction, and everyone around is from the other side"""
+        near = sorted((n for n in alone if n != sn), key=lambda n: math.dist(coords[n], coords[sn]))[:6]
+        far = min((math.dist(coords[sn], coords[n]) for n, x in alone.items() if n != sn and x["faction"] == m["faction"]), default=0)
+        return far > 60 and all(alone[n]["coalition"] != m["coalition"] for n in near)
+    for sn, L in asked.items():
+        m = L[0] if len(L) == 1 else min(L, key=lambda m: to_mates(m, sn))
+        if sn in alone and left_over(m, sn):
+            continue
+        taken[sn] = m["pid"]
+        m["seat"] = sn
     for m in members:
         if "table" in m or m.get("seat"):
             continue
