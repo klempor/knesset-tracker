@@ -98,7 +98,15 @@ jobs:
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa   # v3
         with:
           path: site
+      # GitHub sometimes does not find the package that was uploaded a second ago; asking again later does
       - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e   # v4
+        id: publish
+        continue-on-error: true
+      - name: Wait before a second try
+        if: steps.publish.outcome == 'failure'
+        run: sleep 45
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e   # v4
+        if: steps.publish.outcome == 'failure'
       # presence.yml should be running by now; if GitHub skipped its start times, this starts it (and if
       # it is running, this one waits in its queue)
       - name: Make sure the day's run is on
