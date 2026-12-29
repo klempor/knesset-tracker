@@ -127,8 +127,8 @@ FULL_EVERY = 7  # days between full re-downloads of a table
 def odata_sync(name, entity, flt=None, select=None, workers=4):
     """Every row of an entity, like odata_all, but kept in data/raw/<name>.json between runs: after
     the first run only rows added or changed since the last one (by LastUpdatedDate) are fetched
-    and merged in. Once a week the whole table is fetched again, which also drops rows the Knesset
-    deleted. On GitHub, data/raw is kept between runs by actions/cache; without it, this is a full
+    and merged in. The whole table is fetched again when the number of rows is not the Knesset's, and
+    once a week. On GitHub, data/raw is kept between runs by actions/cache; without it, this is a full
     download, exactly like odata_all."""
     cols = [c for c in (select or "").split(",") if c]
     if cols:
@@ -142,6 +142,7 @@ def odata_sync(name, entity, flt=None, select=None, workers=4):
         except ValueError:
             snap = None
     week_ago = (date.today() - timedelta(days=FULL_EVERY)).isoformat()
+    rows = None
     if snap and snap.get("sig") == [entity, flt, sel] and snap.get("full", "") > week_ago and snap.get("mark"):
         f = f"LastUpdatedDate ge {snap['mark']}"
         new = odata_all(entity, f"({flt}) and {f}" if flt else f, sel, workers)
@@ -149,9 +150,17 @@ def odata_sync(name, entity, flt=None, select=None, workers=4):
         for r in new:
             rows[str(r["Id"])] = r
         print(f"  {entity}: {len(new)} new or changed rows (of {len(rows)})")
-    else:
-        rows = {str(r["Id"]): r for r in odata_all(entity, flt, sel, workers)}
-        snap = {"sig": [entity, flt, sel], "full": date.today().isoformat()}
+        # rows also appear with an old date (the Knesset releases bills weeks after they were filed, and
+        # their initiators keep the day of filing) and disappear without one. The count tells
+        there = odata_count(entity, flt) - snap.get("twice", 0)
+        if there != len(rows):
+            print(f"  {entity}: the Knesset has {there} rows, not {len(rows)}")
+            rows = None
+    if rows is None:
+        got = odata_all(entity, flt, sel, workers)
+        rows = {str(r["Id"]): r for r in got}
+        # a few votes are listed there more than once; without this the counts would never agree
+        snap = {"sig": [entity, flt, sel], "full": date.today().isoformat(), "twice": len(got) - len(rows)}
         print(f"  {entity}: full download, {len(rows)} rows")
     marks = [r["LastUpdatedDate"] for r in rows.values() if r.get("LastUpdatedDate")]
     snap["rows"] = rows
@@ -164,7 +173,7 @@ def odata_sync(name, entity, flt=None, select=None, workers=4):
 
 
 def odata_count(entity, flt):
-    q = urllib.parse.urlencode({"$filter": flt, "$count": "true", "$top": "0"},
+    q = urllib.parse.urlencode({**({"$filter": flt} if flt else {}), "$count": "true", "$top": "0"},
                                quote_via=urllib.parse.quote)
     return get_json(f"{ODATA}{entity}?{q}").get("@odata.count", 0)
 
