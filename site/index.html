@@ -6,13 +6,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://knesset.gov.il; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>מפקח הנבחרים · בחרת. עכשיו תבדוק.</title>
+<title>בית הנבחרים | מעקב עצמאי אחרי נבחרי ציבור</title>
 <meta name="description" content="כל חברי הכנסת והשרים במקום אחד: מי יושב איפה במליאה, מי נוכח, מי מצביע, מי מחוקק, מי עונה לציבור וכמה זה עולה. לפי הנתונים הרשמיים של הכנסת, מתעדכן כל יום.">
 <meta name="theme-color" content="#0b1828">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="he_IL">
-<meta property="og:title" content="מפקח הנבחרים · בחרת. עכשיו תבדוק.">
-<meta property="og:description" content="120 נבחרים. כל מה שהם עושים בשבילך – נוכחות, הצבעות, חקיקה, פיקוח והוצאות, לפי נתוני הכנסת הרשמיים.">
+<meta property="og:site_name" content="בית הנבחרים">
+<meta property="og:title" content="בית הנבחרים | מעקב עצמאי אחרי נבחרי ציבור">
+<meta property="og:description" content="120 נבחרים. מה הם עושים בשבילך? בואו לראות מי באמת עובד, ומי בעיקר עושה רעש, לפי הנתונים הרשמיים של הכנסת.">
 <meta property="og:image" content="https://klempor.github.io/knesset-tracker/og/site.jpg">
 <meta name="twitter:image" content="https://klempor.github.io/knesset-tracker/og/site.jpg">
 <meta property="og:url" content="https://klempor.github.io/knesset-tracker/">
@@ -20,9 +21,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg?v=65a3ae16e8" type="image/svg+xml">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="assets/app.css?v=357c22cf49">
+<link rel="stylesheet" href="assets/app.css?v=48a48b6a0e">
 <link rel="preload" href="assets/shell.js?v=275ca28252" as="script">
-<link rel="preload" href="assets/app.js?v=d0b43ecbd5" as="script">
+<link rel="preload" href="assets/app.js?v=5f0b11e38d" as="script">
 <!-- in the order a slow line should bring them: the code, the first data, the letters, the faces -->
 <link rel="preload" href="d/core.json?v=efae372606" as="fetch" crossorigin id="dCore">
 <link rel="preload" href="assets/fonts/heebo.woff2" as="font" type="font/woff2" crossorigin>
@@ -35,9 +36,9 @@
 <a class="skip" href="#main">דלגו לתוכן</a>
 
 <header class="top"><div class="wrap">
-  <a class="brand" href="#home" aria-label="מפקח הנבחרים – לדף הבית">
+  <a class="brand" href="#home" aria-label="בית הנבחרים – לדף הבית">
     <svg aria-hidden="true" viewBox="0 0 64 64"><defs><clipPath id="bmc"><circle cx="27.5" cy="29" r="11.4"/></clipPath><radialGradient id="bml" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#2d5884"/><stop offset="1" stop-color="#16304e"/></radialGradient></defs><rect width="64" height="64" rx="16" fill="#0f2238"/><rect x="8.5" y="20.5" width="47" height="3.6" rx=".6" fill="#7d97b8"/><rect x="10" y="24" width="44" height="1.1" fill="#7d97b8" opacity=".55"/><rect x="10.15" y="25" width="2.1" height="16.6" fill="#5f7ea3"/><rect x="14.64" y="25" width="2.1" height="16.6" fill="#5f7ea3"/><rect x="19.13" y="25" width="2.1" height="16.6" fill="#5f7ea3"/><rect x="23.62" y="25" width="2.1" height="16.6" fill="#5f7ea3"/><rect x="28.11" y="25" width="2.1" height="16.6" fill="#5f7ea3"/><rect x="32.59" y="25" width="2.1" height="16.6" fill="#5f7ea3"/><rect x="37.08" y="25" width="2.1" height="16.6" fill="#5f7ea3"/><rect x="41.57" y="25" width="2.1" height="16.6" fill="#5f7ea3"/><rect x="46.06" y="25" width="2.1" height="16.6" fill="#5f7ea3"/><rect x="50.55" y="25" width="2.1" height="16.6" fill="#5f7ea3"/><rect x="9.5" y="41.4" width="45" height="2.4" fill="#4d6a8f"/><rect x="7.5" y="43.8" width="49" height="1.8" fill="#4d6a8f" opacity=".8"/><rect x="5.5" y="45.6" width="53" height="1.6" fill="#4d6a8f" opacity=".6"/><circle cx="27.5" cy="29" r="12.6" fill="url(#bml)"/><g clip-path="url(#bmc)"><g transform="translate(27.5 29) scale(1.4) translate(-27.5 -29)"><rect x="8.5" y="20.5" width="47" height="3.6" rx=".6" fill="#fff1cc"/><rect x="10" y="24" width="44" height="1.1" fill="#fff1cc" opacity=".55"/><rect x="10.15" y="25" width="2.1" height="16.6" fill="#f3dca4"/><rect x="14.64" y="25" width="2.1" height="16.6" fill="#f3dca4"/><rect x="19.13" y="25" width="2.1" height="16.6" fill="#f3dca4"/><rect x="23.62" y="25" width="2.1" height="16.6" fill="#f3dca4"/><rect x="28.11" y="25" width="2.1" height="16.6" fill="#f3dca4"/><rect x="32.59" y="25" width="2.1" height="16.6" fill="#f3dca4"/><rect x="37.08" y="25" width="2.1" height="16.6" fill="#f3dca4"/><rect x="41.57" y="25" width="2.1" height="16.6" fill="#f3dca4"/><rect x="46.06" y="25" width="2.1" height="16.6" fill="#f3dca4"/><rect x="50.55" y="25" width="2.1" height="16.6" fill="#f3dca4"/><rect x="9.5" y="41.4" width="45" height="2.4" fill="#e9cf94"/><rect x="7.5" y="43.8" width="49" height="1.8" fill="#e9cf94" opacity=".8"/><rect x="5.5" y="45.6" width="53" height="1.6" fill="#e9cf94" opacity=".6"/></g></g><path d="M36.6 38.1L49.1 50.6" stroke="#c9a45c" stroke-width="5.4" stroke-linecap="round"/><circle cx="27.5" cy="29" r="12.6" fill="none" stroke="#e9cf94" stroke-width="2.8"/><path d="M19.5 24.0A9.5 9.5 0 0 1 26.0 19.4" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.5" stroke-linecap="round"/></svg>
-    <span><b>מפקח הנבחרים</b><small>בחרת. עכשיו תבדוק.</small></span>
+    <span><b>בית הנבחרים</b><small>מעקב עצמאי אחרי נבחרי ציבור</small></span>
   </a>
   <nav class="nav" aria-label="ניווט ראשי">
     <a href="#plenum" data-r="plenum">הכנסת</a>
@@ -66,8 +67,8 @@
     <div class="l-hero">
       <div>
         <p class="kick"><span class="live-dot off" id="liveDot2"></span><span id="homeKick">הכנסת ה-26 · מתעדכן כל יום</span></p>
-        <h1 id="homeH">120 נבחרים.<br><em>כל מה שהם עושים בשבילך.</em></h1>
-        <p class="lede">נוכחות, הצבעות, חקיקה, פיקוח על הממשלה והוצאות של כל חבר כנסת ושר, לפי הנתונים הרשמיים של הכנסת.</p>
+        <h1 id="homeH">120 נבחרים.<br><em>מה הם עושים בשבילך?</em></h1>
+        <p class="lede" id="homeLede">בואו לראות מי באמת עובד, ומי בעיקר עושה רעש. בלי סיסמאות, רק הנתונים הרשמיים של הכנסת.</p>
         <div class="bigfind">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
           <input id="homeFind" type="search" placeholder="חפשו חבר כנסת, שר, מפלגה או ועדה" aria-label="חיפוש באתר" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="homeSugg">
@@ -103,7 +104,7 @@
   </div></section>
 
   <section class="band alt"><div class="wrap">
-    <div class="sh"><div><p class="ey">כסף ציבורי</p><h2>כמה עולה הלשכה?</h2><p id="expSub"></p></div><a class="more" href="#rankings-exp">לדירוג ההוצאות ←</a></div>
+    <div class="sh"><div><p class="ey">כסף ציבורי</p><h2>כמה עולה הלשכה?</h2><p id="expSub"></p></div><a class="more" id="expMore" href="#rankings-exp">לדירוג ההוצאות ←</a></div>
     <div class="duo"><div class="panel rv"><h3>ההוצאות הגבוהות</h3><div class="rows" id="expTop"></div></div><div class="panel rv"><h3>על מה הוציאו</h3><div class="funnel" id="expCat" style="margin-top:12px"></div></div></div>
   </div></section>
 
@@ -385,7 +386,7 @@
 </main>
 
 <footer class="foot"><div class="wrap cols">
-  <div><b style="font:800 24px var(--sans)">מפקח הנבחרים</b><p>אתר שקיפות עצמאי שעוקב אחרי העבודה של חברי הכנסת, השרים והמפלגות, לפי הנתונים הרשמיים של הכנסת. האתר אינו מטעם הכנסת ואינו מביע עמדה פוליטית.</p><p>עודכן לאחרונה: <b id="upd"></b></p></div>
+  <div><b style="font:800 24px var(--sans)">בית הנבחרים</b><p>אתר שקיפות עצמאי שעוקב אחרי העבודה של חברי הכנסת, השרים והמפלגות, לפי הנתונים הרשמיים של הכנסת. האתר אינו מטעם הכנסת ואינו מביע עמדה פוליטית.</p><p>עודכן לאחרונה: <b id="upd"></b></p></div>
   <div><b>באתר</b><ul><li><a href="#home">דף הבית</a></li><li><a href="#plenum">המליאה</a></li><li><a href="#government">הממשלה</a></li><li><a href="#mks">חברי הכנסת</a></li><li><a href="#parties">מפלגות</a></li><li><a href="#rankings">דירוגים</a></li><li><a href="#committees">ועדות</a></li><li><a href="#lobbyists">שדלנות</a></li></ul></div>
   <div><b>על הנתונים</b><ul><li><a href="#method">איך מודדים</a></li><li><a href="#press">לעיתונאים ולארגונים</a></li><li><a href="data.json" download>הורדת כל הנתונים (JSON)</a></li><li><a href="https://main.knesset.gov.il/Activity/Info/pages/databases.aspx" rel="noopener">מאגרי המידע של הכנסת</a></li></ul></div>
 </div></footer>
@@ -398,6 +399,6 @@
   <button type="button" id="tabMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>עוד</button>
 </nav>
 <script src="assets/shell.js?v=275ca28252"></script>
-<script src="assets/app.js?v=d0b43ecbd5" defer></script>
+<script src="assets/app.js?v=5f0b11e38d" defer></script>
 </body>
 </html>

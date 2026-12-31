@@ -442,6 +442,45 @@ async def long_lists(br, base, D, bad):
         await pg.close()
 
 
+async def rankings(br, base, D, bad):
+    """A filter leaves the reader where they are; the office expenses are of the chosen Knesset; the same laws since the
+    same day give the same rate."""
+    for w in (1440, 390):
+        pg = await br.new_page(viewport={"width": w, "height": 700})
+        await pg.goto(base + "#rankings-queries")
+        await pg.wait_for_selector("#rankTabs button")
+        await pg.wait_for_timeout(500)
+        top = "s => document.querySelector(s).getBoundingClientRect().top"
+        for box, b in (("#rankTabs", "laws"), ("#rankTabs", "exp"), ("#rankTabs", "vote"), ("#rankK", None), ("#rankK", None)):
+            sel = f'{box} [data-r="{b}"]' if b else f'{box} button[aria-pressed="false"]'
+            await pg.evaluate("s => scrollBy(0, document.querySelector(s).getBoundingClientRect().top - 150)", box)
+            was = await pg.evaluate(top, box)
+            await pg.click(sel)
+            await pg.wait_for_timeout(700)
+            now = await pg.evaluate(top, box)
+            if abs(now - was) > 4:
+                bad.append(f"rankings at {w}: {sel} moved the page by {now - was:.0f}px")
+        await pg.goto(base + "#k26/rankings-laws")
+        await pg.wait_for_selector(".rl-row")
+        rate = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('.rl-row')].map(r => [r.querySelector('b').textContent, r.querySelector('.val small').textContent]))")
+        same = {}
+        for p in D["people"]:
+            x = p["k"].get("26") or {}
+            if p["name"] in rate and x.get("track") == "mk":
+                same.setdefault((x["mkFrom"], x["bills"]["law"]), set()).add(rate[p["name"]])
+        for k, v in same.items():
+            if len(v) > 1:
+                bad.append(f"rankings: {k[1]} laws since {k[0]} shown as different rates: {sorted(v)}")
+        if not any(y[:4] >= "2027" for y in D["expenseYears"]):
+            await pg.goto(base + "#k26/rankings-exp")
+            await pg.wait_for_selector(".rnone a")
+            if await pg.query_selector(".rl-row"):
+                bad.append("rankings: expenses of the last Knesset shown as the 26th's")
+            await pg.click(".rnone a")
+            await pg.wait_for_selector(".rl-row")
+        await pg.close()
+
+
 async def quick_cards(br, base, D, bad):
     """The card over a seat of someone without a score yet: why, and the whole score of the last Knesset if there was one."""
     now = D["now"]["knesset"]
@@ -528,7 +567,7 @@ async def main():
         local = glob.glob(os.path.expanduser("~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell"))
         br = await p.chromium.launch(executable_path=local[0] if local else None)
         await answers(br, base, D, bad)
-        await asyncio.gather(agenda(br, base, bad), every_width(br, base, D, bad), summaries(br, base, D, bad), lobbyists(br, base, bad), long_lists(br, base, D, bad), quick_cards(br, base, D, bad), card_beside(br, base, D, bad))
+        await asyncio.gather(agenda(br, base, bad), every_width(br, base, D, bad), summaries(br, base, D, bad), lobbyists(br, base, bad), long_lists(br, base, D, bad), quick_cards(br, base, D, bad), card_beside(br, base, D, bad), rankings(br, base, D, bad))
         await fits(br, base, routes, bad)
         await br.close()
         try:   # Firefox lays some things out differently

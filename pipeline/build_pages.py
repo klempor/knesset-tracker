@@ -23,7 +23,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 FONTS = os.path.join(ROOT, "pipeline", "fonts")
-NAME = "מפקח הנבחרים"
+NAME = "בית הנבחרים"
+LINE = "מעקב עצמאי אחרי נבחרי ציבור"   # beside the name wherever it is seen outside the site: the name alone is also the US House's in Hebrew
 W, H = 1200, 630
 NAVY, NAVY2, GOLD, GOLD2, MUTE = (11, 24, 40), (20, 44, 72), (201, 164, 92), (233, 207, 148), (170, 184, 203)
 
@@ -109,9 +110,11 @@ def logo_plate(img, path, x_right, y, h=58):
     return x_right - pw - 16
 
 
-def footer(d, generated):
+def footer(d, generated, line=""):
     d.line((60, H - 78, W - 60, H - 78), fill=(255, 255, 255, 40), width=1)
     rtl(d, (W - 60, H - 40), NAME, serif(34), GOLD2, "rm")
+    if line:
+        rtl(d, (W - 60 - d.textlength(NAME, font=serif(34), direction="rtl") - 18, H - 38), line, sans(23), (219, 228, 240), "rm")
     d.text((60, H - 40), f"לפי הנתונים הרשמיים של הכנסת · {generated}", font=sans(21), fill=MUTE,
            anchor="lm", direction="rtl", language="he")
 
@@ -174,10 +177,10 @@ def site_card(D, out):
     fade = Image.linear_gradient("L").rotate(-90).resize(wall.size)
     img.paste(wall, (-40, 40), fade.point(lambda v: int(v * .75)))
     rtl(d, (W - 70, 120), "120 נבחרים.", serif(92), (255, 255, 255))
-    rtl(d, (W - 70, 230), "כל מה שהם עושים בשבילך.", serif(64), GOLD2)
-    rtl(d, (W - 70, 340), "נוכחות, הצבעות, חקיקה, פיקוח והוצאות", sans(32), (219, 228, 240))
-    rtl(d, (W - 70, 384), "של כל חבר כנסת ושר, מתעדכן כל יום.", sans(32), (219, 228, 240))
-    footer(d, he_date(D["generated"][:10]))
+    rtl(d, (W - 70, 230), "מה הם עושים בשבילך?", serif(64), GOLD2)
+    rtl(d, (W - 70, 340), "בואו לראות מי באמת עובד,", sans(32), (219, 228, 240))
+    rtl(d, (W - 70, 384), "ומי בעיקר עושה רעש.", sans(32), (219, 228, 240))
+    footer(d, he_date(D["generated"][:10]), LINE)
     img.save(out, "JPEG", quality=86, optimize=True, progressive=True)
 
 

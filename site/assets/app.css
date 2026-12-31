@@ -642,7 +642,7 @@ body.embed{padding-bottom:0}
 @media(max-width:960px){.l-hero{grid-template-columns:1fr}}
 .landing h1{font-size:clamp(40px,6vw,80px);line-height:1.02;letter-spacing:-.02em}
 .landing h1 em{font-style:normal;background:linear-gradient(180deg,var(--gold2),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
-.landing .lede{font-size:clamp(17px,1.6vw,20px);color:#c3cfdf;max-width:620px;margin:16px 0 24px;line-height:1.55}
+.landing .lede{text-wrap:balance;font-size:clamp(17px,1.6vw,20px);color:#c3cfdf;max-width:620px;margin:16px 0 24px;line-height:1.55}
 .landing .kick{display:flex;align-items:center;gap:8px;color:var(--gold2);font-weight:800;font-size:14px;letter-spacing:.04em;margin:0 0 12px}
 .bigfind{position:relative;max-width:640px}
 .bigfind input{width:100%;min-height:64px;border-radius:18px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font-size:18px;padding-inline:56px 20px;transition:border-color .15s,background .15s}
@@ -991,6 +991,7 @@ em.two{font-style:normal;font-weight:600;color:var(--blue)}
 .ctable.sm .cn b{font-size:14px;font-weight:600}
 .partygrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr))}
 .rank-tabs{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.rankfind[hidden]{display:none}.rnone{text-align:center;padding:34px 20px}.rnone p{margin:0 0 16px}.rnone p:last-child{margin:0}
 .rtg{display:flex;align-items:center;gap:10px}
 .rtg>span{font-size:13px;font-weight:800;color:var(--mute);min-width:52px}
 .rtg .seg{flex-wrap:wrap}

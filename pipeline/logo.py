@@ -1,4 +1,4 @@
-"""The logo of מפקח הנבחרים: the Knesset building (a long flat roof over a row of tall square
+"""The logo of בית הנבחרים: the Knesset building (a long flat roof over a row of tall square
 columns, on a stepped base) under a magnifying glass. Under the lens the building is enlarged
 and lit; outside it stays muted."""
 import sys
