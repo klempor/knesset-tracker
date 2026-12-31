@@ -8,6 +8,7 @@ git config user.name "knesset-tracker-bot"
 git config user.email "actions@users.noreply.github.com"
 
 hm() { TZ=Asia/Jerusalem date +%H%M; }
+today() { TZ=Asia/Jerusalem date +%F; }
 dow() { TZ=Asia/Jerusalem date +%w; }        # 0 is Sunday
 workday() { [ "$(dow)" -le 4 ]; }
 
@@ -34,12 +35,24 @@ agendas() {
   fi
 }
 
+# The daily update, from 03:00: the Knesset records late votes until about two, and then nothing until
+# the morning. GitHub starts daily.yml's own schedule six to seven hours late, so this run asks for it,
+# once a night: a run that began since 03:00, whoever started it, counts. The schedule stays as a second
+# update late in the morning, and for Friday and Saturday.
+daily() {
+  local since runs
+  since=$(date -u -d "$(TZ=Asia/Jerusalem date +'%Y-%m-%d 03:00 %z')" +%Y-%m-%dT%H:%M:%SZ)
+  runs=$(gh run list --workflow daily.yml --created ">=$since" --limit 1 --json databaseId --jq length) || return 1
+  [ "$runs" != 0 ] || { gh workflow run daily.yml && echo "daily update started"; }
+}
+
 if [ "${ONCE:-}" = true ]; then
   python pipeline/poll_presence.py && agendas && push "presence sample"
   exit
 fi
 
 n=0
+asked=        # the date the daily update was last seen to; a run can go on past midnight
 while [ $SECONDS -lt "$LIMIT" ]; do
   t=$((10#$(hm)))
   if ! workday; then
@@ -47,6 +60,7 @@ while [ $SECONDS -lt "$LIMIT" ]; do
     if [ "$(dow)" = 6 ] && [ $t -ge 2200 ]; then sleep 900; continue; fi
     echo "not a working day"; push "presence sample"; exit
   fi
+  if [ "$asked" != "$(today)" ] && [ $t -ge 300 ]; then daily && asked=$(today) || echo "daily update not started, trying again"; fi
   if [ $t -lt 700 ]; then sleep $((900 - $(date +%s) % 900)); continue; fi
   # one failed sample is a gap of a quarter of an hour, not a reason to stop
   python pipeline/poll_presence.py || echo "sample failed"

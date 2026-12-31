@@ -1,8 +1,11 @@
 name: Daily data update
 
 on:
+  # On working days the night's presence run starts this at 03:00 (pipeline/day.sh). GitHub starts the
+  # schedule below six to seven hours late, so it is a second update late in the morning, the one of
+  # Friday and Saturday, and the backup.
   schedule:
-    - cron: "17 2 * * *"   # every day 04:17 Israel winter time (02:17 UTC)
+    - cron: "17 2 * * *"   # 02:17 UTC
   workflow_dispatch: {}
 
 permissions:
