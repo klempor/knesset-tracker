@@ -53,13 +53,21 @@ async def main():
     told = next((c for c in D["now"]["committees"] if c.get("told") and c["members"]), D["now"]["committees"][0])
     pid = D["now"]["members"][0]["pid"]
     gov = D["now"]["government"][0]["pid"]
+    # a lobbyist, one who works alone, the largest firm (its planted name is another address), and one not in the list
+    LB = json.load(open(os.path.join(SITE, "d", "lobbyists.json"), encoding="utf-8"))
+    firms = [x["f"] for x in LB["l"] if x.get("f")]
+    big = max(firms, key=firms.count)
+    out = next((y.get("as") or y["n"] for s in LB["s"].values() for y in s["lob"] if "id" not in y), big)
+    seen_ = {y.get("id") for s in LB["s"].values() for y in s["lob"]}
+    LOBBY = [f"lobbyists-{urllib.parse.quote(str(x))}" for x in (big, big + EVIL, out + EVIL, next(x["id"] for x in LB["l"] if x.get("f") == big and x["id"] in seen_),
+                                                                 next(x["id"] for x in LB["l"] if not x.get("f")))]
     party = urllib.parse.quote(D["now"]["members"][0]["faction"])
     pages = [f"#k{now}/{h}" for h in ("home", "plenum", "mks", "parties", "government", "rankings-score", "rankings-exp", "rankings-minister",
-                                      "committees", f"committee-{told['id']}", "schedule", "schedule-week", "insights", "press", "method",
+                                      "committees", f"committee-{told['id']}", "schedule", "schedule-week", "insights", "lobbyists", "lobbyists-clients", *LOBBY, "press", "method",
                                       f"mk-{pid}", f"mk-{gov}", f"compare-{pid}-{gov}", f"party-{now}-{party}", f"embed-{pid}")] \
         + [f"#k{old}/{h}" for h in ("home", "plenum", "government", "committees", f"mk-{pid}")]
     q = urllib.parse.quote(EVIL)
-    typed = [f"#k{now}/{h}-{e}" for h in ("mk", "party", f"party-{now}", "committee", "compare", "embed", "rankings", "schedule", "press") for e in (q, EVIL)] \
+    typed = [f"#k{now}/{h}-{e}" for h in ("mk", "party", f"party-{now}", "committee", "compare", "embed", "rankings", "schedule", "press", "lobbyists") for e in (q, EVIL)] \
         + [f"#{q}", f"#k{q}/home", f"#k{now}/{q}", "#javascript:window.PWN=1"]
     bad, seen = [], 0
 

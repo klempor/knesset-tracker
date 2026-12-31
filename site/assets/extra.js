@@ -19,11 +19,11 @@ window.EXTRA = (() => {
   // ---------------------------------------------------------------- the day's agenda
   let DAY = null, DAYT = 0, SPEAK = null, timer = 0;
   async function load() {
-    if (!DAY || Date.now() - DAYT > 6e5) { [DAY, SUMS] = await Promise.all([getData('d/day.json', 2, { cache: 'no-cache' }), getData('d/s/index.json', 1, { cache: 'no-cache' }).then(L => { PLS = L.pl; return new Set(L.ids) }).catch(() => new Set())]); DAYT = Date.now() }
+    if (!DAY || Date.now() - DAYT > 6e5) { [DAY, SUMS] = await Promise.all([getData('d/day.json', 2, { cache: 'no-cache' }), getData('d/s/index.json', 1, { cache: 'no-cache' }).then(L => { PLS = L.pl; LOB = L.lob || {}; return new Set(L.ids) }).catch(() => new Set())]); DAYT = Date.now() }
     return DAY;
   }
   // ---- what happened in a session: d/s/<id>.json (pipeline/protocols.py), fetched when it is opened
-  let SUMS = new Set(), PLS = [];
+  let SUMS = new Set(), PLS = [], LOB = {};
   const facOf = p => p.k[KN()]?.faction || '';
   const lnk = p => `<a href="#mk-${p.id}">${esc(p.name)}</a>`;
   const ppl = ids => ids.map(id => people().find(p => p.id === id)).filter(Boolean);
@@ -34,6 +34,13 @@ window.EXTRA = (() => {
     return `<li>${r ? `<em class="${r[0]}">${r[1]}</em>` : ''}<div><p>${esc([of, v.t].filter(Boolean).join(' · ') || (v.say ? '' : 'הצבעה'))}</p>${v.say ? `<q>${esc(v.say)}</q>` : ''}${nn ? `<small>${nn}${v.roll ? ' · הצבעה שמית' : ''}</small>` : ''}</div></li>`;
   }
   const more = (L, n, name, tag) => L.length > n + 1 ? `<${tag}>${L.slice(0, n).join('')}</${tag}><details class="smym"><summary>${name(L.length - n)}</summary><${tag}>${L.slice(n).join('')}</${tag}></details>` : `<${tag}>${L.join('')}</${tag}>`;
+  // who was there on behalf of others (pipeline/lobbyists.py). A body that has a lobbyist is not one itself:
+  // its own people are only counted, in a list of their own
+  const WHY = { label: () => 'הוצג/ה כשדלן/ית בפרוטוקול', client: a => `ברשימת השדלנים, והגיע/ה מטעם לקוח ${a.cf ? 'של החברה' : 'רשום'}: ${a.c}`, firm: () => 'ברשימת השדלנים, ושם חברת השדלנות מופיע בפרוטוקול', hand: () => 'ברשימת השדלנים, והזהות נבדקה ידנית', said: () => 'ברשימת השדלנים, וכך הציג/ה את עצמו/ה בדיון' };
+  const TRADE = /(^|[^א-ת])[והל]?(שת?דל"?(ן|נית|נ(?=\/))|שלדן|שלדנית|לוביסטי?ת?)(?![א-ת])|לובינג/;
+  const lobHTML = J => !J.lob ? '' : `<h5>שדלנים בישיבה</h5>${J.lob.length ? `<ul class="lbsl">${J.lob.map(a => `<li><p class="lbh">${a.id ? `<a class="lbn" href="#lobbyists-${esc(a.id)}">${esc(a.n)}</a>` : `<b class="lbn">${esc(a.n)}</b>`}<small>${esc(a.r || 'בפרוטוקול מופיע שם בלבד')}</small></p><p class="lbm">${a.lab || TRADE.test(a.r || '') ? '' : `<span class="chip lbun">${a.self ? 'לא צוין ברשימת הנוכחים, נאמר בדיון' : 'לא צוין שמדובר בשדלן/ית'}</span>`}<span>${a.w ? `${a.w === 1 ? 'מילה אחת' : `${fmt(a.w, 0)} מילים`}` : 'לא דיבר/ה לפי הפרוטוקול'}</span></p>${a.q ? `<q>${esc(a.q)}</q>` : ''}<p class="lby">${esc(WHY[a.ev]?.(a) || '')}</p></li>`).join('')}</ul>` : '<p class="lby">לא זוהו שדלנים ברשימת הנוכחים.</p>'}
+      ${J.rep?.length ? `<details class="smym"><summary>${J.rep.length === 1 ? 'ארגון אחד שנציגיו נכחו מיוצג גם על ידי שדלנים' : `${J.rep.length} ארגונים שנציגיהם נכחו מיוצגים גם על ידי שדלנים`}</summary><ul class="lbrep">${J.rep.map(r => `<li><b>${esc(r.o)}</b><small>${r.by.map(([f]) => `<a href="#lobbyists-${encodeURIComponent(f)}">${esc(f)}</a>`).join(' · ')}</small></li>`).join('')}</ul><p class="lby">הנציגים עצמם הגיעו מהארגון, ואינם שדלנים.</p></details>` : ''}
+      <p class="lby"><a href="#lobbyists">מי השדלנים ואיך הם מזוהים ←</a></p>`;
   function sumHTML(J) {
     const top = Math.max(...J.sp.map(x => x.w), 1), c = J.kind === 'c';
     const stat = [J.mins ? [span(J.mins), 'משך'] : 0, J.att ? [J.att, 'ח"כים נכחו'] : 0, [J.nsp, 'דוברים'], J.votes.length + (J.minor?.[0] || 0) ? [J.votes.length + (J.minor?.[0] || 0), 'הצבעות'] : ['ללא', 'הצבעות'], J.heckle ? [fmt(J.heckle, 0), 'קריאות ביניים'] : 0].filter(Boolean);
@@ -44,11 +51,12 @@ window.EXTRA = (() => {
       ${J.items?.length ? `<h5>על מה דיברו</h5><ul class="its">${J.items.map(x => { const P = ppl(x.sp); return `<li><p>${x.t.map(esc).join('<br>')}</p>${P.length ? `<small>${P.slice(0, 6).map(lnk).join(', ')}${P.length > 6 ? ` ועוד ${P.length - 6}` : ''}</small>` : ''}</li>` }).join('')}</ul>` : ''}
       ${J.votes.length || J.minor ? `<h5>מה הוצבע</h5>${more(J.votes.map(voteLi), 6, n => `עוד ${n} הצבעות`, 'ul').replaceAll('<ul>', '<ul class="vts">')}${J.minor ? `<p class="smy-f">${J.minor[0]} הצבעות על הסתייגויות${J.minor[1] ? `, ${J.minor[1]} התקבלו` : ', כולן נדחו'}.</p>` : ''}` : ''}
       ${say.length ? `<h5>מי דיבר, וכמה</h5>${more(say, c ? 5 : 6, n => `עוד ${n} דוברים`, 'ul').replaceAll('<ul>', '<ul class="says">')}` : ''}
+      ${lobHTML(J)}
       ${J.close ? `<h5>היו"ר לקראת הסיום</h5><blockquote><q>${esc(J.close.q)}</q><cite>${esc(J.close.n)}</cite></blockquote>` : ''}
       <p class="smy-n">ציטוטים ונתונים מהפרוטוקול הרשמי. לכל ח"כ: תחילת הנאום הארוך ביותר.${safeUrl(httpsU(J.doc)) ? ` <a href="${esc(httpsU(J.doc))}" target="_blank" rel="noopener">לפרוטוקול המלא ↗</a>` : ''}</p>`;
   }
   const sumBox = id => SUMS.has(id) ? `<div class="smy" data-sum="${id}"><p class="smy-n">טוען…</p></div>` : '';
-  const sumFold = id => SUMS.has(id) ? `<details class="smyd"><summary>מה היה בישיבה?</summary>${sumBox(id)}</details>` : '';
+  const sumFold = id => SUMS.has(id) ? `<details class="smyd"><summary>מה היה בישיבה?${LOB[id] ? ` <em class="lbtag">${LOB[id] === 1 ? 'שדלן/ית בישיבה' : `${esc(LOB[id])} שדלנים בישיבה`}</em>` : ''}</summary>${sumBox(id)}</details>` : '';
   const fill = el => el.querySelectorAll?.('[data-sum]').forEach(async b => {
       const id = b.dataset.sum; if (b.dataset.on) return; b.dataset.on = 1;
       try { b.innerHTML = sumHTML(await getData(`d/s/${id}.json`, 2, { cache: 'no-cache' })) } catch (x) { delete b.dataset.on; b.innerHTML = '<p class="smy-n">הסיכום לא נטען. סגרו ופתחו שוב.</p>' }
@@ -108,7 +116,7 @@ window.EXTRA = (() => {
     const n = now(), today = n.slice(0, 10) === d;
     const state = c => c.off ? 'off' : n < c.start ? 'up' : (c.end ? n < c.end : mins(c.start, n) < 120) ? 'on' : 'done';
     const card = c => { const st = state(c), T = c.topics, u = safeUrl(httpsU(c.url));
-      return `<details class="cmi ${st}"><summary><time>${c.start.slice(11)}</time><span><b>${esc(c.cn)}</b>${c.off ? `<em>${esc(c.off)}</em>` : SUMS.has(c.id) ? '<em class="has">סיכום</em>' : ''}${T.length ? `<small>${esc(T[0])}</small>` : ''}</span></summary>
+      return `<details class="cmi ${st}"><summary><time>${c.start.slice(11)}</time><span><b>${esc(c.cn)}</b>${c.off ? `<em>${esc(c.off)}</em>` : SUMS.has(c.id) ? '<em class="has">סיכום</em>' : ''}${LOB[c.id] ? `<em class="has lbtag">${LOB[c.id] === 1 ? 'שדלן/ית' : `${esc(LOB[c.id])} שדלנים`}</em>` : ''}${T.length ? `<small>${esc(T[0])}</small>` : ''}</span></summary>
         <div>${sumBox(c.id)}${T.length > 1 ? `<ul>${T.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : T.length ? `<p>${esc(T[0])}</p>` : '<p>הנושא לא פורסם.</p>'}${c.note ? `<p>${esc(c.note)}</p>` : ''}
         <p class="cmr">${[c.end ? `${c.start.slice(11)}–${c.end.slice(11)}` : '', c.type && c.type !== 'פתוחה' ? 'ישיבה ' + c.type : '', c.room].filter(Boolean).map(esc).join(' · ')}</p>
         <p class="cml"><a href="#committee-${c.c}">לעמוד הוועדה ←</a><a href="${esc(u || LOBBY)}" target="_blank" rel="noopener">${u ? 'לישיבה באתר הכנסת' : 'לרשימת הישיבות באתר הכנסת'} ↗</a></p></div></details>` };

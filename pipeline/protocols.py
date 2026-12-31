@@ -22,6 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from knesset_api import NameMatcher, extract_attendees, http_get, odata_all  # noqa: E402
+from lobbyists import Registry, guests, in_session  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 RAW = os.path.join(ROOT, "data", "raw", "protocols")   # not in git; kept between runs like the other raw tables
@@ -290,21 +291,6 @@ def votes(ev, kind):
     return out, minor
 
 
-def guests(t):
-    """{name: role} from the invited list"""
-    m = re.search(r"^מוזמנים[^\n]*:\n(.*?)^(?:ייעוץ משפטי|מנהלת? ה|רישום|רשימת הנוכחים|<<)", t, re.S | re.M)
-    out = {}
-    if m:
-        L = [x.strip() for x in m[1].split("\n") if x.strip()]
-        for i, x in enumerate(L):
-            if x in ("–", "-") and 0 < i < len(L) - 1:
-                out[L[i - 1]] = L[i + 1]
-            elif re.search(r" [–-] ", x):
-                a, b = re.split(r" [–-] ", x, maxsplit=1)
-                out[a.strip()] = b.strip()
-    return out
-
-
 def minutes(t):
     """How long it was, without the breaks the record states. A sitting may go on for days."""
     a, b = re.search(r"שעה:? ?(\d\d?):(\d\d)", t), re.findall(r"(?:ננעלה|הסתיימה) בשעה (\d\d?):(\d\d)", t)
@@ -318,7 +304,7 @@ def minutes(t):
     return m + (int(b[-1][0]) * 60 + int(b[-1][1]) - at) % 1440 or None
 
 
-def digest(d, t, match):
+def digest(d, t, match, reg=None):
     ev = parse(t)
     if d["kind"] == "c" and not any(e[0] == "turn" and e[1] in ("יור", "ור") for e in ev):
         # nobody is marked as the chair: the list of those present says who it was
@@ -365,7 +351,7 @@ def digest(d, t, match):
                 if k not in item["sp"] and w >= 25 and isinstance(k, int):
                     item["sp"].append(k)
     tot = sum(r["w"] for r in say.values()) or 1
-    G = {re.sub(r"\W+", "", a): b for a, b in guests(t).items()}
+    G = {re.sub(r"\W+", "", a): b for a, b, _ in guests(t) if b}
     sp = []
     for k in sorted(say, key=lambda k: -say[k]["w"]):
         r = say[k]
@@ -401,6 +387,8 @@ def digest(d, t, match):
         z = closing([(e[2], " ".join(e[3])) for e in ch[-6:] if e is not a], 420)
         if z:
             out["close"] = {"n": z[0], "q": z[1]}
+        if reg:   # who was there on behalf of somebody else (lobbyists.py)
+            out["lob"], out["rep"], _ = in_session(d["id"], t, reg, begin, parse)
     else:
         out["items"] = [{"t": x["t"], "sp": x["sp"][:40], "w": round(x["w"] / tot * 100)} for x in items if not re.search(r"מסמכים שהונחו", x["t"][0])]
     return out
@@ -434,7 +422,7 @@ def main():
     sat = {s["Id"]: s["StartDate"][:16] for s in odata_all("KNS_PlenumSession", f"KnessetNum eq {kn}", "Id,StartDate")}
     have = json.load(open(STATE)) if os.path.exists(STATE) else {}
     docs = [d for d in documents(held, set(sat)) if again or have.get(str(d["id"])) != d["at"]]
-    match = matcher()
+    match, reg = matcher(), Registry()
     os.makedirs(OUT, exist_ok=True)
 
     def one(d):
@@ -453,7 +441,7 @@ def main():
         for d, t in ex.map(one, docs):
             if not t:
                 continue
-            json.dump(digest(d, t, match), open(os.path.join(OUT, f"{d['id']}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+            json.dump(digest(d, t, match, reg), open(os.path.join(OUT, f"{d['id']}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
             have[str(d["id"])] = d["at"]
             n += 1
     json.dump(dict(sorted(have.items())), open(STATE, "w"), separators=(",", ":"))
@@ -463,7 +451,9 @@ def main():
         J = json.load(open(os.path.join(OUT, f"{i}.json"), encoding="utf-8"))
         top = max(J.get("items") or [], key=lambda x: x["w"], default=None)
         pl.append([i, sat[i], J["mins"], top["t"][0][:140] if top else ""])
-    json.dump({"ids": sorted(map(int, have)), "pl": pl}, open(INDEX, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    # how many lobbyists were in each session of a committee, for the lists of sessions
+    lob = {i: len(J["lob"]) for i in sorted(have) if os.path.exists(p := os.path.join(OUT, f"{i}.json")) and (J := json.load(open(p, encoding="utf-8"))).get("lob")}
+    json.dump({"ids": sorted(map(int, have)), "pl": pl, "lob": lob}, open(INDEX, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(n, "sessions read,", len(have), "in all")
 
 

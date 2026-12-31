@@ -57,6 +57,16 @@ def main():
             old = json.load(open(f)) if c.get("older") else []
             if sorted(x["id"] for x in c["sessions"] + old) != sorted(x["id"] for x in d.get("sessions") or []):
                 bad.append(f"d/c/{c['id']}.json: sessions are missing")
+        # the lobbyists: a list that is whole, and nobody shown without a ground
+        LB = json.load(open(os.path.join(SITE, "d", "lobbyists.json")))
+        ids = {x["id"] for x in LB["l"]}
+        if len(ids) < 40 or not all(x["n"] and x["c"] for x in LB["l"]):
+            bad.append("d/lobbyists.json: the list of lobbyists is not whole")
+        fields = [c for f in LB["fl"] for c in f[2]]
+        if len(fields) != len(set(fields)) or not {c for x in LB["l"] for c in x["c"]} <= set(fields):
+            bad.append("d/lobbyists.json: a client has no field, or two")
+        if any(a.get("ev") not in ("label", "client", "firm", "said", "hand") or a.get("id", LB["l"][0]["id"]) not in ids for s in LB["s"].values() for a in s["lob"]):
+            bad.append("d/lobbyists.json: somebody is shown without a ground")
         # a session's link opens that session (session_url.py), or there is none
         day = json.load(open(os.path.join(SITE, "d", "day.json")))
         links = [(c["id"], c.get("url")) for d in day["days"].values() for c in d["cm"]]

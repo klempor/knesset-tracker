@@ -18,6 +18,7 @@ import sys
 import threading
 from datetime import datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from playwright.async_api import async_playwright
@@ -30,10 +31,12 @@ FIT = r"""(() => {
   const out = [], items = [], seen = new Set(), view = document.querySelector('.view:not([hidden])');
   if (!view) return ['no page is shown'];
   const hidden = e => { for (let a = e; a && a !== view; a = a.parentElement) { const s = getComputedStyle(a); if (s.clipPath !== 'none' || s.visibility === 'hidden' || s.opacity === '0') return true } return false };
+  // inside a closed fold, except its own heading (a heading inside a closed fold is closed with it)
+  const shut = e => { for (let d = e.closest('details'); d; d = d.parentElement.closest('details')) if (!d.open && !d.querySelector(':scope > summary')?.contains(e)) return true; return false };
   const name = e => { const c = e.closest('[class]'); return (c?.className?.baseVal ?? c?.className ?? '') + ' > ' + e.tagName.toLowerCase() };
   const walk = document.createTreeWalker(view, NodeFilter.SHOW_TEXT); let n;
   while (n = walk.nextNode()) {
-    const e = n.parentElement; if (!n.data.trim() || (e.closest('details:not([open])') && !e.closest('summary')) || e.closest('svg,script,style,.pop,select,option') || !e.getClientRects().length || hidden(e)) continue;
+    const e = n.parentElement; if (!n.data.trim() || shut(e) || e.closest('svg,script,style,.pop,select,option') || !e.getClientRects().length || hidden(e)) continue;
     const r = document.createRange(); r.selectNodeContents(n);
     // a text shortened to two lines on purpose: what is under the cut is not on the screen
     const cut = getComputedStyle(e).webkitLineClamp !== 'none' ? e.getBoundingClientRect().bottom + 1 : 1e9, dots = getComputedStyle(e).textOverflow === 'ellipsis' ? e.getBoundingClientRect() : null;
@@ -55,6 +58,25 @@ FIT = r"""(() => {
 READY = "!!document.querySelector('#upd')?.textContent.trim() && !document.body.matches('.waiting, .drawing')"
 
 
+def lobby_pages(J):
+    """The fullest pages of the lobbyists: the largest firm, the firm with the longest name, a firm of one
+    person, who was seen most, one who works alone, and one who is not in the list."""
+    now = [x for x in J["l"] if not x.get("left")]
+    F, met = {}, {}
+    for x in now:
+        if x.get("f"):
+            F.setdefault(x["f"], []).append(x)
+    for s in J["s"].values():
+        for y in s["lob"]:
+            k = y.get("id") or y.get("as") or y["n"]
+            met[k] = met.get(k, 0) + 1
+    ids = {x["id"] for x in now}
+    big = max(F, key=lambda f: len(F[f]))
+    L = [big, max(F, key=len), next((f for f in F if len(F[f]) == 1), big), max((k for k in met if k in ids), key=met.get, default=None),
+         next((x["id"] for x in now if not x.get("f")), None), max((k for k in met if isinstance(k, str)), key=met.get, default=None)]
+    return list(dict.fromkeys(x for x in L if x is not None))
+
+
 def pages(D):
     """One page of every kind, with the longest names and the fullest lists, in both Knessets."""
     now, old = D["now"]["knesset"], str(int(D["now"]["knesset"]) - 1)
@@ -67,12 +89,20 @@ def pages(D):
     past = max((p for p in D["parties"] if p["k"] == old), key=lambda p: len(p["members"]))["name"]
     cmt = next((c["id"] for c in D["now"].get("committees") or [] if c.get("members")), None)
     a = ["home", "plenum", "mks", "parties", "government", "rankings-score", "rankings-minister", "rankings-exp", "committees",
-         "schedule", "schedule-week", "insights", "press", "method", f"mk-{long_}", f"mk-{full}", f"compare-{full}-{minister}", f"party-{now}-{party}"]
+         "schedule", "schedule-week", "insights", "press", "method", "lobbyists", "lobbyists-clients", f"mk-{long_}", f"mk-{full}", f"compare-{full}-{minister}", f"party-{now}-{party}"]
     if cmt:
         a.append(f"committee-{cmt}")
     f = os.path.join(SITE, "d", "s", "index.json")
     have = set(json.load(open(f))["ids"]) if os.path.exists(f) else set()
     a += [f"committee-{c['id']}" for c in D["now"]["committees"] if c["id"] != cmt and any(s["id"] in have for s in c.get("sessions") or [])][:1]
+    LB = json.load(open(os.path.join(SITE, "d", "lobbyists.json"), encoding="utf-8"))
+    met = {}
+    for s in LB["s"].values():
+        for x in s["lob"]:
+            met[x.get("id")] = met.get(x.get("id"), 0) + ("id" in x)
+        if s["k"] == now and f"committee-{s['ci']}" not in a:
+            a.append(f"committee-{s['ci']}")
+    a += [f"lobbyists-{quote(str(x))}" for x in lobby_pages(LB)]
     J = json.load(open(os.path.join(SITE, "d", "day.json"), encoding="utf-8"))["days"]
     if J:
         a.append("schedule-" + max(J, key=lambda d: len(J[d]["cm"]) + 3 * len(J[d]["pl"])))
@@ -101,7 +131,7 @@ async def fits(br, base, routes, bad):
             if not await ready(pg):
                 errs.append("the data did not load")
             for _ in range(40):   # the parts that come after the page itself
-                if not await pg.evaluate("[...document.querySelectorAll('.kday:empty,.insg:empty')].some(e => e.offsetParent)"):
+                if not await pg.evaluate("[...document.querySelectorAll('.kday:empty,.insg:empty,#lbBody:empty')].some(e => e.offsetParent)"):
                     break
                 await pg.wait_for_timeout(100)
             await pg.evaluate("document.querySelectorAll('.view:not([hidden]) details:not(.morenav)').forEach(d => { d.open = true })")
@@ -269,6 +299,124 @@ async def summaries(br, base, D, bad, width=390):
     await pg.close()
 
 
+async def lobbyists(br, base, bad):
+    """The firms stand by the number of their lobbyists, each has a page with all that is known of it, a client leads to who
+    represents them, and a session says who was there."""
+    J = json.load(open(os.path.join(SITE, "d", "lobbyists.json"), encoding="utf-8"))
+    now = [x for x in J["l"] if not x.get("left")]
+    pg = await br.new_page(viewport={"width": 390, "height": 900})
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)[:120]))
+    await pg.route("**/WebSiteApi/**", lambda r: r.abort())
+
+    async def until(js, arg=None):
+        for _ in range(60):
+            r = await pg.evaluate(js, arg)
+            if r:
+                return r
+            await pg.wait_for_timeout(100)
+
+    await pg.goto(base + "#lobbyists")
+    await until("() => document.querySelectorAll('.lbf').length")
+    n = await pg.evaluate("() => [...document.querySelectorAll('.lbf .lbno b')].map(e => +e.textContent)")
+    if n != sorted(n, reverse=True) or sum(n) != sum(bool(x.get("f")) for x in now):
+        bad.append(f"the firms of lobbyists are not in order, or some are missing: {n}")
+    if await pg.evaluate("() => !!document.querySelector('#lbBody :is(.lbv, q)')"):
+        bad.append("the list of lobbyists shows sessions or quotes")
+    F = {}
+    for x in now:
+        if x.get("f"):
+            F.setdefault(x["f"], []).append(x)
+
+    # a press on a firm opens a page of its own, with its people, its clients and its sessions from the newest
+    big = await pg.evaluate("() => { const a = document.querySelector('.lbf'); a.click(); return a.querySelector('.lbx b').textContent }")
+    await until("n => document.querySelector('.lbhd h1')?.textContent === n", big)
+    t = await pg.evaluate("() => document.querySelector('#lbBody').textContent")
+    lost = [w for x in F[big] for w in [x["n"], *x["c"]] if w not in t]
+    if lost:
+        bad.append(f"the page of {big} lacks {lost[:3]}")
+    if big not in await pg.title():
+        bad.append(f"the page of {big} is not named after it")
+    ids = {x["id"] for x in F[big]}
+    # each card says whom that person spoke for in the most sessions
+    for x in F[big]:
+        n = {}
+        for s in J["s"].values():
+            for c in {y["c"] for y in s["lob"] if y.get("id") == x["id"] and y.get("c")}:
+                n[c] = n.get(c, 0) + 1
+        got = await pg.evaluate("h => document.querySelector(`#lbBody .lbf[href='${h}'] .lbwho em`)?.title.replace(/: [^:]*$/, '') || null", f"#lobbyists-{x['id']}")
+        if (n.get(got) != max(n.values())) if n else got:
+            bad.append(f"the card of {x['n']} says {got}, and the sessions {n}")
+    met = sum(any(y.get("id") in ids for y in s["lob"]) for s in J["s"].values())
+    for _ in range(40):
+        if not await pg.evaluate("() => { const b = document.querySelector('.lbvs + .morebtn'); b?.click(); return !!b }"):
+            break
+    d = await pg.evaluate("() => [...document.querySelectorAll('.lbv time')].map(e => e.dateTime)")
+    if len(d) != met or d != sorted(d, reverse=True):
+        bad.append(f"the page of {big} shows {len(d)} sessions of {met}, or not from the newest")
+    order = await pg.evaluate("() => [document.querySelector('.lbst.s-c'), ...document.querySelectorAll('#lbBody h2')].map(e => e?.matches('h2') ? e.textContent : e && 'stats')")
+    if order != ["stats", "הלקוחות", "השדלנים", "פעילות בוועדות"]:
+        bad.append(f"the parts of the page of {big} are {order}")
+    ids_ = {i: s for i, s in J["s"].items() if any(y.get("id") in ids for y in s["lob"])}
+    most = max(sum(s["cn"] == c for s in ids_.values()) for c in {s["cn"] for s in ids_.values()})
+    if (got := await pg.evaluate("() => +document.querySelector('.lbst.s-c li b').textContent")) != most:
+        bad.append(f"the committee {big} came to most shows {got} sessions of {most}")
+    f = await pg.evaluate("() => { const b = document.querySelectorAll('.lbst.s-c button')[1]; if (!b) return null; b.click(); return [b.dataset.c, +b.querySelector('b').textContent] }")
+    if f:
+        for _ in range(40):
+            if not await pg.evaluate("() => { const b = document.querySelector('.lbvs + .morebtn'); b?.click(); return !!b }"):
+                break
+        c = await pg.evaluate("() => [...document.querySelectorAll('.lbv > summary small')].map(e => e.textContent)")
+        if len(c) != f[1] or not all(f[0] in x for x in c):
+            bad.append(f"the choice of {f[0]} on the page of {big} shows {len(c)} sessions of {f[1]}")
+
+    # a search survives the way to a page and back
+    c = min((c for x in now for c in x["c"]), key=lambda c: (sum(c in x["c"] for x in now), -len(c)))
+    who = next(x for x in now if c in x["c"])
+    await pg.goto(base + "#home")
+    await pg.goto(base + "#lobbyists")
+    await until("() => document.querySelectorAll('.lbf').length")
+    await pg.fill("#lbQ", c)
+    await pg.wait_for_timeout(500)
+    if (who.get("f") or who["n"]) not in await pg.evaluate("() => document.querySelector('#lbList').textContent"):
+        bad.append(f"a search for the client {c} does not lead to {who['n']}")
+    await pg.evaluate("() => document.querySelector('#lbList .lbf').click()")
+    await until("() => document.querySelector('.lbhd')")
+    await pg.go_back()
+    if not await until("c => document.querySelector('#lbQ')?.value && document.querySelectorAll('#lbList .lbf').length < 6", c):
+        bad.append("the search among the lobbyists is lost on the way back")
+    await pg.goto(base + "#home")
+    await pg.goto(base + "#lobbyists")
+    if not await until("() => document.querySelector('#lbQ')?.value === '' && document.querySelectorAll('#lbList .lbf').length > 30"):
+        bad.append("an old search among the lobbyists is still there on a new visit")
+
+    # a search for a person finds the person, and leads to their page
+    p_ = next(x for x in F[big] if big not in x["n"])
+    await pg.fill("#lbQ", p_["n"])
+    await pg.wait_for_timeout(400)
+    if (got := await pg.evaluate("() => [...document.querySelectorAll('#lbList .lbf')].map(a => a.getAttribute('href'))")) != [f"#lobbyists-{p_['id']}"]:
+        bad.append(f"a search for {p_['n']} finds {got}")
+
+    # every address opens the page it names
+    for x in lobby_pages(J):
+        await pg.goto(f"{base}#lobbyists-{quote(str(x))}")
+        m = next((y for y in now if y["id"] == x), None)
+        name = m["n"] if m else x
+        if not await until("n => document.querySelector('.lbhd h1')?.textContent === n", name):
+            bad.append(f"the address of {x} does not open the page of {name}")
+    s = next(((i, s) for i, s in J["s"].items() if os.path.exists(os.path.join(SITE, "d", "s", f"{i}.json"))), None)
+    if s:
+        await pg.goto(f"{base}#committee-{s[1]['ci']}")
+        t = await until("""id => { const d = document.querySelector(`[data-sid="${id}"] .smyd`); if (d) d.open = true; else document.querySelector('.schedbox .sched:last-of-type + .morebtn')?.click(); return d?.querySelector('.smy .lbsl')?.textContent }""", s[0])
+        if not t or s[1]["lob"][0]["n"] not in t:
+            bad.append(f"session {s[0]} does not show its lobbyists: {str(t)[:80]}")
+        if not await until("() => document.querySelector('#cmtBody .lbcm li')?.textContent"):
+            bad.append(f"committee {s[1]['ci']} does not show its lobbyists")
+    if errs:
+        bad.append(f"the lobbyists' page: {errs}")
+    await pg.close()
+
+
 async def long_lists(br, base, D, bad):
     """A long list shows its beginning, and its button brings the rest, all of it and nothing twice."""
     now, old = D["now"]["knesset"], str(int(D["now"]["knesset"]) - 1)
@@ -380,7 +528,7 @@ async def main():
         local = glob.glob(os.path.expanduser("~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell"))
         br = await p.chromium.launch(executable_path=local[0] if local else None)
         await answers(br, base, D, bad)
-        await asyncio.gather(agenda(br, base, bad), every_width(br, base, D, bad), summaries(br, base, D, bad), long_lists(br, base, D, bad), quick_cards(br, base, D, bad), card_beside(br, base, D, bad))
+        await asyncio.gather(agenda(br, base, bad), every_width(br, base, D, bad), summaries(br, base, D, bad), lobbyists(br, base, bad), long_lists(br, base, D, bad), quick_cards(br, base, D, bad), card_beside(br, base, D, bad))
         await fits(br, base, routes, bad)
         await br.close()
         try:   # Firefox lays some things out differently

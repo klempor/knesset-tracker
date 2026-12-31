@@ -20,15 +20,16 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg?v=65a3ae16e8" type="image/svg+xml">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="assets/app.css?v=f947fd8424">
-<link rel="preload" href="assets/shell.js?v=78d8493a45" as="script">
-<link rel="preload" href="assets/app.js?v=4516ab0cc3" as="script">
+<link rel="stylesheet" href="assets/app.css?v=357c22cf49">
+<link rel="preload" href="assets/shell.js?v=275ca28252" as="script">
+<link rel="preload" href="assets/app.js?v=d0b43ecbd5" as="script">
 <!-- in the order a slow line should bring them: the code, the first data, the letters, the faces -->
 <link rel="preload" href="d/core.json?v=efae372606" as="fetch" crossorigin id="dCore">
 <link rel="preload" href="assets/fonts/heebo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/now.webp?v=35fb42f881" as="image" fetchpriority="low" id="dFaces">
 <meta id="dMore" content="d/more.json?v=6c9fb9fe12">
-<meta id="dExtra" content="assets/extra.js?v=392fa7e070">
+<meta id="dExtra" content="assets/extra.js?v=f8324f7d7c">
+<meta id="dLobby" content="assets/lobby.js?v=8faec1e289">
 </head>
 <body>
 <a class="skip" href="#main">דלגו לתוכן</a>
@@ -46,6 +47,7 @@
     <a href="#schedule" data-r="schedule">לו"ז</a>
     <details class="morenav" id="moreNav"><summary data-r="more">עוד</summary><div class="menu">
       <a href="#insights" data-r="insights"><b>תובנות</b><small>מי מורד, מי משתף פעולה, ומתי מצביעים</small></a>
+      <a href="#lobbyists" data-r="lobbyists"><b>שדלנות</b><small>מי מייצג את מי, ובאילו ועדות ישבו</small></a>
       <a href="#compare" data-r="compare"><b>השוואה</b><small>שני חברי כנסת זה מול זה</small></a>
       <a href="#press" data-r="press"><b>לעיתונאים ולארגונים</b><small>הורדת נתונים, הטמעה, שיתופי פעולה</small></a>
       <a href="#method" data-r="method"><b>איך מודדים</b><small>השיטה, המקורות והמגבלות</small></a>
@@ -271,6 +273,12 @@
   <div class="insg" id="insBody"></div>
 </div></section>
 
+<!-- ============ LOBBYISTS ============ -->
+<section class="view page" id="v-lobbyists" hidden><div class="wrap">
+  <div class="ph"><div><h1>שדלנות</h1><p class="sub">מי מורשה לפעול בכנסת בשם אחרים, ואת מי הם מייצגים.</p></div></div>
+  <div id="lbBody"></div>
+</div></section>
+
 <!-- ============ PRESS ============ -->
 <section class="view page" id="v-press" hidden><div class="wrap">
   <div class="press-hero"><p class="kick">לעיתונאים, חוקרים וארגוני שקיפות</p><h1>הנתונים שלכם. בחינם. בלי הרשמה.</h1><p>האתר נבנה כדי שכל אחד יוכל לבדוק את נבחרי הציבור. כל הנתונים פתוחים להורדה, להטמעה ולציטוט. מצאתם טעות? רוצים לשתף פעולה? נשמח לשמוע.</p></div>
@@ -298,6 +306,7 @@
     <li><b>נוכחות במשכן</b>: הכנסת מפרסמת בזמן אמת מי נמצא בבניין, אבל לא שומרת היסטוריה. האתר דוגם את הלוח הזה בעצמו כל 15 דקות, מ-07:00 עד חצות בימים א'–ה', ובונה ממנו שעות. יום נספר רק אם הדגימות מכסות את רובו; יום שלא נמדד לא נספר לאף אחד כהיעדרות. הנתונים מ-11.11.2026 עד 24.12.2026, לפני שהדגימה שלנו פעלה באופן מלא, נלקחו פעם אחת מהמעקב של <a href="https://zmanknesset.co.il" target="_blank" rel="noopener">זמן כנסת</a>; בתקופה הזו יום אחד נספר לכל היותר כ-16 שעות, כי לפעמים היציאה לא דווחה. הרכיב נכנס לציון אחרי שלושה שבועות של ימים שנמדדו, ורק בכנסת הנוכחית. <span id="mPres"></span></li>
     <li><b>ימי נוכחות מתועדת</b>: ימים שבהם לחבר הכנסת יש רישום רשמי: הצבעה במליאה על חוק, או הופעה ברשימת הנוכחים בפרוטוקול של ועדה. הנתון קיים מתחילת הכנסת ה-25. הוא מוצג לידיעה ואינו חלק מהציון, כי ההצבעות והוועדות כבר נספרות בו.</li>
     <li><b>סדר היום</b>: ישיבות המליאה והוועדות, הנושאים וההצבעות ממאגר הכנסת ומהיומן שבאתר הכנסת, נבדקים כל חצי שעה בימי עבודה. מי נואם עכשיו ועל מה: ישירות מאתר הכנסת, בזמן שהדף פתוח.</li>
+    <li id="mLobby"><b>שדלנים</b>: <a href="#lobbyists">רשימת השדלנים</a> והלקוחות שלהם מאתר הכנסת, מוצלבת עם רשימות המוזמנים בפרוטוקולים של הוועדות. אדם מוצג כשדלן רק אם הפרוטוקול קורא לו כך, אם הוא אמר זאת בעצמו, או אם שמו ברשימה והוא בא מטעם לקוח או חברה שרשומים אצלו. החלוקה של הלקוחות לתחומים היא של האתר, ומי שלא זיהינו את תחומו מופיע תחת "אחרים". שם זהה לבדו לא מספיק, וליד כל הופעה כתוב איך זוהתה. הכנסת מפרסמת רק את הרשימה של היום, ולכן מי שרשום היום לא בהכרח היה שדלן בזמן ישיבה ישנה, ומי שהוצג כשדלן ואינו ברשימה אולי היה רשום אז. לפעמים גם הרישום בפרוטוקול שגוי. מי שנכח ולא נרשם בפרוטוקול חסר כאן, וגם פגישות מחוץ לוועדות לא מתועדות. נציג שהגיע מהארגון עצמו לא מסומן כשדלן, גם אם לארגון יש שדלן. שדלנות היא עיסוק חוקי ומוסדר, וההופעה כאן אינה טענה לפסול.</li>
     <li><b>מה היה בישיבה</b>: מחושב ישירות מהפרוטוקול הרשמי המלא. המספרים נספרים והמשפטים הם ציטוטים מילה במילה, שנבחרים לפי כלל קבוע: תחילת הנאום הארוך ביותר של כל חבר כנסת, ובוועדות גם דברי הפתיחה והסיום של היו"ר. החלק של כל דובר נמדד במספר המילים שאמר. פרוטוקול מליאה מתפרסם בדרך כלל באותו ערב, ופרוטוקול ועדה אחרי כשבועיים.</li>
     <li><b>תובנות</b>: מחושבות מההצבעות על חוקים (טרומית, ראשונה ושלישית) ומרשימות היוזמים. הצבעה נגד הסיעה נספרת רק כשלפחות שלושה מחבריה הצביעו ושני שלישים מהם הצביעו יחד; הימנעות לא נספרת. "הסכמה" היא חלק ההצבעות הזהות מתוך אלה ששניהם הצביעו בהן. הצעה משותפת היא הצעה ששניהם היו יוזמים שלה כשהוגשה.</li>
     <li><b>מושבים במליאה ותמונות</b>: המושב והתמונה הרשמית של כל חבר כנסת, כפי שהם מופיעים באתר הכנסת. כשהכנסת רושמת אותו מושב לשני ח"כים, הוא ניתן למי שהסיעה שלו יושבת סביבו, ומי שנשאר בלי מושב מוצג ליד הסיעה שלו כ"מושב משוער". השרים מוצבים סביב שולחן הממשלה לפי הסדר הרשמי של הממשלה, כי תרשים המושבים של הכנסת מתעדכן רק שבועות אחרי הקמת ממשלה. בממשלות קודמות (בארכיון) השרים מסודרים לפי הוותק בממשלה, כי הסדר הרשמי של אז אינו במאגר, ושרים שמעולם לא היו חברי כנסת חסרים, כי אינם במאגר חברי הכנסת.</li>
@@ -377,7 +386,7 @@
 
 <footer class="foot"><div class="wrap cols">
   <div><b style="font:800 24px var(--sans)">מפקח הנבחרים</b><p>אתר שקיפות עצמאי שעוקב אחרי העבודה של חברי הכנסת, השרים והמפלגות, לפי הנתונים הרשמיים של הכנסת. האתר אינו מטעם הכנסת ואינו מביע עמדה פוליטית.</p><p>עודכן לאחרונה: <b id="upd"></b></p></div>
-  <div><b>באתר</b><ul><li><a href="#home">דף הבית</a></li><li><a href="#plenum">המליאה</a></li><li><a href="#government">הממשלה</a></li><li><a href="#mks">חברי הכנסת</a></li><li><a href="#parties">מפלגות</a></li><li><a href="#rankings">דירוגים</a></li><li><a href="#committees">ועדות</a></li></ul></div>
+  <div><b>באתר</b><ul><li><a href="#home">דף הבית</a></li><li><a href="#plenum">המליאה</a></li><li><a href="#government">הממשלה</a></li><li><a href="#mks">חברי הכנסת</a></li><li><a href="#parties">מפלגות</a></li><li><a href="#rankings">דירוגים</a></li><li><a href="#committees">ועדות</a></li><li><a href="#lobbyists">שדלנות</a></li></ul></div>
   <div><b>על הנתונים</b><ul><li><a href="#method">איך מודדים</a></li><li><a href="#press">לעיתונאים ולארגונים</a></li><li><a href="data.json" download>הורדת כל הנתונים (JSON)</a></li><li><a href="https://main.knesset.gov.il/Activity/Info/pages/databases.aspx" rel="noopener">מאגרי המידע של הכנסת</a></li></ul></div>
 </div></footer>
 
@@ -388,7 +397,7 @@
   <a href="#rankings" data-r="rankings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>דירוגים</a>
   <button type="button" id="tabMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>עוד</button>
 </nav>
-<script src="assets/shell.js?v=78d8493a45"></script>
-<script src="assets/app.js?v=4516ab0cc3" defer></script>
+<script src="assets/shell.js?v=275ca28252"></script>
+<script src="assets/app.js?v=d0b43ecbd5" defer></script>
 </body>
 </html>

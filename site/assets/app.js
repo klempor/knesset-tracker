@@ -641,9 +641,11 @@ function gates() {
     + (ARCH() ? G('#k' + NOW.knesset + '/home', 'sm', 'חזרה להווה', `הכנסת ה-${NOW.knesset}`, 'הכנסת הנוכחית, הממשלה שלה והנתונים שמתעדכנים כל יום.', '') : G('#committees', 'sm', `${(NOW.committees || []).filter(c => c.members.length).length} ועדות`, 'הוועדות', nx ? `הישיבה הבאה: ${esc(nx.c.name)}, ${esc(dtt(nx.x.start))}` : 'מי יושב בכל ועדה ומה על סדר היום.', ''))
     + (ARCH() ? '' : G('#schedule', 'sm', 'היום והשבוע', 'הלו"ז', 'כל ישיבות המליאה והוועדות על לוח אחד, ומה קורה עכשיו.', ''))
     + G('#insights', 'sm', 'מאחורי ההצבעות', 'תובנות', 'מי הצביע נגד הסיעה שלו, מי עובד עם הצד השני, ההצבעות הצמודות ומתי הכנסת באמת עובדת.', '')
+    + G('#lobbyists', 'sm', 'מי מייצג את מי', 'שדלנות', 'השדלנים הרשומים בכנסת, הלקוחות שלהם, ובאילו דיונים בוועדות ישבו.', '')
     + G('#compare', 'sm', 'זה מול זה', 'השוואה', 'בחרו שני חברי כנסת או שרים, ושתפו את ההשוואה בקישור.', '')
     + (ARCH() ? '' : G('#press', 'sm', 'נתונים פתוחים', 'לעיתונאים ולארגונים', 'הורדת כל הנתונים, הטמעת כרטיס בכתבה, ושיתופי פעולה.', '')
     + G('#method', 'sm', 'שקיפות', 'איך מודדים', 'איך מחושב הציון, מאיפה מגיע כל נתון, ומה המגבלות.', ''));
+  const sm = $$('#gates .gate.sm'); if (sm.length % 3 === 1) sm[sm.length - 1].classList.add('alone');   // the last row is one card
   cabinet($('#gateCab'), true);
   nowPanel();
   if (!$('#homeFind').dataset.done) $('#homeFind').dataset.done = 1, suggest($('#homeFind'), $('#homeSugg'), q => {
@@ -1451,12 +1453,14 @@ const DL = {
   mks: () => download(`knesset-members-${D.generated}.csv`, csv([['מזהה כנסת', 'שם', 'סיעה', 'קואליציה/אופוזיציה', 'מקום במליאה', 'תפקיד', 'ציון כנסת 25', 'מקום', 'מתוך', 'השתתפות בהצבעות כנסת 25 %', 'הצעות חוק כנסת 25', 'חוקים כנסת 25', 'שאילתות כנסת 25', 'השתתפות בהצבעות כנסת 26 %', 'הצעות חוק כנסת 26', 'דוא"ל', 'טלפון'], ...P.filter(p => NM[p.id]).map(p => { const m = NM[p.id], a = p.k['25'], b = p.k['26']; return [p.id, p.name, m.faction, sideLabel(m), seatText(m), roleLine(p), a?.score ?? '', a?.rank ?? '', a?.of ?? '', a?.voteRate ?? '', a?.bills.init ?? '', a?.bills.law ?? '', a?.queries.n ?? '', b?.voteRate ?? '', b?.bills.init ?? '', p.contact?.email || '', p.contact?.phone || ''] })])),
   k25: () => download(`knesset-25-${D.generated}.csv`, csv([['מזהה כנסת', 'שם', 'סיעה', 'מסלול', 'ציון', 'מקום', 'מתוך', 'ימי כהונה', 'השתתפות בהצבעות %', 'הצבעות', 'מתוך הצבעות', 'הצעות חוק', 'טרומית', 'ראשונה', 'חוקים', 'שאילתות', 'הצעות לסדר', 'ועדות'], ...P.filter(p => p.k['25']).map(p => { const x = p.k['25']; return [p.id, p.name, x.faction, x.track, x.score ?? '', x.rank ?? '', x.of ?? '', x.mkDays, x.voteRate ?? '', x.votesIn, x.votesHeld, x.bills.init, x.bills.prelim, x.bills.first, x.bills.law, x.queries.n, x.motions.n, x.committees.length] })])),
   exp: () => download(`knesset-expenses-${D.generated}.csv`, csv([['מזהה כנסת', 'שם', 'תקופה', 'סה"כ ₪', 'רכישות', 'מקום', 'מתוך'], ...P.flatMap(p => (p.expenses || []).map(e => [p.id, p.name, e.period, e.total, e.n ?? '', e.rank ?? '', e.of ?? '']))])),
+  lob: async () => { const X = await lobby(); await X.load(); download(`lobbyists-${D.generated}.csv`, csv([['מספר באתר הכנסת', 'שם', 'חברה', 'חבר בגוף בוחר של', 'לקוח'], ...X.rows().flatMap(x => x.c.map(c => [x.id, x.n, x.f || 'עצמאי', x.party || '', c]))])) },
+  lobs: async () => { const X = await lobby(); await X.load(); download(`lobbyists-sessions-${D.generated}.csv`, csv([['ישיבה', 'כנסת', 'תאריך', 'ועדה', 'נושא', 'שם ברשימת השדלנים', 'שם בפרוטוקול', 'תפקיד בפרוטוקול', 'איך זוהה', 'לקוח', 'מילים', 'פרוטוקול'], ...X.all().flatMap(s => s.lob.map(a => [s.id, s.k, s.d.slice(0, 10), s.cn, s.t.map(t => t[0]).join(' | '), a.id ? X.name(a) : '', a.n, a.r || '', X.why(a), a.c || '', a.w ?? '', s.doc]))])) },
   gov: () => download(`government-${D.generated}.csv`, csv([['מזהה כנסת', 'שם', 'תפקידים', 'סיעה', 'חבר/ת כנסת', 'מאז', 'טלפון לשכה'], ...GOV.map(g => [g.pid, g.name, (g.titles || [g.roles]).join(' · '), g.faction || '', g.isMk ? 'כן' : 'לא', g.since, (D.government || []).find(x => x.pid === g.pid)?.phone || ''])])),
 };
 function pressPage(pid) {
   $('#dlSub').textContent = `כל הנתונים עודכנו ב-${dt(D.generated)}. הקבצים בעברית ונפתחים ישירות באקסל.`;
-  $('#dl').innerHTML = [['mks', 'CSV', 'חברי הכנסת המכהנים', 'סיעה, מושב, תפקיד, ציונים ופרטי קשר'], ['k25', 'CSV', 'הכנסת ה-25: כל המדדים', 'ציון, הצבעות, חקיקה ופיקוח לכל חבר כנסת'], ['exp', 'CSV', 'הוצאות לשכה', 'כל התקופות שהכנסת פרסמה'], ['gov', 'CSV', 'חברי הממשלה', 'תפקידים, סיעה וטלפון לשכה']].map(([k, ic, b, s]) => `<button type="button" data-dl="${k}"><span class="ic">${ic}</span><span><b>${b}</b><small>${s}</small></span></button>`).join('') + `<a href="data.json" download><span class="ic">JSON</span><span><b>כל הנתונים</b><small>הקובץ המלא שהאתר בנוי ממנו (${fmt(P.length, 0)} אנשים)</small></span></a>`;
-  $$('#dl [data-dl]').forEach(b => b.onclick = async () => { b.classList.add('pend'); try { if (!MORE) await loadMore(); DL[b.dataset.dl]() } catch (e) { toast('ההורדה לא הצליחה, נסו שוב') } b.classList.remove('pend') });
+  $('#dl').innerHTML = [['mks', 'CSV', 'חברי הכנסת המכהנים', 'סיעה, מושב, תפקיד, ציונים ופרטי קשר'], ['k25', 'CSV', 'הכנסת ה-25: כל המדדים', 'ציון, הצבעות, חקיקה ופיקוח לכל חבר כנסת'], ['exp', 'CSV', 'הוצאות לשכה', 'כל התקופות שהכנסת פרסמה'], ['gov', 'CSV', 'חברי הממשלה', 'תפקידים, סיעה וטלפון לשכה'], ['lob', 'CSV', 'שדלנים ולקוחות', 'מי רשום כשדלן, באיזו חברה ובשם מי'], ['lobs', 'CSV', 'שדלנים בוועדות', 'כל הופעה שזוהתה, ואיך זוהתה']].map(([k, ic, b, s]) => `<button type="button" data-dl="${k}"><span class="ic">${ic}</span><span><b>${b}</b><small>${s}</small></span></button>`).join('') + `<a href="data.json" download><span class="ic">JSON</span><span><b>כל הנתונים</b><small>הקובץ המלא שהאתר בנוי ממנו (${fmt(P.length, 0)} אנשים)</small></span></a>`;
+  $$('#dl [data-dl]').forEach(b => b.onclick = async () => { b.classList.add('pend'); try { if (!MORE) await loadMore(); await DL[b.dataset.dl]() } catch (e) { toast('ההורדה לא הצליחה, נסו שוב') } b.classList.remove('pend') });
   $('#cite').innerHTML = `<b>${SITE.name}</b>, לפי נתוני הכנסת הרשמיים, עודכן ב-${dt(D.generated)}. <span class="sub">מומלץ לצרף קישור לדף של חבר הכנסת באתר, כדי שהקוראים יוכלו לבדוק בעצמם.</span>`;
   $('#partnerBox').innerHTML = `<ul style="margin:0;padding-inline-start:20px;display:grid;gap:6px"><li><b>שיתוף נתונים:</b> גישה לנתונים הגולמיים ולסקריפטים שבונים אותם.</li><li><b>תחקירים משותפים:</b> הצלבת הנתונים עם מאגרים של ארגונים וכלי תקשורת.</li><li><b>מדדים חדשים:</b> הצעות למדדים נוספים שכדאי למדוד.</li><li><b>תיקונים:</b> מצאתם טעות? נתקן ונפרסם את התיקון.</li></ul>${SITE.contact ? `<p style="margin:16px 0 0"><a class="btn dark" href="mailto:${esc(SITE.contact)}">${IC.email}${esc(SITE.contact)}</a></p>` : ''}`;
   const setEmb = id => { const p = BY[id]; if (!p) return; const u = pageUrl('#embed-' + id); $('#embCode').textContent = `<iframe src="${u}" title="${p.name} – ${SITE.name}" width="420" height="330" style="border:0;max-width:100%" loading="lazy"></iframe>`; $('#embPrev').src = location.pathname + '#embed-' + id; $('#embPick').placeholder = p.name };
@@ -1482,7 +1486,7 @@ function palette() {
   if ($('.palette')) return; const md = document.createElement('div'); md.className = 'modal palette';
   md.innerHTML = `<div class="mb" role="dialog" aria-modal="true" aria-label="חיפוש"><input type="search" placeholder="חפשו חבר כנסת, שר, מפלגה או ועדה…" aria-label="חיפוש" autocomplete="off"><div class="res"></div><div class="hint">↑↓ לבחירה · Enter לפתיחה · Esc לסגירה</div></div>`;
   document.body.append(md); const inp = $('input', md), res = $('.res', md); let items = [], idx = 0;
-  const pages = [['דף הבית', '#home'], ['הכנסת: המליאה', '#plenum'], ['הממשלה', '#government'], ['חברי הכנסת', '#mks'], ['הסיעות', '#parties'], ['דירוגים', '#rankings'], ['השוואה', '#compare'], ['תובנות', '#insights'], ['ועדות', '#committees'], ['לו"ז הכנסת: היום והשבוע', '#schedule'], ['לעיתונאים', '#press'], ['איך מודדים', '#method']];
+  const pages = [['דף הבית', '#home'], ['הכנסת: המליאה', '#plenum'], ['הממשלה', '#government'], ['חברי הכנסת', '#mks'], ['הסיעות', '#parties'], ['דירוגים', '#rankings'], ['השוואה', '#compare'], ['תובנות', '#insights'], ['שדלנות: מי מייצג את מי', '#lobbyists'], ['ועדות', '#committees'], ['לו"ז הכנסת: היום והשבוע', '#schedule'], ['לעיתונאים', '#press'], ['איך מודדים', '#method']];
   const draw = () => { const q = inp.value.trim(); items = [];
     if (!q) items = pages.map(([l, h]) => ({ h, html: `<span class="av sm" style="--c:var(--n6)">↵</span><span><b>${l}</b></span>` }));
     else { P.filter(p => p.name.includes(q)).slice(0, 8).forEach(p => items.push({ h: '#mk-' + p.id, html: `${av(p, 'sm')}<span><b>${esc(p.name)}</b><small>${esc(curFaction(p))}${NM[p.id] ? ' · מכהן/ת' : ''}${roleLine(p) ? ' · ' + esc(roleLine(p).split(' · ')[0]) : ''}</small></span>` }));
@@ -1511,7 +1515,7 @@ function animate(root) { if (!root) return; $$('.rv:not(.vis)', root).forEach(el
 let homeDone = false, plenDone = false;
 function menuSheet() {
   if ($('.menusheet')) return; const md = document.createElement('div'); md.className = 'modal menusheet';
-  md.innerHTML = `<div class="mb" role="dialog" aria-modal="true" aria-label="תפריט"><button class="close" type="button" aria-label="סגירה">✕</button><h3>לאן?</h3><div class="mlinks">${[['#home', 'דף הבית'], ['#plenum', 'הכנסת'], ['#government', 'הממשלה'], ['#mks', 'חברי הכנסת'], ['#parties', 'הסיעות'], ['#rankings', 'דירוגים'], ['#committees', 'ועדות'], ['#schedule', 'לו"ז'], ['#insights', 'תובנות'], ['#compare', 'השוואה'], ['#press', 'לעיתונאים ולארגונים'], ['#method', 'איך מודדים']].map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}</div><button class="btn dark" type="button" data-s>חיפוש</button></div>`;
+  md.innerHTML = `<div class="mb" role="dialog" aria-modal="true" aria-label="תפריט"><button class="close" type="button" aria-label="סגירה">✕</button><h3>לאן?</h3><div class="mlinks">${[['#home', 'דף הבית'], ['#plenum', 'הכנסת'], ['#government', 'הממשלה'], ['#mks', 'חברי הכנסת'], ['#parties', 'הסיעות'], ['#rankings', 'דירוגים'], ['#committees', 'ועדות'], ['#schedule', 'לו"ז'], ['#insights', 'תובנות'], ['#lobbyists', 'שדלנות'], ['#compare', 'השוואה'], ['#press', 'לעיתונאים ולארגונים'], ['#method', 'איך מודדים']].map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}</div><button class="btn dark" type="button" data-s>חיפוש</button></div>`;
   document.body.append(md); const close = () => md.remove();
   md.addEventListener('click', e => { if (e.target === md || e.target.closest('.close') || e.target.closest('a')) close(); if (e.target.closest('[data-s]')) { close(); palette() } });
 }
@@ -1575,8 +1579,10 @@ function draw({ era, v, arg, tab }) {
     // the sessions as they are now, over the ones of this morning's data
     const c = !ARCH() && (NOW.committees || []).find(x => String(x.id) === String(arg)), was = c && JSON.stringify(c.sessions);
     if (c) extra().then(X => X.sessions(c)).then(s => { c.sessions = s; if (JSON.stringify(s) !== was) putSched(c); return extra() }).then(X => X.deco($('#cmtBody'))).catch(() => { }) }
+  if (v === 'committee') { const n = ASK, k = KN(); lobby().then(X => X.committee(arg, k)).then(h => { if (h && n === ASK) $('#cmtBody').insertAdjacentHTML('beforeend', h) }).catch(() => { }) }
   if (v === 'schedule') { document.title = `הלו"ז של הכנסת · ${SITE.name}`; const n = ASK; extra().then(X => n === ASK && X.schedule($('#schBox'), arg)).catch(() => loadFailed($('#v-schedule .wrap'))) }
   if (v === 'insights') { $('#insH').textContent = `תובנות על הכנסת ה-${KN()}`; const n = ASK; extra().then(X => n === ASK && X.insights($('#insBody'))).catch(() => loadFailed($('#v-insights .wrap'))) }
+  if (v === 'lobbyists') { document.title = `שדלנות בכנסת · ${SITE.name}`; const n = ASK; lobby().then(X => n === ASK && X.page($('#lbBody'), arg)).then(t => { if (t && n === ASK) document.title = `${t} · ${SITE.name}` }).catch(() => loadFailed($('#v-lobbyists .wrap'))) }
   if (v === 'press') pressPage(+arg || null);
   if (v === 'method') method();
   if (v === 'embed') embed(+arg);
@@ -1604,11 +1610,13 @@ const loadMore = quiet => MOREP ||= getData($('#dMore').content, 2, quiet === tr
   if (homeDone) homeSections(), animate($('#v-home'));
 }).catch(e => { MOREP = null; throw e });
 // the agendas and the insights are a script of their own (assets/extra.js), fetched when first needed
-let XP = null;
-const extra = () => XP ||= new Promise((ok, no) => {
-  window.APP = { $, $$, esc, fmt, dt, av, plogo, gx, heat, clamp, now: nowIL, billUrl, httpsU, safeUrl, person: id => BY[id], people: () => P, fcol, getData, pager, KN, ARCH, go, nowK: () => NOW.knesset };
-  const s = document.createElement('script'); s.src = $('#dExtra').content; s.onload = () => ok(window.EXTRA); s.onerror = () => { XP = null; s.remove(); no(new Error('extra.js')) }; document.head.append(s);
+let XP = null, LP = null;
+const part = (meta, name) => new Promise((ok, no) => {
+  window.APP ||= { $, $$, esc, fmt, dt, av, plogo, gx, heat, clamp, now: nowIL, billUrl, httpsU, safeUrl, person: id => BY[id], people: () => P, fcol, getData, pager, KN, ARCH, go, nowK: () => NOW.knesset };
+  const s = document.createElement('script'); s.src = $(meta).content; s.onload = () => ok(window[name]); s.onerror = () => { s.remove(); no(new Error(name)) }; document.head.append(s);
 });
+const extra = () => XP ||= part('#dExtra', 'EXTRA').catch(e => { XP = null; throw e });
+const lobby = () => LP ||= part('#dLobby', 'LOBBY').catch(e => { LP = null; throw e });   // the lobbyists' page
 async function load() {
   D = await getData($('#dCore').getAttribute('href'));
   P = D.people; P.forEach(p => BY[p.id] = p); PARTY = D.parties; NOW = D.now;
