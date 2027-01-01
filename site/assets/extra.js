@@ -19,11 +19,11 @@ window.EXTRA = (() => {
   // ---------------------------------------------------------------- the day's agenda
   let DAY = null, DAYT = 0, SPEAK = null, timer = 0;
   async function load() {
-    if (!DAY || Date.now() - DAYT > 6e5) { [DAY, SUMS] = await Promise.all([getData('d/day.json', 2, { cache: 'no-cache' }), getData('d/s/index.json', 1, { cache: 'no-cache' }).then(L => { PLS = L.pl; LOB = L.lob || {}; return new Set(L.ids) }).catch(() => new Set())]); DAYT = Date.now() }
+    if (!DAY || Date.now() - DAYT > 6e5) { [DAY, SUMS] = await Promise.all([getData('d/day.json', 2, { cache: 'no-cache' }), getData('d/s/index.json', 1, { cache: 'no-cache' }).then(L => { PLS = L.pl; LOB = L.lob || {}; OUTS = L.out || {}; return new Set(L.ids) }).catch(() => new Set())]); DAYT = Date.now() }
     return DAY;
   }
   // ---- what happened in a session: d/s/<id>.json (pipeline/protocols.py), fetched when it is opened
-  let SUMS = new Set(), PLS = [], LOB = {};
+  let SUMS = new Set(), PLS = [], LOB = {}, OUTS = {};
   const facOf = p => p.k[KN()]?.faction || '';
   const lnk = p => `<a href="#mk-${p.id}">${esc(p.name)}</a>`;
   const ppl = ids => ids.map(id => people().find(p => p.id === id)).filter(Boolean);
@@ -34,19 +34,45 @@ window.EXTRA = (() => {
     return `<li>${r ? `<em class="${r[0]}">${r[1]}</em>` : ''}<div><p>${esc([of, v.t].filter(Boolean).join(' · ') || (v.say ? '' : 'הצבעה'))}</p>${v.say ? `<q>${esc(v.say)}</q>` : ''}${nn ? `<small>${nn}${v.roll ? ' · הצבעה שמית' : ''}</small>` : ''}</div></li>`;
   }
   const more = (L, n, name, tag) => L.length > n + 1 ? `<${tag}>${L.slice(0, n).join('')}</${tag}><details class="smym"><summary>${name(L.length - n)}</summary><${tag}>${L.slice(n).join('')}</${tag}></details>` : `<${tag}>${L.join('')}</${tag}>`;
-  // who was there on behalf of others (pipeline/lobbyists.py). A body that has a lobbyist is not one itself:
-  // its own people are only counted, in a list of their own
+  // who was there on behalf of others (pipeline/lobbyists.py). Only lobbyists who came: that a body whose own
+  // people were there also has a lobbyist somewhere says nothing about this session (it is on the lobbyists' pages)
   const WHY = { label: () => 'הוצג/ה כשדלן/ית בפרוטוקול', client: a => `ברשימת השדלנים, והגיע/ה מטעם לקוח ${a.cf ? 'של החברה' : 'רשום'}: ${a.c}`, firm: () => 'ברשימת השדלנים, ושם חברת השדלנות מופיע בפרוטוקול', hand: () => 'ברשימת השדלנים, והזהות נבדקה ידנית', said: () => 'ברשימת השדלנים, וכך הציג/ה את עצמו/ה בדיון' };
   const TRADE = /(^|[^א-ת])[והל]?(שת?דל"?(ן|נית|נ(?=\/))|שלדן|שלדנית|לוביסטי?ת?)(?![א-ת])|לובינג/;
   const lobHTML = J => !J.lob ? '' : `<h5>שדלנים בישיבה</h5>${J.lob.length ? `<ul class="lbsl">${J.lob.map(a => `<li><p class="lbh">${a.id ? `<a class="lbn" href="#lobbyists-${esc(a.id)}">${esc(a.n)}</a>` : `<b class="lbn">${esc(a.n)}</b>`}<small>${esc(a.r || 'בפרוטוקול מופיע שם בלבד')}</small></p><p class="lbm">${a.lab || TRADE.test(a.r || '') ? '' : `<span class="chip lbun">${a.self ? 'לא צוין ברשימת הנוכחים, נאמר בדיון' : 'לא צוין שמדובר בשדלן/ית'}</span>`}<span>${a.w ? `${a.w === 1 ? 'מילה אחת' : `${fmt(a.w, 0)} מילים`}` : 'לא דיבר/ה לפי הפרוטוקול'}</span></p>${a.q ? `<q>${esc(a.q)}</q>` : ''}<p class="lby">${esc(WHY[a.ev]?.(a) || '')}</p></li>`).join('')}</ul>` : '<p class="lby">לא זוהו שדלנים ברשימת הנוכחים.</p>'}
-      ${J.rep?.length ? `<details class="smym"><summary>${J.rep.length === 1 ? 'ארגון אחד שנציגיו נכחו מיוצג גם על ידי שדלנים' : `${J.rep.length} ארגונים שנציגיהם נכחו מיוצגים גם על ידי שדלנים`}</summary><ul class="lbrep">${J.rep.map(r => `<li><b>${esc(r.o)}</b><small>${r.by.map(([f]) => `<a href="#lobbyists-${encodeURIComponent(f)}">${esc(f)}</a>`).join(' · ')}</small></li>`).join('')}</ul><p class="lby">הנציגים עצמם הגיעו מהארגון, ואינם שדלנים.</p></details>` : ''}
       <p class="lby"><a href="#lobbyists">מי השדלנים ואיך הם מזוהים ←</a></p>`;
+  // who was called to order, warned and sent out (pipeline/order.py), in the chair's words. A name that nobody
+  // said, and that is known only from the order of the speakers, is marked so
+  const many = (n, one, two, some) => n === 1 ? one : n === 2 ? two : `${fmt(n, 0)} ${some}`;
+  const mate = (x, r) => { const p = typeof x === 'number' && people().find(q => q.id === x); return p ? lnk(p) : `<b class="lbn">${esc(typeof x === 'number' ? 'חבר/ת כנסת' : x)}</b>${r ? ` <small>${esc(r)}</small>` : ''}` };
+  const chairN = x => { const p = typeof x === 'number' && people().find(q => q.id === x); return p ? p.name : typeof x === 'string' ? x : '' };
+  const times = n => many(n, 'פעם אחת', 'פעמיים', 'פעמים');
+  const callsOf = (c, w) => [c ? many(c, 'קריאה אחת לסדר', 'שתי קריאות לסדר', 'קריאות לסדר') : '', w ? many(w, 'אזהרה אחת', 'שתי אזהרות', 'אזהרות') : ''].filter(Boolean).join(' · ');
+  const outMeta = e => [e.h || e.k === 'halt' ? (e.m ? `הפסקה של ${many(e.m, 'דקה', 'שתי דקות', 'דקות')}` : 'הפסקה') : e.m ? (e.m === 60 ? 'לשעה' : e.m === 1 ? 'לדקה' : e.m === 2 ? 'לשתי דקות' : `ל-${e.m} דקות`) : '', e.seen ? 'הפרוטוקול מתעד את היציאה' : ''].filter(Boolean).join(' · ');
+  // the exchange as the protocol has it: who spoke, who cut in, and the chair's order at its end. me: whom it is about
+  const line = (w, t, f, me) => `<li class="${f === 3 ? 'tk-o' : me ? 'tk-me' : f === 1 ? 'tk-c' : ''}"><p class="tk-w"><b>${esc(typeof w === 'number' && w ? chairN(w) || 'חבר/ת כנסת' : w || 'קריאה, לא נרשם של מי')}</b>${f === 1 || f === 3 ? '<small>ניהול הישיבה</small>' : f === 2 && w ? '<small>קריאת ביניים</small>' : ''}</p><p>${esc(t)}</p></li>`;
+  const talk = (e, me) => `${e.bf ? `<p class="lby">עד ההרחקה, באותה ישיבה: ${callsOf(...e.bf)}.</p>` : ''}
+      <ol class="talk">${(e.cx || []).map(([w, t, f]) => line(w, t, f, me != null && w === me)).join('')}${e.un || e.nr ? `<li class="tk-me"><p class="tk-w"><b>${esc(typeof me === 'number' ? chairN(me) : me)}</b></p><p class="lby">${e.un ? 'קרא/ה דברים שלא נרשמו בפרוטוקול.' : 'בפרוטוקול לא כתוב מה נאמר או קרה כאן.'}${e.pv ? ` הדברים האחרונים שכן נרשמו, מוקדם יותר באותה ישיבה: "${esc(e.pv)}"` : ''}</p></li>` : ''}${e.sh > 1 ? `<li class="tk-n">בזמן חילופי הדברים האלה הפרוטוקול רושם ${e.sh} פעמים "קריאות": כמה אנשים צועקים יחד, בלי מי ומה.</li>` : ''}${line(e.by, e.q, 3)}${(e.nx || []).map(([w, t, f]) => line(w, t, f)).join('')}${e.af ? line(me, e.af, 0, 1) : ''}</ol>${e.seen ? '<p class="lby">הפרוטוקול מתעד את היציאה מהאולם.</p>' : ''}`;
+  const haltQ = (e, me) => `${e.cut?.length ? `<p class="lby">מי קטע את הדיון לפני ההפסקה: ${e.cut.map(([x, n]) => `${mate(x)} (${times(n)})`).join(', ')}.</p>` : ''}
+      ${me == null ? '' : `<p class="lby">${e.how === 'count' ? 'ההפסקה נרשמה כאן לפי מספר הקטיעות שלפניה.' : 'ההפסקה נרשמה כאן כי זה מי שהיו"ר התווכח איתו או העיר לו ממש לפניה.'}</p>`}
+      ${talk(e, me)}${e.said ? '' : '<p class="lby">היו"ר לא אמר למה. ההפסקה באה מיד אחרי קריאות לסדר, הרחקה או רצף של קריאות ביניים.</p>'}`;
+  function ordHTML(J) {
+    if (!J.ord) return '';
+    const of = k => J.ord.filter(e => e.k === k), outs = of('out'), halts = of('halt'), T = new Map();
+    let rest = 0;
+    J.ord.forEach(e => { if (e.k !== 'call' && e.k !== 'warn') return; const x = e.how === 'name' ? e.p ?? e.n : null; if (x == null) { rest++; return } const t = T.get(x) || [0, 0, e.r]; t[e.k === 'call' ? 0 : 1]++; T.set(x, t) });
+    const L = outs.map(e => `<li><p class="lbh">${(e.p ?? e.n) != null ? mate(e.p ?? e.n, e.r) : '<b class="lbn">לא ידוע מי</b>'}${outMeta(e) ? ` <small>${outMeta(e)}</small>` : ''}</p><q>${esc(e.q)}</q><details class="inc"><summary>מה קדם להרחקה</summary>${talk(e, e.p ?? e.n)}</details>${e.how === 'turn' ? '<p class="lby">השם לא נאמר. הזיהוי לפי סדר הדוברים.</p>' : e.how ? '' : '<p class="lby">השם לא נאמר, וסדר הדוברים לא מספיק כדי לדעת.</p>'}</li>`);
+    const C = [...T].sort((a, b) => b[1][0] + b[1][1] - a[1][0] - a[1][1]).map(([x, [c, w]]) => `<li>${mate(x)} <small>${callsOf(c, w)}</small></li>`);
+    return `<h5>מי הורחק מהדיון</h5>${L.length ? more(L, 4, n => `עוד ${n} הרחקות`, 'ul').replaceAll('<ul>', '<ul class="lbsl orsl">') : '<p class="lby">לא נרשמה הרחקה.</p>'}
+      ${halts.length ? `<h5>הפסקות בגלל מהומה</h5><ul class="lbsl orsl">${halts.map(e => `<li><p class="lbh">${e.how && !e.gone ? `בעקבות ${mate(e.p ?? e.n)}` : 'בלי אדם אחד שאפשר לייחס לו'} <small>${outMeta(e)}</small></p><q>${esc(e.q)}</q><details class="inc"><summary>מה קדם להפסקה</summary>${haltQ(e, e.how && !e.gone ? e.p ?? e.n : null)}</details></li>`).join('')}</ul>` : ''}
+      ${C.length || rest ? `<details class="smym"><summary>קריאות לסדר ואזהרות: ${fmt(J.ord.length - outs.length - halts.length, 0)}</summary><ul class="lbrep">${C.join('')}</ul>${rest ? `<p class="lby">${C.length ? 'ועוד' : ''} ${many(rest, 'אחת שבה', 'שתיים שבהן', 'שבהן')} השם לא נאמר.</p>` : ''}</details>` : ''}`;
+  }
   function sumHTML(J) {
     const top = Math.max(...J.sp.map(x => x.w), 1), c = J.kind === 'c';
-    const stat = [J.mins ? [span(J.mins), 'משך'] : 0, J.att ? [J.att, 'ח"כים נכחו'] : 0, [J.nsp, 'דוברים'], J.votes.length + (J.minor?.[0] || 0) ? [J.votes.length + (J.minor?.[0] || 0), 'הצבעות'] : ['ללא', 'הצבעות'], J.heckle ? [fmt(J.heckle, 0), 'קריאות ביניים'] : 0].filter(Boolean);
+    const stat = [J.mins ? [span(J.mins), 'משך'] : 0, J.att ? [J.att, 'ח"כים נכחו'] : 0, [J.nsp, 'דוברים'], J.votes.length + (J.minor?.[0] || 0) ? [J.votes.length + (J.minor?.[0] || 0), 'הצבעות'] : ['ללא', 'הצבעות'], J.heckle ? [fmt(J.heckle, 0), 'קריאות ביניים'] : 0, J.ord?.some(e => e.k === 'out') ? [J.ord.filter(e => e.k === 'out').length, 'הרחקות'] : 0].filter(Boolean);
     const say = J.sp.map(x => { const p = x.id && people().find(q => q.id === x.id);
       return `<li>${p ? av(p, 'sm') : '<i class="gst"></i>'}<div><p>${p ? lnk(p) : `<b>${esc(x.n)}</b>`}<small>${esc([x.c && c ? 'ניהל/ה את הישיבה' : '', p ? facOf(p) : x.r || ''].filter(Boolean).join(' · '))}</small><span class="shw"><span class="shr" title="חלק מהמילים שנאמרו"><i style="width:${(x.w / top * 100).toFixed(0)}%"></i></span><b class="shp">${x.w < 1 ? 'פחות מ-1' : fmt(x.w, 0)}%</b></span></p>${x.q ? `<q>${esc(x.q)}</q>` : ''}</div></li>` });
     return `<dl class="sst">${stat.map(([n, l]) => `<div><dd>${n}</dd><dt>${l}</dt></div>`).join('')}</dl>
+      ${ordHTML(J)}
       ${J.open ? `<h5>היו"ר בפתיחה</h5><blockquote><q>${esc(J.open.q)}</q><cite>${esc(J.open.n)}</cite></blockquote>` : ''}
       ${J.items?.length ? `<h5>על מה דיברו</h5><ul class="its">${J.items.map(x => { const P = ppl(x.sp); return `<li><p>${x.t.map(esc).join('<br>')}</p>${P.length ? `<small>${P.slice(0, 6).map(lnk).join(', ')}${P.length > 6 ? ` ועוד ${P.length - 6}` : ''}</small>` : ''}</li>` }).join('')}</ul>` : ''}
       ${J.votes.length || J.minor ? `<h5>מה הוצבע</h5>${more(J.votes.map(voteLi), 6, n => `עוד ${n} הצבעות`, 'ul').replaceAll('<ul>', '<ul class="vts">')}${J.minor ? `<p class="smy-f">${J.minor[0]} הצבעות על הסתייגויות${J.minor[1] ? `, ${J.minor[1]} התקבלו` : ', כולן נדחו'}.</p>` : ''}` : ''}
@@ -56,7 +82,8 @@ window.EXTRA = (() => {
       <p class="smy-n">ציטוטים ונתונים מהפרוטוקול הרשמי. לכל ח"כ: תחילת הנאום הארוך ביותר.${safeUrl(httpsU(J.doc)) ? ` <a href="${esc(httpsU(J.doc))}" target="_blank" rel="noopener">לפרוטוקול המלא ↗</a>` : ''}</p>`;
   }
   const sumBox = id => SUMS.has(id) ? `<div class="smy" data-sum="${id}"><p class="smy-n">טוען…</p></div>` : '';
-  const sumFold = id => SUMS.has(id) ? `<details class="smyd"><summary>מה היה בישיבה?${LOB[id] ? ` <em class="lbtag">${LOB[id] === 1 ? 'שדלן/ית בישיבה' : `${esc(LOB[id])} שדלנים בישיבה`}</em>` : ''}</summary>${sumBox(id)}</details>` : '';
+  const outTag = id => OUTS[id] ? ` <em class="has ortag">${many(OUTS[id], 'הרחקה אחת', 'שתי הרחקות', 'הרחקות')}</em>` : '';
+  const sumFold = id => SUMS.has(id) ? `<details class="smyd"><summary>מה היה בישיבה?${LOB[id] ? ` <em class="lbtag">${LOB[id] === 1 ? 'שדלן/ית בישיבה' : `${esc(LOB[id])} שדלנים בישיבה`}</em>` : ''}${outTag(id)}</summary>${sumBox(id)}</details>` : '';
   const fill = el => el.querySelectorAll?.('[data-sum]').forEach(async b => {
       const id = b.dataset.sum; if (b.dataset.on) return; b.dataset.on = 1;
       try { b.innerHTML = sumHTML(await getData(`d/s/${id}.json`, 2, { cache: 'no-cache' })) } catch (x) { delete b.dataset.on; b.innerHTML = '<p class="smy-n">הסיכום לא נטען. סגרו ופתחו שוב.</p>' }
@@ -65,6 +92,7 @@ window.EXTRA = (() => {
   // the sessions on a committee's own page
   const deco = box => {
     $$('[data-sid]', box).forEach(l => { const id = +l.dataset.sid; if (SUMS.has(id) && !$('.smyd', l)) l.insertAdjacentHTML('beforeend', sumFold(id)) });
+    $$('.told [data-sum]', box).forEach(b => { const t = $('summary > span', b.parentElement); if (t && !$('.ortag', t)) t.insertAdjacentHTML('beforeend', outTag(b.dataset.sum)) });
     $$('.told details[open]', box).forEach(fill);   // opened before this file arrived
   };
 
@@ -116,7 +144,7 @@ window.EXTRA = (() => {
     const n = now(), today = n.slice(0, 10) === d;
     const state = c => c.off ? 'off' : n < c.start ? 'up' : (c.end ? n < c.end : mins(c.start, n) < 120) ? 'on' : 'done';
     const card = c => { const st = state(c), T = c.topics, u = safeUrl(httpsU(c.url));
-      return `<details class="cmi ${st}"><summary><time>${c.start.slice(11)}</time><span><b>${esc(c.cn)}</b>${c.off ? `<em>${esc(c.off)}</em>` : SUMS.has(c.id) ? '<em class="has">סיכום</em>' : ''}${LOB[c.id] ? `<em class="has lbtag">${LOB[c.id] === 1 ? 'שדלן/ית' : `${esc(LOB[c.id])} שדלנים`}</em>` : ''}${T.length ? `<small>${esc(T[0])}</small>` : ''}</span></summary>
+      return `<details class="cmi ${st}"><summary><time>${c.start.slice(11)}</time><span><b>${esc(c.cn)}</b>${c.off ? `<em>${esc(c.off)}</em>` : SUMS.has(c.id) ? '<em class="has">סיכום</em>' : ''}${LOB[c.id] ? `<em class="has lbtag">${LOB[c.id] === 1 ? 'שדלן/ית' : `${esc(LOB[c.id])} שדלנים`}</em>` : ''}${outTag(c.id)}${T.length ? `<small>${esc(T[0])}</small>` : ''}</span></summary>
         <div>${sumBox(c.id)}${T.length > 1 ? `<ul>${T.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : T.length ? `<p>${esc(T[0])}</p>` : '<p>הנושא לא פורסם.</p>'}${c.note ? `<p>${esc(c.note)}</p>` : ''}
         <p class="cmr">${[c.end ? `${c.start.slice(11)}–${c.end.slice(11)}` : '', c.type && c.type !== 'פתוחה' ? 'ישיבה ' + c.type : '', c.room].filter(Boolean).map(esc).join(' · ')}</p>
         <p class="cml"><a href="#committee-${c.c}">לעמוד הוועדה ←</a><a href="${esc(u || LOBBY)}" target="_blank" rel="noopener">${u ? 'לישיבה באתר הכנסת' : 'לרשימת הישיבות באתר הכנסת'} ↗</a></p></div></details>` };
@@ -269,41 +297,141 @@ window.EXTRA = (() => {
   const who = (id, sub) => { const p = person(id); if (!p) return ''; return `<a class="x-who" href="#mk-${id}">${av(p, 'sm')}<span><b>${esc(p.name)}</b><small>${sub ?? esc(p.k[KN()]?.faction || '')}</small></span></a>` };
   const bill = (n, id) => id ? `<a href="${billUrl(id)}" target="_blank" rel="noopener">${esc(n)}</a>` : esc(n);
   const SIDE = s => s > 0 ? 'בעד' : 'נגד';
-  async function insights(box) {
-    const J = await getData('d/insights.json', 2, { cache: 'no-cache' }), k = KN(), x = J[k]; if (!x) { box.innerHTML = '<p>אין עדיין תובנות לכנסת הזו.</p>'; return }
+  // ---- order in the debates: who was sent out and who was warned (d/order.json; one person's removals in d/o/)
+  const bloc = (p, k) => p?.k[k]?.mkBloc || p?.k[k]?.bloc;
+  const isCo = (id, k) => bloc(person(id), k) === 'co';
+  const sides = (x, k) => {
+    return [['co', 'קואליציה'], ['op', 'אופוזיציה']].map(([b, name]) => { const L = x.mk.filter(m => person(m[0]) && isCo(m[0], k) === (b === 'co')), of = people().filter(p => p.k[k] && p.k[k].track !== 'speaker' && (bloc(p, k) === 'co') === (b === 'co')).length, sum = i => L.reduce((a, m) => a + (m[i] || 0), 0);
+      return { b, name, L, of, out: sum(1), call: sum(2), halt: sum(5), third: sum(6), went: sum(7), avg: sum(1) / Math.max(1, of) } });
+  };
+  function orderCard(x, k, arch) {
+    const T = x.tot, n = (x.read.c || 0) + (x.read.p || 0), M = x.mk.filter(m => person(m[0])), tab = { v: 'mk', s: 0, c: 0 };
+    const row = (a, v, l, s, d, tag) => `<li>${a}<span class="v"><b>${v}</b><small>${l}</small></span><p class="ors">${s}${tag ? ` <em class="ortag">${tag}</em>` : ''}</p>${d || ''}</li>`;
+    const list = (L, n, label) => L.length > n + 2 ? `<ol class="x-rk orr">${L.slice(0, n).join('')}</ol><details class="smym"><summary>${label(L.length - n)}</summary><ol class="x-rk orr">${L.slice(n).join('')}</ol></details>` : `<ol class="x-rk orr">${L.join('')}</ol>`;
+    const inc = (key, me, i) => `<details data-inc="${esc(key)}"${me != null ? ` data-me="${esc(me)}"` : ''}${i != null ? ` data-i="${i}"` : ''}><summary>מה קרה בכל פעם</summary><div></div></details>`;
+    const outsW = o => o === 1 ? 'הרחקה' : 'הרחקות';
+    // the two sides of the house, each against its own average
+    const S = sides(x, k);
+    const pct = s => s.third >= 10 ? `${Math.round(s.went / s.third * 100)}%` : '–';
+    const versus = `<table class="orv"><thead><tr><td></td>${S.map(s => `<th scope="col">${s.name}</th>`).join('')}</tr></thead><tbody>
+      <tr><th scope="row">הרחקות</th>${S.map(s => `<td><b>${fmt(s.out, 0)}</b></td>`).join('')}</tr>
+      <tr><th scope="row">בממוצע לחבר/ת כנסת</th>${S.map(s => `<td><b>${fmt(s.avg, 1)}</b></td>`).join('')}</tr>
+      <tr><th scope="row">קריאות לסדר על כל הרחקה</th>${S.map(s => `<td><b>${s.out >= 10 ? fmt(s.call / s.out, 1) : '–'}</b></td>`).join('')}</tr>
+      <tr><th scope="row">מי שהגיעו לקריאה שלישית והורחקו באותה ישיבה</th>${S.map(s => `<td><b>${pct(s)}</b>${s.third >= 10 ? `<small>${fmt(s.went, 0)} מתוך ${fmt(s.third, 0)}</small>` : ''}</td>`).join('')}</tr>
+      <tr><th scope="row">גרמו להפסקת הדיון, בלי שהורחקו</th>${S.map(s => `<td><b>${fmt(s.halt, 0)}</b></td>`).join('')}</tr></tbody></table>`;
+    const views = {
+      mk: () => { const w = tab.s;
+        const side = s => { const L = s.L.filter(m => w ? m[2] + m[3] : m[1] || m[5]).sort((a, b) => w ? b[2] + b[3] - a[2] - a[3] || b[1] - a[1] : b[1] - a[1] || b[5] - a[5] || b[2] + b[3] - a[2] - a[3]);
+          return `<section class="orside"><h3>${s.name}</h3>${L.length ? list(L.map(([p, o, c, r, ses, h]) => { const halt = h ? `${gx(person(p), 'גרם', 'גרמה')} להפסקה ${times(h)}` : '', far = !w && o >= 5 && o >= s.avg * 5 ? `פי ${fmt(o / s.avg, 0)} מהממוצע ב${s.name}` : '', d = o || h ? inc(`${k}-${p}`, p) : '';
+            return w ? row(who(p), fmt(c + r, 0), 'קריאות ואזהרות', [callsOf(c, r), o ? many(o, 'הרחקה אחת', 'שתי הרחקות', 'הרחקות') : '', halt].filter(Boolean).join(' · '), d) : row(who(p), fmt(o, 0), outsW(o), [o ? (ses === 1 ? 'בישיבה אחת' : `ב-${ses} ישיבות`) : '', callsOf(c, r), halt].filter(Boolean).join(' · '), d, far) }), 6, n => `עוד ${n} חברי ${s.name}`) : '<p class="sub">עוד אין.</p>'}</section>` };
+        return `${versus}<div class="seg sm" role="group" aria-label="סדר הרשימה"><button type="button" data-s="0" aria-pressed="${!w}">לפי הרחקות</button><button type="button" data-s="1" aria-pressed="${!!w}">לפי אזהרות</button></div><div class="orsides">${S.map(side).join('')}</div>
+          <p class="inn">רוב יושבי הראש הם מהקואליציה, והם מחליטים את מי להרחיק. לכן כל צד מוצג לבד, וכל אחד מושווה לממוצע של הצד שלו. סיעות שבין הגושים מופיעות עם האופוזיציה.</p>` },
+      g: () => x.g.length ? `<p class="sub">${many(x.g.length, 'אורח אחד הורחק', 'שני אורחים הורחקו', 'אורחים הורחקו')}. השם והתפקיד הם כפי שנרשמו בפרוטוקול.</p>${x.g.length > 12 ? '<input type="search" class="orq" placeholder="חיפוש לפי שם או ארגון" aria-label="חיפוש אורח">' : ''}<div class="orl2">${guests('')}</div><p class="inn">כולל מי שהורחק פעם אחת. בני משפחה של חללים, נרצחים וחטופים לא מופיעים כאן. גם מי שהפרוטוקול לא כתב את שמו או את תפקידו לא מופיע.</p>` : '<p class="sub">עוד לא הורחקו אורחים.</p>',
+      by: () => { const C = x.cm, r = tab.c || !C, far = new Set((C?.l || []).filter(c => c[4] > 1).map(c => c[0]));
+        return `${C ? `<div class="seg sm" role="group" aria-label="סדר הרשימה"><button type="button" data-c="0" aria-pressed="${!r}">לפי קצב</button><button type="button" data-c="1" aria-pressed="${!!r}">לפי מספר</button></div>` : ''}
+          ${r ? `<p class="sub">מי הורה על הכי הרבה הרחקות, במליאה ובוועדות.</p>${list(x.by.filter(b => b[1] && person(b[0])).map(([p, o, c, w, s]) => row(who(p), fmt(o, 0), outsW(o), [s ? `ניהול של ${s === 1 ? 'ישיבה אחת' : `${fmt(s, 0)} ישיבות`}` : '', callsOf(c, w)].filter(Boolean).join(' · '))), 8, n => `עוד ${n} יושבי ראש`)}`
+          : `<p class="sub">הרחקות לכל 10 ישיבות ועדה. הממוצע של יושבי הראש: <b>${fmt(C.mean * 10, 1)}</b>.</p>${list(C.l.filter(c => person(c[0])).map(([p, s, o, rate]) => row(who(p), fmt(rate * 10, 1), 'ל-10 ישיבות', o ? `${many(o, 'הרחקה אחת', 'שתי הרחקות', 'הרחקות')} ב-${fmt(s, 0)} ישיבות` : `אף הרחקה ב-${fmt(s, 0)} ישיבות`, '', far.has(p) ? 'חריג לעומת הממוצע' : '')), 8, n => `עוד ${n} יושבי ראש`)}`}
+          <p class="inn">${C ? `הקצב מחושב רק למי שניהל ${C.min} ישיבות ועדה או יותר. מי שחורג מהממוצע ביותר מסטיית תקן אחת מאבד נקודות בתחום "עבודה בוועדות" בציון חבר הכנסת (למי שנמדד כשר אין תחום כזה). מי שמרחיק מעט לא מקבל בונוס. ` : 'עוד אין מספיק ישיבות כדי להשוות קצב בין יושבי ראש. '}נספרות גם הרחקות שבהן לא נאמר שם.</p>` },
+    };
+    const guests = q => { const L = x.g.map((g, i) => [g, i]).filter(([g]) => !q || `${g[0]} ${g[1]}`.includes(q)).map(([[name, r, o, c, w, ses, h], i]) => row(`<span class="x-who"><span><b>${esc(name)}</b><small>${esc(r)}</small></span></span>`, fmt(o, 0), outsW(o), [o ? (ses === 1 ? 'בישיבה אחת' : `ב-${ses} ישיבות`) : '', callsOf(c, w), h ? `גרם/ה להפסקה ${times(h)}` : ''].filter(Boolean).join(' · '), inc(`${k}-g${i / 10 | 0}`, name, i % 10)));
+      return L.length ? list(L, 10, n => `עוד ${n} אורחים`) : '<p class="sub">לא נמצא אורח כזה.</p>' };
+    const V = [['mk', 'חברי כנסת'], ['g', 'אורחים'], ['by', 'מי ניהל']];
+    const box = document.createElement('section'); box.className = 'ins orc'; box.id = 'insOrder';
+    const draw = () => { box.innerHTML = `<h2>מי הורחק מהדיונים</h2><p class="x-lead"><b class="x-big">${fmt(T.out || 0, 0)} הרחקות</b> ב-${fmt(T.ses || 0, 0)} מתוך ${fmt(n, 0)} ישיבות של המליאה והוועדות.${arch ? ` <a href="${arch[0]}">לכנסת ה-${arch[1]} ←</a>` : ''}</p>
+      <div class="seg" role="group" aria-label="מה להציג">${V.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${tab.v === v}">${l}</button>`).join('')}</div><div class="orb">${views[tab.v]()}</div>
+      <p class="inn">מהפרוטוקולים הרשמיים, לפי כללים קבועים. ברשימות נספר רק מי שהיו"ר אמר את שמו או שהפרוטוקול כתב שיצא. <a href="#method">איך זה נספר ←</a></p>` };
+    box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = ['v', 's', 'c'].find(a => b.dataset[a]); if (!a) return; tab[a] = a === 'v' ? b.dataset.v : +b.dataset[a]; draw(); $(`[data-${a}="${tab[a]}"]`, box).focus({ preventScroll: true }) });
+    box.addEventListener('input', e => { if (e.target.className === 'orq') $('.orl2', box).innerHTML = guests(e.target.value.trim()) });
+    draw(); return box;
+  }
+  const docA = e => safeUrl(httpsU(e.doc)) ? `<p class="lby"><a href="${esc(httpsU(e.doc))}" target="_blank" rel="noopener">לפרוטוקול ↗</a></p>` : '';
+  // one person's removals, each with what led to it. open: how many of them are open from the start
+  const times1 = (L, me, open) => more(L.map((x, i) => `<li><details class="inc"${i < open ? ' open' : ''}><summary><b>${x.cn ? esc(x.cn) : 'מליאת הכנסת'}</b> <small>${[dt(x.d), outMeta({ ...x, seen: 0 })].filter(Boolean).join(' · ')}</small>${x.t ? `<small class="ort">${esc(x.t)}</small>` : ''}</summary>${x.h ? haltQ(x, me) : talk(x, me)}${docA(x)}</details></li>`), 5, n => `עוד ${n}`, 'ul').replaceAll('<ul>', '<ul class="lbsl orsl">');
+  document.addEventListener('toggle', async e => {
+    const d = e.target, key = d.dataset?.inc; if (!key || !d.open || d.dataset.on) return; d.dataset.on = 1;
+    const b = $('div', d); b.innerHTML = '<p class="smy-n">טוען…</p>';
+    try { let L = await getData(`d/o/${key}.json`, 2, { cache: 'no-cache' }); if (d.dataset.i) L = L[+d.dataset.i];
+      const me = d.dataset.i ? d.dataset.me : +d.dataset.me;
+      b.innerHTML = times1(L, me, 1) } catch (x) { delete d.dataset.on; b.innerHTML = '<p class="smy-n">לא נטען. סגרו ופתחו שוב.</p>' }
+  }, true);
+  const TOPICS = [['', 'בקצרה'], ['order', 'סדר בדיונים'], ['votes', 'הצבעות'], ['together', 'שיתופי פעולה'], ['laws', 'חקיקה ומליאה']];
+  async function insights(box, arg) {
+    const at = TOPICS.some(t => t[0] === arg) ? arg : '';
+    const [J, O] = await Promise.all([getData('d/insights.json', 2, { cache: 'no-cache' }), getData('d/order.json', 2, { cache: 'no-cache' }).catch(() => ({}))]), k = KN(), x = J[k]; if (!x) { box.innerHTML = '<p>אין עדיין תובנות לכנסת הזו.</p>'; return }
     const old = Object.keys(J).sort()[0], early = x.votes < 100, pl = x.plenum;
     const card = (cls, t, lead, body, note) => `<section class="ins ${cls}"><h2>${t}</h2><p class="x-lead">${lead}</p>${body}${note ? `<p class="inn">${note}</p>` : ''}</section>`;
-    const H = [];
+    const few = (cls, L, n, tag, name) => more(L, n, k => `עוד ${k} ${name}`, tag).replaceAll(`<${tag}>`, `<${tag} class="${cls}">`);
+    const H = [], G = { order: [], votes: [], together: [], laws: [] }, top = [];
+    const gate = (t, name, big, text, extra) => top.push(`<a class="ins insgate" href="#insights-${t}"><h2>${name}</h2><p class="x-lead"><b class="x-big">${big}</b> ${text}</p>${extra || ''}<span class="insgo">לפירוט ←</span></a>`);
+    const face1 = (id, t) => { const p = person(id); return p ? `<span class="x-who">${av(p, 'sm')}<span><b>${esc(p.name)}</b><small>${t}</small></span></span>` : '' };
+    const o = O[k]?.tot && O[k];
+    if (o) { const L = o.mk.filter(m => person(m[0]) && m[1]), one = b => L.find(m => isCo(m[0], k) === b), c = one(true), p = one(false);
+      gate('order', 'סדר בדיונים', `${fmt(o.tot.out || 0, 0)} הרחקות`, 'של חברי כנסת ואורחים מהמליאה ומהוועדות. הכי הרבה בכל צד:', `<span class="insf">${[[p, 'אופוזיציה'], [c, 'קואליציה']].filter(([m]) => m).map(([m, n]) => face1(m[0], `${n} · ${many(m[1], 'הרחקה אחת', 'שתי הרחקות', 'הרחקות')}`)).join('')}</span>`) }
+    if (x.listed) gate('votes', 'הצבעות', `${x.loyal} מתוך ${x.listed}`, 'חברי כנסת לא הצביעו אף פעם נגד רוב הסיעה שלהם.', x.rebels[0] ? `<span class="insf">${face1(x.rebels[0].p, `הכי הרבה נגד הסיעה: ${times(x.rebels[0].n)}`)}</span>` : '');
+    if (x.pairs[0]) gate('together', 'שיתופי פעולה', `${x.pairs[0].n} הצעות חוק`, 'הגיש יחד הזוג הבולט מקואליציה ומאופוזיציה:', `<span class="insf">${face1(x.pairs[0].a, '')}${face1(x.pairs[0].b, '')}</span>`);
+    if (x.funnel[0]) gate('laws', 'חקיקה ומליאה', x.funnel[3] ? `1 מכל ${Math.round(x.funnel[0] / x.funnel[3])}` : fmt(x.funnel[0], 0), x.funnel[3] ? 'הצעות חוק פרטיות הפכה לחוק.' : 'הצעות חוק פרטיות הוגשו, ועוד אף אחת לא הפכה לחוק.', pl?.n ? `<p class="insp">${fmt(pl.n, 0)} ישיבות מליאה, ${fmt(pl.avg)} שעות בממוצע.</p>` : '');
     if (early && k !== old) H.push(`<p class="note">הכנסת ה-${k} רק התחילה: עד היום ${x.votes} הצבעות על חוקים בלבד, ולכן חלק מהתובנות עוד חסרות. <a href="#k${old}/insights">לתובנות של הכנסת ה-${old}, על ${fmt(J[old].votes, 0)} הצבעות ←</a></p>`);
-    if (x.listed) H.push(card('', 'מי הצביע נגד הסיעה שלו?', `<b class="x-big">${x.loyal} מתוך ${x.listed}</b> חברי הכנסת לא הצביעו אפילו פעם אחת נגד רוב הסיעה שלהם.`,
-      x.rebels.length ? `<ol class="x-rk">${x.rebels.map(r => `<li>${who(r.p)}<span class="v"><b>${r.n}</b><small>מתוך ${fmt(r.of, 0)} (${fmt(r.n / r.of * 100)}%)</small></span><details><summary>ההצבעות האחרונות</summary><ul>${r.last.map(([d, n, s, v]) => `<li>${dt(d)} · ${s} · <b>${SIDE(v)}</b> · ${esc(n)}</li>`).join('')}</ul></details></li>`).join('')}</ol>` : '',
+    if (x.listed) G.votes.push(card('', 'מי הצביע נגד הסיעה שלו?', `<b class="x-big">${x.loyal} מתוך ${x.listed}</b> חברי הכנסת לא הצביעו אפילו פעם אחת נגד רוב הסיעה שלהם.`,
+      x.rebels.length ? few('x-rk', x.rebels.map(r => `<li>${who(r.p)}<span class="v"><b>${r.n}</b><small>מתוך ${fmt(r.of, 0)} (${fmt(r.n / r.of * 100)}%)</small></span><details><summary>ההצבעות האחרונות</summary><ul>${r.last.map(([d, n, s, v]) => `<li>${dt(d)} · ${esc(s)} · <b>${SIDE(v)}</b> · ${esc(n)}</li>`).join('')}</ul></details></li>`), 5, 'ol', 'חברי כנסת') : '',
       'רק הצבעות על חוקים שבהן לפחות שני שלישים מהסיעה הצביעו יחד. הימנעות לא נספרת. ייתכנו גם טעויות הצבעה.'));
-    if (x.pairs.length) H.push(card('', 'חברים מעבר לקווים', 'קואליציה ואופוזיציה שמגישות חוקים יחד: הזוגות עם הכי הרבה הצעות חוק משותפות.',
-      `<ol class="x-pr">${x.pairs.map(r => `<li><div>${who(r.a)}<i aria-hidden="true">+</i>${who(r.b)}</div><p><b>${r.n}</b> הצעות משותפות${r.laws ? `, <b>${r.laws === 1 ? 'אחת הפכה' : r.laws + ' הפכו'}</b> לחוק` : ''}${r.ex ? `<small>למשל: ${esc(r.ex)}</small>` : ''}</p></li>`).join('')}</ol>`));
-    if (x.bridges.length) H.push(card('half', 'בוני הגשרים', 'חלק ההצעות שהגישו יחד עם מישהו מהצד השני.',
+    if (x.pairs.length) G.together.push(card('', 'חברים מעבר לקווים', 'קואליציה ואופוזיציה שמגישות חוקים יחד: הזוגות עם הכי הרבה הצעות חוק משותפות.',
+      few('x-pr', x.pairs.map(r => `<li><div>${who(r.a)}<i aria-hidden="true">+</i>${who(r.b)}</div><p><b>${r.n}</b> הצעות משותפות${r.laws ? `, <b>${r.laws === 1 ? 'אחת הפכה' : r.laws + ' הפכו'}</b> לחוק` : ''}${r.ex ? `<small>למשל: ${esc(r.ex)}</small>` : ''}</p></li>`), 5, 'ol', 'זוגות')));
+    if (x.bridges.length) G.together.push(card('half', 'בוני הגשרים', 'חלק ההצעות שהגישו יחד עם מישהו מהצד השני.',
       `<ol class="br">${x.bridges.map(r => `<li>${who(r.p)}<span class="v"><b>${r.pct}%</b><small>${r.n} מתוך ${r.of}</small></span><span class="x-bar"><i style="width:${r.pct}%"></i></span></li>`).join('')}</ol>`));
-    if (x.funnel[0]) { const F = x.funnel, L = ['הוגשו', 'עברו טרומית', 'עברו קריאה ראשונה', 'הפכו לחוק']; H.push(card('half', 'הדרך של הצעת חוק פרטית', F[3] ? `רק <b class="x-big">1 מכל ${Math.round(F[0] / F[3])}</b> הצעות הפכה לחוק.` : 'עוד אף הצעה לא הפכה לחוק.',
+    if (x.funnel[0]) { const F = x.funnel, L = ['הוגשו', 'עברו טרומית', 'עברו קריאה ראשונה', 'הפכו לחוק']; G.laws.push(card('half', 'הדרך של הצעת חוק פרטית', F[3] ? `רק <b class="x-big">1 מכל ${Math.round(F[0] / F[3])}</b> הצעות הפכה לחוק.` : 'עוד אף הצעה לא הפכה לחוק.',
       `<div class="fu">${F.map((n, i) => `<div><span>${L[i]}</span><span class="x-bar"><i style="width:${Math.max(1, Math.sqrt(n / F[0]) * 100)}%"></i></span><b>${fmt(n, 0)}</b></div>`).join('')}</div>`, 'אורך הפסים מוקטן (שורש) כדי שגם השלבים האחרונים ייראו. הצעות שמוזגו נספרות בנפרד.')) }
-    if (x.close.length) H.push(card('', 'ההצבעות הצמודות', 'הצבעות על חוקים שהוכרעו על חודו של קול.',
-      `<ul class="clv">${x.close.map(c => { const [f, a] = c.r, t = f + a; return `<li><p>${bill(c.b, c.id)}</p><small>${dt(c.d)} · ${esc(c.st)} · ${f > a ? 'עבר' : 'נפל'} על הפרש של ${Math.abs(f - a) === 1 ? 'קול אחד' : Math.abs(f - a) === 0 ? 'אפס קולות' : Math.abs(f - a) + ' קולות'}</small><div class="x-fa"><b>${f}</b><span><i style="width:${f / t * 100}%"></i></span><b>${a}</b></div></li>` }).join('')}</ul>`));
+    if (x.close.length) G.votes.push(card('', 'ההצבעות הצמודות', 'הצבעות על חוקים שהוכרעו על חודו של קול.',
+      few('clv', x.close.map(c => { const [f, a] = c.r, t = f + a; return `<li><p>${bill(c.b, c.id)}</p><small>${dt(c.d)} · ${esc(c.st)} · ${f > a ? 'עבר' : 'נפל'} על הפרש של ${Math.abs(f - a) === 1 ? 'קול אחד' : Math.abs(f - a) === 0 ? 'אפס קולות' : Math.abs(f - a) + ' קולות'}</small><div class="x-fa"><b>${f}</b><span><i style="width:${f / t * 100}%"></i></span><b>${a}</b></div></li>` }), 5, 'ul', 'הצבעות')));
     if (pl) { const h = pl.hour || [], mx = Math.max(...h, 1), tot = h.reduce((a, b) => a + b, 0), night = [22, 23, 0, 1, 2, 3, 4, 5].reduce((a, i) => a + (h[i] || 0), 0), top = h.indexOf(mx), order = [...Array(24).keys()].map(i => (i + 8) % 24);
-      H.push(card('', 'מתי הכנסת באמת מצביעה?', tot ? `<b class="x-big">${Math.round(night / tot * 100)}%</b> מההצבעות במליאה נערכו בין 22:00 ל-06:00. השעה העמוסה ביותר: ${String(top).padStart(2, '0')}:00.` : '',
+      G.laws.push(card('', 'מתי הכנסת באמת מצביעה?', tot ? `<b class="x-big">${Math.round(night / tot * 100)}%</b> מההצבעות במליאה נערכו בין 22:00 ל-06:00. השעה העמוסה ביותר: ${String(top).padStart(2, '0')}:00.` : '',
         `${tot ? `<div class="hrs" role="img" aria-label="מספר ההצבעות בכל שעה">${order.map(i => `<div class="${i >= 22 || i < 6 ? 'x-n' : ''}" title="${String(i).padStart(2, '0')}:00 · ${h[i]} הצבעות"><i style="height:${h[i] / mx * 100}%"></i>${(i - 8 + 24) % 4 === 0 ? `<small>${String(i).padStart(2, '0')}</small>` : ''}</div>`).join('')}</div>` : ''}
         <div class="st4"><div><b>${fmt(pl.n, 0)}</b><small>ישיבות מליאה</small></div><div><b>${fmt(pl.hours, 0)}</b><small>שעות בסך הכול</small></div><div><b>${fmt(pl.avg)}</b><small>שעות לישיבה, בממוצע</small></div><div><b>${pl.night}</b><small>ישיבות שנמשכו אחרי חצות</small></div></div>
         <h3>הישיבות הארוכות ביותר</h3><ol class="x-lg">${pl.long.map(l => `<li><b>${span(l.h * 60)}</b><small>${dayName(l.start.slice(0, 10))}, ${dt(l.start)} · מ-${l.start.slice(11)} עד ${l.end.slice(11)}${l.end.slice(0, 10) > l.start.slice(0, 10) ? ' למחרת' : ''}</small></li>`).join('')}</ol>`)) }
-    if (x.factions.length > 3 && !early) H.push(card('', 'כמה כל סיעה מצביעה כאיש אחד', 'בכמה מהקולות הצביעו חברי הסיעה כמו הרוב שלה.',
+    if (x.factions.length > 3 && !early) G.votes.push(card('', 'כמה כל סיעה מצביעה כאיש אחד', 'בכמה מהקולות הצביעו חברי הסיעה כמו הרוב שלה.',
       `<ul class="fc2">${x.factions.map(([f, pct]) => `<li>${plogo(f, 'sm')}<span>${esc(f)}</span><b>${fmt(pct)}%</b></li>`).join('')}</ul>`));
-    box.innerHTML = H.join('');
+    const live = TOPICS.filter(([t]) => !t || (t === 'order' ? o : G[t].length));
+    box.innerHTML = `<nav class="seg insn" aria-label="נושאי התובנות">${live.map(([t, l]) => `<a href="#insights${t ? '-' + t : ''}"${t === at ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>${at ? '' : H.join('')}${(at ? G[at] : top).join('') || (at === 'order' ? '' : '<p class="sub">עוד אין נתונים בנושא הזה.</p>')}`;
+    if (at === 'order' && o) box.append(orderCard(o, k, k !== old && O[old] ? [`#k${old}/insights-order`, old] : null));
   }
   // how one person votes and with whom they work, on their own page
   function personBox(p, k) {
-    const x = p.ins?.[k]; if (!x) return '';
+    const x = p.ins?.[k] || {};
     const L = [], nm = id => { const q = person(id); return q ? `<a href="#mk-${id}">${esc(q.name)}</a> <small>(${esc(q.k[k]?.faction || '')})</small>` : '' };
-    if (x.n) L.push(`<li><b>${x.ag ? `${x.ag} פעמים` : 'אף פעם'}</b><span>${x.ag ? '' : 'לא '}${gx(p, 'הצביע', 'הצביעה')} נגד רוב הסיעה ${gx(p, 'שלו', 'שלה')}, מתוך ${fmt(x.n, 0)} הצבעות על חוקים${x.last ? `<details><summary>ההצבעות האחרונות</summary><ul>${x.last.map(([d, n, s, v]) => `<li>${dt(d)} · ${s} · <b>${SIDE(v)}</b> · ${esc(n)}</li>`).join('')}</ul></details>` : ''}</span></li>`);
+    if (x.n && !x.ag) L.push(`<li><b>אף פעם</b><span>לא ${gx(p, 'הצביע', 'הצביעה')} נגד רוב הסיעה ${gx(p, 'שלו', 'שלה')}, מתוך ${fmt(x.n, 0)} הצבעות על חוקים</span></li>`);
     if (x.other) L.push(`<li><b>${x.other[1]}%</b><span>הסכמה עם ${nm(x.other[0])}: מי שמחוץ לסיעה ומצביע הכי דומה ${gx(p, 'לו', 'לה')}</span></li>`);
     if (x.across && x.across[1] >= 5 && x.across[0] !== x.other?.[0]) L.push(`<li><b>${x.across[1]}%</b><span>הסכמה עם ${nm(x.across[0])}: ${gx(p, 'הקרוב', 'הקרובה')} ביותר ${gx(p, 'אליו', 'אליה')} מהצד השני</span></li>`);
     if (x.mix) L.push(`<li><b>${Math.round(x.mix[0] / x.mix[1] * 100)}%</b><span>מהצעות החוק ${gx(p, 'שלו', 'שלה')} הוגשו יחד עם הצד השני (${x.mix[0]} מתוך ${x.mix[1]})${x.mix[2] ? `. ${gx(p, 'השותף העיקרי', 'השותף העיקרי')}: ${nm(x.mix[2])}, ${x.mix[3]} הצעות` : ''}</span></li>`);
-    return L.length ? `<section class="box sec"><h3>איך ${gx(p, 'הוא מצביע ועם מי הוא', 'היא מצביעה ועם מי היא')} עובד${gx(p, '', 'ת')} <small>הכנסת ה-${k}</small></h3><ul class="pins">${L.join('')}</ul><p class="inn"><a href="#insights">איך זה מחושב, ומי בולט ←</a></p></section>` : '';
+    // every vote against most of their own party, the last ones first
+    const V = (x.last || []).map(([d, n, st, v, b]) => `<li><span class="vch"><span class="${v > 0 ? 'f' : 'a'}">${SIDE(v)}</span></span><div>${bill(n, b)}<small>${dt(d)} · ${esc(st)} · רוב הסיעה הצביע ${SIDE(-v)}</small></div></li>`);
+    const own = V.length ? `<section class="box sec"><h3>${gx(p, 'הצביע', 'הצביעה')} נגד הסיעה <small>${times(x.ag)}, מתוך ${fmt(x.n, 0)} הצבעות על חוקים</small></h3><div class="agv">${more(V, 5, n => `עוד ${n} הצבעות`, 'ul')}</div><p class="inn">נספר רק כשלפחות שני שלישים מהסיעה הצביעו יחד. הימנעות לא נספרת, וייתכנו גם טעויות הצבעה. <a href="#insights-votes">מי עוד הצביע כך ←</a></p></section>` : '';
+    return own + (L.length ? `<section class="box sec"><h3>${gx(p, 'עם מי הוא', 'עם מי היא')} מצביע${gx(p, '', 'ה')} ועובד${gx(p, '', 'ת')} <small>הכנסת ה-${k}</small></h3><ul class="pins">${L.join('')}</ul></section>` : '');
   }
-  return { day, next, sessions, deco, schedule, insights, personBox };
+  // order in the debates on one person's page: how often, beside their own side of the house, and what happened
+  // each time; and, for whoever leads committees, how often they send others out
+  async function orderBox(box, p, k) {
+    // whether there is a list of incidents is known from the person's own data, so both files are asked for together
+    const own = p.ord?.[k], get = () => getData(`d/o/${k}-${p.id}.json`, 2, { cache: 'no-cache' }), soon = own && (own[0] || own[3]) ? get() : null; soon?.catch(() => { });
+    const x = (await getData('d/order.json', 2, { cache: 'no-cache' }))[k]; if (!x) { box.innerHTML = '<p class="sub">עוד אין נתונים לכנסת הזו.</p>'; return }
+    const m = x.mk.find(r => r[0] === p.id) || [p.id, 0, 0, 0, 0, 0, 0, 0], [, o, c, w, , h, third, went] = m, s = sides(x, k).find(z => z.b === (bloc(p, k) === 'co' ? 'co' : 'op'));
+    const L = o || h ? await (soon || get()) : [], n = (x.read.c || 0) + (x.read.p || 0);
+    const g = (b, t) => `<div class="gauge"><b class="num">${b}</b><span>${t}</span></div>`;
+    // a number beside its average: below it, above it, or at least twice it (when there are five cases or more).
+    // the line under the number is the same scale for both, with the average marked on it
+    const vs = (v, avg, t, whose, d = 0, cases = v) => {
+      if (!avg) return g(fmt(v, d), t);
+      const q = v / avg, lv = q >= 2 && cases >= 5 ? 'hi' : q > 1.1 ? 'up' : q >= .9 ? 'eq' : 'lo', top = Math.max(v, avg * 2);
+      const say = !v ? 'מתחת לממוצע' : q >= 2 ? `פי ${fmt(q, q < 10 ? 1 : 0)} מהממוצע` : lv === 'eq' ? 'קרוב לממוצע' : `${fmt(Math.abs(q - 1) * 100, 0)}% ${q > 1 ? 'מעל הממוצע' : 'מתחת לממוצע'}`;
+      return `<div class="gauge vs ${lv}"><b class="num">${fmt(v, d)}</b><span>${t}</span><div class="pbarx" aria-hidden="true"><i style="width:${(v / top * 100).toFixed(1)}%"></i><u style="inset-inline-start:${(avg / top * 100).toFixed(1)}%"></u></div><em>${say}</em><small>${whose}: ${fmt(avg, 1)}</small></div>`;
+    };
+    const mean = i => s.L.reduce((t, z) => t + z[i], 0) / Math.max(1, s.of), avgOf = `ממוצע ב${s.name}`;
+    const led = x.cm?.l.find(r => r[0] === p.id), by = x.by.find(r => r[0] === p.id);
+    const lead = !o && !c && !w ? `${gx(p, 'לא הורחק', 'לא הורחקה')} ו${gx(p, 'לא נקרא', 'לא נקראה')} לסדר באף אחת מ-${fmt(n, 0)} הישיבות שנבדקו.` : '';
+    box.innerHTML = `<section class="box sec ordbox"><h3>הרחקות וקריאות לסדר <small>הכנסת ה-${k}</small></h3>
+      ${o || c || w || h ? `<div class="gauges g4">${vs(o, mean(1), o === 1 ? 'הרחקה מדיון' : 'הרחקות מדיונים', avgOf)}${vs(c, mean(2), c === 1 ? 'קריאה לסדר' : 'קריאות לסדר', avgOf)}${vs(w, mean(3), w === 1 ? 'אזהרה לפני הרחקה' : 'אזהרות לפני הרחקה', avgOf)}${h ? g(fmt(h, 0), `${h === 1 ? 'הפסקת דיון' : 'הפסקות דיון'} ${gx(p, 'שגרם לה', 'שגרמה לה')} בלי ${gx(p, 'שהורחק', 'שהורחקה')}`.replace('לה בלי', h === 1 ? 'לה בלי' : 'להן בלי')) : ''}</div>` : ''}
+      <p class="ordl">${lead}${third ? ` ${gx(p, 'הגיע', 'הגיעה')} לקריאה שלישית ב-${third === 1 ? 'ישיבה אחת' : `${third} ישיבות`}${went === third ? (third === 1 ? `, ${gx(p, 'והורחק', 'והורחקה')} ממנה` : `, ${gx(p, 'והורחק', 'והורחקה')} מכולן`) : went ? `, ${gx(p, 'והורחק', 'והורחקה')} מ-${went} מהן` : `, ${gx(p, 'ולא הורחק', 'ולא הורחקה')}`}.` : ''}</p>
+      ${L.length ? `<h4 class="sh4">מה קרה בכל פעם</h4>${times1(L, p.id, 0)}` : ''}</section>
+      ${led?.[2] || by?.[1] ? `<section class="box sec"><h3>${gx(p, 'כשהוא מנהל', 'כשהיא מנהלת')} את הישיבה</h3><div class="gauges g4">${led ? g(fmt(led[2], 0), `${led[2] === 1 ? 'הרחקה' : 'הרחקות'} ב-${fmt(led[1], 0)} ישיבות ועדה ${gx(p, 'שניהל', 'שניהלה')}`) + vs(led[3] * 10, x.cm.mean * 10, 'הרחקות לכל 10 ישיבות', 'ממוצע של יושבי הראש', 1, led[2]) : g(fmt(by[1], 0), `${by[1] === 1 ? 'הרחקה' : 'הרחקות'} ב-${by[4] === 1 ? 'ישיבה אחת' : `${fmt(by[4], 0)} ישיבות`} ${gx(p, 'שניהל', 'שניהלה')}`)}</div></section>` : ''}
+      <p class="inn">מהפרוטוקולים הרשמיים, לפי כללים קבועים. האתר לא קובע מי צדק. <a href="#method">איך זה נספר ←</a> · <a href="#insights-order">השוואה לכל חברי הכנסת ←</a></p>`;
+  }
+  return { day, next, sessions, deco, schedule, insights, personBox, orderBox };
 })();

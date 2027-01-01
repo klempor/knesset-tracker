@@ -56,6 +56,8 @@ jobs:
         run: python pipeline/protocols.py || echo "protocols not read, the next run will"
       - name: Lobbyists in those sessions
         run: python pipeline/lobbyists.py || echo "lobbyists not updated, the next run will"
+      - name: Who was sent out of those sessions
+        run: python pipeline/order.py || echo "removals not updated, the next run will"
       - name: Official portraits (new people daily, a full check weekly)
         run: python pipeline/fetch_photos.py
       - name: Party logos (only missing ones are downloaded)

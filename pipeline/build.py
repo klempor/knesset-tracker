@@ -45,7 +45,8 @@ SPEAKER = {122, 123}
 MK_P = {
     "attend":    {"w": 30, "parts": {"vote": 45, "cmtRate": 35, "presence": 20}},
     # chairing a committee is handed out in coalition deals, so it is not scored: it is shown as a
-    # role, and a chair's extra work already shows in the sessions they attend
+    # role, and a chair's extra work already shows in the sessions they attend. One thing about it does
+    # count: a chair who sends people out far more often than the other chairs loses points here (heavy_hand)
     "committee": {"w": 20, "parts": {"cmtCount": 100}},
     "legis":     {"w": 25, "parts": {"bills": 50, "advanced": 50}},
     "oversight": {"w": 25, "parts": {"queries": 70, "motions": 30}},
@@ -72,6 +73,16 @@ FAC_NORM = {
     "ביחד בראשות נפתלי בנט": "ביחד",
     'חה"כ עידן רול': "עידן רול (יחיד)",
 }
+
+
+HAND_PER = 10         # points off the committee pillar for each standard deviation above the mean
+HAND_MAX = 30         # and no more than this
+
+
+def heavy_hand(z):
+    """Points off for a chair whose removals per session are more than one standard deviation above the mean of
+    the chairs. Fewer than the mean is no merit, only a calmer room, so it adds nothing"""
+    return min(HAND_MAX, round(HAND_PER * z, 1)) if z > 1 else 0
 
 
 def fac_norm(n):
@@ -836,12 +847,15 @@ def main():
         return st.median(v) if v else None
 
     medians, counts = {}, {}
+    told = os.path.join(ROOT, "site", "d", "order.json")      # who sent people out, by order.py
+    told = json.load(open(told, encoding="utf-8")) if os.path.exists(told) else {}
     for kn in sorted({kn for p in people for kn in p["k"]}):
         for track, P_ in (("mk", MK_P), ("minister", MIN_P)):
-            src = [p["k"][kn] for p in people if kn in p["k"] and track in (p["k"][kn]["track"], p["k"][kn].get("altTrack"))]
+            src = [(p["id"], p["k"][kn]) for p in people if kn in p["k"] and track in (p["k"][kn]["track"], p["k"][kn].get("altTrack"))]
+            led = {c[0]: c for c in ((told.get(kn) or {}).get("cm") or {}).get("l", [])} if track == "mk" else {}
             # the second track's results go to x["alt"], so the main record keeps the main track's
-            group = []
-            for x in src:
+            group, pids = [], [i for i, _ in src]
+            for _, x in src:
                 if x["track"] == track:
                     group.append(x)
                 else:
@@ -897,6 +911,11 @@ def main():
                     av = {m: w for m, w in ws.items() if pct[m][i] is not None}
                     if av and sum(av.values()) >= 0.5 * sum(ws.values()):
                         pil[pn] = sum(w * pct[m][i] for m, w in av.items()) / sum(av.values())
+                if pids[i] in led and "committee" in pil:
+                    _, n, o, r, z = led[pids[i]]
+                    off = min(pil["committee"], heavy_hand(z))
+                    pil["committee"] -= off
+                    x["hand"] = {"n": n, "o": o, "r": r, "m": told[kn]["cm"]["mean"], "z": z, "off": round(off, 1)}
                 x["pillars"] = {pn: round(v, 1) for pn, v in pil.items()}
                 wall = sum(pl["w"] for pl in live_p.values())
                 wav = sum(live_p[pn]["w"] for pn in pil)
@@ -931,7 +950,7 @@ def main():
                         medians[kn].setdefault("blocMean", {})[b] = round(st.mean(x["score"] for x in xs), 1)
 
     # a minister without a minister score who has one as a regular MK: the MK score becomes the main one
-    TRK = ("track", "score", "partial", "raw", "parts", "pillars", "rank", "of", "pRank", "facRank", "facOf",
+    TRK = ("track", "score", "partial", "raw", "parts", "pillars", "hand", "rank", "of", "pRank", "facRank", "facOf",
            "blocRank", "blocOf")
     for p in people:
         for x in p["k"].values():
@@ -948,7 +967,7 @@ def main():
         for x in p["k"].values():
             a = x.get("alt")
             if a:
-                x["alt"] = {k_: a[k_] for k_ in ("track", "score", "partial", "raw", "parts", "pillars", "rank", "of",
+                x["alt"] = {k_: a[k_] for k_ in ("track", "score", "partial", "raw", "parts", "pillars", "hand", "rank", "of",
                                                  "pRank", "facRank", "facOf", "blocRank", "blocOf", "bloc") if k_ in a}
                 if x["alt"].get("score") is None and not x["alt"].get("pillars"):
                     del x["alt"]

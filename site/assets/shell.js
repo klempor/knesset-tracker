@@ -13,12 +13,14 @@ window.SHELL = (() => {
       let h; try { h = decodeURIComponent(location.hash.slice(1)) } catch (e) { h = '' }
       h = h || 'home';
       const em = h.match(/^k(\d+)\/?(.*)$/), era = em ? em[1] : null; if (em) h = em[2] || 'home';
-      let v = h, arg = null, tab = null;
-      const m = h.match(/^(mk|party|committee|rankings|compare|press|embed|schedule|lobbyists)-(.+)$/); if (m) { v = m[1]; arg = m[2] }
+      let v = h, arg = null, tab = null, item = null;
+      const m = h.match(/^(mk|party|committee|rankings|compare|press|embed|schedule|insights|lobbyists)-(.+)$/); if (m) { v = m[1]; arg = m[2] }
+      // #mk-30812-bills-crime: a person, a part of their page, a topic in it
+      if (v === 'mk') { const q = arg.match(/^(\d+)(?:-([a-z]+))?(?:-([a-z_]+))?$/); if (q) { arg = q[1]; tab = q[2] || null; item = q[3] || null } }
       if (v === 'ministers') v = 'government';
       if (v === 'mks' || v === 'parties') { tab = v; v = 'plenum' }
       if (!VIEWS.includes(v)) v = 'home';
-      return { era, v, arg, tab };
+      return { era, v, arg, tab, item };
     },
     show(v) {
       $$('.view').forEach(s => { s.hidden = s.id !== 'v-' + v });
@@ -44,6 +46,9 @@ window.SHELL = (() => {
   };
   const early = () => { if (S.ready) return; const { v } = S.parse(); S.show(v); S.waiting(true, v); scrollTo(0, 0) };
   addEventListener('hashchange', early); early();
+  // an address of an earlier Knesset cannot be drawn without the rest of the data: ask for it now, not after d/core.json
+  const more = $('#dMore'), { era } = S.parse();
+  if (more && era && +era < +more.dataset.now) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = more.content; document.head.append(l) }
   document.addEventListener('click', e => {
     if (S.ready) return;
     const b = e.target.closest('main button, #tabMore, #openPalette'); if (!b || (S.menus && !b.closest('main'))) return;

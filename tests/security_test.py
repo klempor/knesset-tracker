@@ -63,9 +63,9 @@ async def main():
                                                                  next(x["id"] for x in LB["l"] if not x.get("f")))]
     party = urllib.parse.quote(D["now"]["members"][0]["faction"])
     pages = [f"#k{now}/{h}" for h in ("home", "plenum", "mks", "parties", "government", "rankings-score", "rankings-exp", "rankings-minister",
-                                      "committees", f"committee-{told['id']}", "schedule", "schedule-week", "insights", "lobbyists", "lobbyists-clients", *LOBBY, "press", "method",
-                                      f"mk-{pid}", f"mk-{gov}", f"compare-{pid}-{gov}", f"party-{now}-{party}", f"embed-{pid}")] \
-        + [f"#k{old}/{h}" for h in ("home", "plenum", "government", "committees", f"mk-{pid}")]
+                                      "committees", f"committee-{told['id']}", "schedule", "schedule-week", "insights", "insights-order", "insights-votes", "insights-together", "insights-laws", "lobbyists", "lobbyists-clients", *LOBBY, "press", "method",
+                                      f"mk-{pid}", *(f"mk-{pid}-{t}" for t in ("bills", "votes", "work", "order", "more")), f"mk-{gov}", f"compare-{pid}-{gov}", f"party-{now}-{party}", f"embed-{pid}")] \
+        + [f"#k{old}/{h}" for h in ("home", "plenum", "government", "committees", "insights", "insights-order", "insights-votes", "insights-together", "insights-laws", f"mk-{pid}", *(f"mk-{pid}-{t}" for t in ("bills", "votes", "work", "order", "more")))]
     q = urllib.parse.quote(EVIL)
     typed = [f"#k{now}/{h}-{e}" for h in ("mk", "party", f"party-{now}", "committee", "compare", "embed", "rankings", "schedule", "press", "lobbyists") for e in (q, EVIL)] \
         + [f"#{q}", f"#k{q}/home", f"#k{now}/{q}", "#javascript:window.PWN=1"]
@@ -96,6 +96,12 @@ async def main():
                 await pg.goto(base + route)
                 await pg.wait_for_timeout(1800)
                 await pg.evaluate("() => document.querySelectorAll('details').forEach(d => d.open = true)")
+                if route.endswith("/insights-order"):   # each list of who was sent out, with everything in it open
+                    for v in ("g", "by", "mk"):
+                        await pg.evaluate("v => { document.querySelector(`#insOrder [data-v=${v}]`)?.click(); document.querySelectorAll('#insOrder details').forEach(d => d.open = true) }", v)
+                        await pg.wait_for_timeout(400)
+                        for x in await pg.evaluate(LOOK):
+                            bad.append(f"{mode} {route} {v}: {x}")
                 await pg.evaluate("e => document.querySelectorAll('input[type=search], input[type=text], input:not([type])').forEach(i => { i.value = e; i.dispatchEvent(new Event('input', { bubbles: true })) })", EVIL)
                 await pg.evaluate("() => { const s = document.querySelector('[data-pid]'); s && s.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })) }")
                 await pg.wait_for_timeout(900)

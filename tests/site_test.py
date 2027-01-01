@@ -14,9 +14,10 @@ import functools
 import glob
 import json
 import os
+import re
 import sys
 import threading
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
@@ -89,7 +90,7 @@ def pages(D):
     past = max((p for p in D["parties"] if p["k"] == old), key=lambda p: len(p["members"]))["name"]
     cmt = next((c["id"] for c in D["now"].get("committees") or [] if c.get("members")), None)
     a = ["home", "plenum", "mks", "parties", "government", "rankings-score", "rankings-minister", "rankings-exp", "committees",
-         "schedule", "schedule-week", "insights", "press", "method", "lobbyists", "lobbyists-clients", f"mk-{long_}", f"mk-{full}", f"compare-{full}-{minister}", f"party-{now}-{party}"]
+         "schedule", "schedule-week", "insights", "insights-order", "insights-votes", "insights-together", "insights-laws", "press", "method", "lobbyists", "lobbyists-clients", f"mk-{long_}", f"mk-{full}", f"mk-{full}-bills", f"mk-{full}-work", f"compare-{full}-{minister}", f"party-{now}-{party}"]
     if cmt:
         a.append(f"committee-{cmt}")
     f = os.path.join(SITE, "d", "s", "index.json")
@@ -106,7 +107,7 @@ def pages(D):
     J = json.load(open(os.path.join(SITE, "d", "day.json"), encoding="utf-8"))["days"]
     if J:
         a.append("schedule-" + max(J, key=lambda d: len(J[d]["cm"]) + 3 * len(J[d]["pl"])))
-    b = ["home", "plenum", "mks", "parties", "government", "rankings-minister", "insights", f"mk-{minister}", f"party-{old}-{past}"]
+    b = ["home", "plenum", "mks", "parties", "government", "rankings-minister", "insights", "insights-order", "insights-votes", f"mk-{minister}", f"mk-{full}", *(f"mk-{full}-{t}" for t in ("bills", "votes", "work", "order", "more")), f"party-{old}-{past}"]
     return [f"#k{now}/{h}" for h in a] + [f"#k{old}/{h}" for h in b]
 
 
@@ -194,6 +195,28 @@ async def answers(br, base, D, bad):
         ok(f"{v} is built after the press", await pg.evaluate("v => !document.body.classList.contains('drawing') && document.querySelector('#v-' + v).textContent.length > 900", v))
     await pg.close()
 
+    # an address of the Knesset before asks for its data at once, without waiting for the first data; a current one does not
+    old = str(int(D["now"]["knesset"]) - 1)
+    for h, want in ((f"#k{old}/plenum", True), ("#plenum", False)):
+        pg = await br.new_page()
+        asked = []
+        pg.on("request", lambda r: asked.append(r.url) if "/d/more.json" in r.url else None)
+        await pg.route("**/WebSiteApi/**", lambda r: r.abort())
+        await pg.route("**/d/core.json*", lambda r: r.abort())
+        await pg.goto(base + h)
+        await pg.wait_for_timeout(300)
+        ok(f"{h} {'asks' if want else 'does not ask'} for the rest of the data at once", bool(asked) == want)
+        await pg.close()
+    pg = await br.new_page()
+    n = []
+    pg.on("request", lambda r: n.append(r.url) if "/d/more.json" in r.url else None)
+    await pg.route("**/WebSiteApi/**", lambda r: r.abort())
+    await pg.goto(base + f"#k{old}/plenum")
+    await ready(pg)
+    await pg.wait_for_timeout(800)
+    ok(f"the rest of the data is fetched once, not {len(n)} times", len(n) == 1)
+    await pg.close()
+
     # without the rest of the data the sitting Knesset still works
     pg = await br.new_page(viewport={"width": 390, "height": 860})
     errs = []
@@ -203,11 +226,11 @@ async def answers(br, base, D, bad):
     now = D["now"]["knesset"]
     few = next((p["id"] for p in D["people"] if now in p["k"] and p["k"][now]["cmt"]["rate"] is None and p["k"][now]["cmt"]["expected"]), None)
     some = few or D["now"]["members"][0]["pid"]
-    for h, q in (("home", "#gates .gate"), ("plenum", "#plenum .st"), ("mks", "#mgrid .pc"), ("government", "#govGrid .minc"), ("rankings", "#rankList .rl-row"), (f"mk-{some}", "#mkBody .gauge")):
+    for h, q, least in (("home", "#gates .gate", 4), ("plenum", "#plenum .st", 4), ("mks", "#mgrid .pc", 4), ("government", "#govGrid .minc", 4), ("rankings", "#rankList .rl-row", 4), (f"mk-{some}", "#mkBody .mkgates a", 3), (f"mk-{some}-work", "#mkBody .gauge", 4)):
         await pg.goto(base + "#" + h)
         for _ in range(50):
             await pg.wait_for_timeout(100)
-            full = await pg.evaluate("q => [...document.querySelectorAll(q)].filter(e => e.getClientRects().length).length > 3", q)
+            full = await pg.evaluate("([q, n]) => [...document.querySelectorAll(q)].filter(e => e.getClientRects().length).length >= n", [q, least])
             if full:
                 break
         ok(f"{h} opens with the first data only", full)
@@ -297,6 +320,194 @@ async def summaries(br, base, D, bad, width=390):
     if out:
         bad.append(f"{br.browser_type.name} at {width}: {len(out)} parts of the summary of session {c[1]} stick out of it: {sorted(set(map(str, out)))[:4]}")
     await pg.close()
+
+
+async def order(br, base, bad):
+    """The removals: every list opens, in order, the quotations are there, nothing sticks out, and a session says who"""
+    J = json.load(open(os.path.join(SITE, "d", "order.json"), encoding="utf-8"))
+    X = json.load(open(os.path.join(SITE, "d", "s", "index.json"), encoding="utf-8"))
+    errs = []
+    for k, x in J.items():
+        for width in (320, 390, 1280):
+            pg = await br.new_page(viewport={"width": width, "height": 900})
+            pg.on("pageerror", lambda e: errs.append(str(e)[:120]))
+            await pg.route("**/WebSiteApi/**", lambda r: r.abort())
+            await pg.goto(f"{base}#k{k}/insights-order")
+            try:
+                await pg.wait_for_selector("#insOrder .orr", timeout=15000)
+            except Exception:
+                bad.append(f"the removals of Knesset {k} are not on the page at {width}")
+                await pg.close()
+                continue
+            n = await pg.evaluate("() => [...document.querySelectorAll('#insOrder .orside')].map(s => [...s.querySelectorAll('.orr .v b')].map(b => +b.textContent.replace(/,/g, '')))")
+            if len(n) != 2 or any(z != sorted(z, reverse=True) for z in n) or sum(map(len, n)) != sum(m[1] + m[5] > 0 for m in x["mk"]):
+                bad.append(f"Knesset {k}: the members are not in order, or some are missing: {[len(z) for z in n]}")
+            await pg.evaluate("() => { document.querySelector('#insOrder [data-inc]').open = true }")
+            try:
+                await pg.wait_for_selector("#insOrder [data-inc] .talk .tk-o", timeout=8000)
+            except Exception:
+                bad.append(f"Knesset {k}: a member's removals do not open")
+            # the exchange before it: at least three turns in nearly all of them
+            few = await pg.evaluate("() => { const T = [...document.querySelectorAll('#insOrder .talk')]; return [T.length, T.filter(t => t.children.length < 4).length] }")
+            if not few[0] or few[1] > max(1, few[0] * .1):
+                bad.append(f"Knesset {k}: removals without what led to them: {few}")
+            for press in ("[data-s='1']", "[data-v=g]", "[data-v=by]", *(["[data-c='1']"] if x["cm"] else []), "[data-v=mk]"):
+                await pg.click(f"#insOrder {press}")
+                await pg.evaluate("() => document.querySelectorAll('#insOrder details:not([data-inc])').forEach(d => d.open = true)")
+                out = await pg.evaluate("""() => { const b = document.querySelector('#insOrder'), r = b.getBoundingClientRect();
+                  return [document.documentElement.scrollWidth > innerWidth ? 'page' : '', b.querySelector('.orb').textContent.trim() ? '' : 'empty', ...[...b.querySelectorAll('*')].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.left < r.left - 1 || q.right > r.right + 1) }).map(e => e.className || e.tagName)].filter(Boolean) }""")
+                if out:
+                    bad.append(f"Knesset {k} at {width}, {press}: {out[:3]}")
+            # the page of insights leads to each subject, and every link there opens it
+            await pg.goto(f"{base}#k{k}/insights")
+            await pg.wait_for_selector(".insgate", timeout=15000)
+            for h in await pg.evaluate("() => [...document.querySelectorAll('.insn a')].map(a => a.getAttribute('href'))"):
+                await pg.evaluate("h => { location.hash = h }", h)
+                try:
+                    await pg.wait_for_selector(f".insn a[href='{h}'][aria-current]", timeout=8000)
+                    if not await pg.evaluate("() => document.querySelectorAll('#insBody .ins').length"):
+                        bad.append(f"Knesset {k}: {h} is empty")
+                except Exception:
+                    bad.append(f"Knesset {k}: {h} does not open")
+            await pg.close()
+    i, n = max(X["out"].items(), key=lambda t: t[1])
+    pg = await br.new_page(viewport={"width": 390, "height": 900})
+    await pg.goto(base + "#schedule")
+    await ready(pg)
+    t = await pg.evaluate("""async id => { const d = document.createElement('details'); d.innerHTML = `<summary>x</summary><div class="smy" data-sum="${id}"></div>`; document.body.append(d);
+      for (let i = 0; i < 60 && !d.querySelector('.orsl'); i++) { d.open = false; await new Promise(r => setTimeout(r, 60)); d.open = true; await new Promise(r => setTimeout(r, 90)) } return d.querySelectorAll('.orsl > li').length }""", i)
+    if t < n:
+        bad.append(f"session {i} shows {t} removals of {n}")
+    await pg.close()
+    if errs:
+        bad.append(f"the removals: {errs[:3]}")
+
+
+async def person(br, base, D, bad):
+    """A member's page in parts: each part has something in it, a topic and an issue lead to the bills and votes that
+    they name, the topics stay short on a phone, and the numbers are those of the data"""
+    O = json.load(open(os.path.join(SITE, "d", "order.json"), encoding="utf-8"))
+    k = str(int(D["now"]["knesset"]) - 1)
+    many = [p for p in D["people"] if k in p["k"] and p["k"][k].get("track") == "mk"]
+    top = max(many, key=lambda p: len((p["k"][k].get("topics") or {}).get("i", {})))["id"]
+    file = lambda i: json.load(open(os.path.join(SITE, "d", "p", f"{i}.json"), encoding="utf-8"))
+    rebel = max(many, key=lambda p: ((file(p["id"]).get("ins") or {}).get(k) or {}).get("ag", 0))["id"]
+    out = O[k]["mk"][0]
+    see = "s => { const e = document.querySelector(s), r = e?.getBoundingClientRect(); return !!r && r.width > 0 && r.top > -5 && r.top < innerHeight }"
+    for width in (390, 1280):
+        pg = await br.new_page(viewport={"width": width, "height": 860}, reduced_motion="reduce")
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)[:120]))
+        await pg.route("**/WebSiteApi/**", lambda r: r.abort())
+
+        async def until(js, what, arg=None):
+            for _ in range(100):
+                if await pg.evaluate(js, arg):
+                    return True
+                await pg.wait_for_timeout(100)
+            bad.append(f"member page at {width}: {what}")
+
+        await pg.goto(f"{base}#k{k}/mk-{top}")
+        await until("() => document.querySelectorAll('.sumst').length > 3", "no topics in the description")
+        for t in await pg.evaluate("() => [...document.querySelectorAll('#mkTabs a')].map(a => a.dataset.mt)"):
+            await pg.evaluate("t => document.querySelector(`#mkTabs a[data-mt='${t}']`).click()", t)
+            await until("t => { const b = [...document.querySelectorAll('.mkp')].filter(e => e.offsetParent); return b.length === 1 && b[0].dataset.mp === t && b[0].innerText.length > 60 && !b[0].innerText.includes('טוען') }", f"the part '{t}' does not open", t)
+        # a topic in the description: its bills, as many as it said
+        await pg.evaluate("() => document.querySelector('#mkTabs a').click()")
+        await pg.wait_for_timeout(200)
+        n = await pg.evaluate("() => { const a = document.querySelector('.sumst[href*=-bills-]'); a.click(); return +a.querySelector('small').textContent.replace(/\\D/g, '') }")
+        await until("() => document.querySelector('.btopics [data-bt]:not([data-bt=\"\"])[aria-pressed=true]') && document.querySelector('.bres').textContent.includes('בנושא')", "a topic does not filter the bills")
+        got = await pg.evaluate("() => { const N = document.querySelector('.bres').textContent.match(/\\d+/g).map(Number); return N[0] - (N[1] || 0) }")
+        if got != n:
+            bad.append(f"member page at {width}: the description says {n} bills on a topic and the list has {got}")
+        await until(see, "the bills of the topic are not on the screen", ".billsec")
+        # the filter itself: short, and everything is one press away
+        h = await pg.evaluate("() => document.querySelector('.btopics').getBoundingClientRect().height")
+        if h > (170 if width == 390 else 100):
+            bad.append(f"member page at {width}: the topics take {h:.0f}px")
+        await pg.click("[data-bo]")
+        await pg.wait_for_timeout(400)
+        # the list is whole on the screen, over everything else, and follows the keyboard
+        over = await pg.evaluate("() => { const m = document.querySelector('.btmenu'), r = m.getBoundingClientRect(), on = y => m.contains(document.elementFromPoint(r.left + r.width / 2, y)); return r.left >= 0 && r.right <= document.documentElement.clientWidth && r.top >= 0 && on(r.top + 12) && on(r.bottom - 12) }")
+        if not over:
+            bad.append(f"member page at {width}: the list of further topics is cut or covered")
+        await pg.keyboard.press("ArrowDown")
+        await pg.keyboard.press("ArrowDown")
+        two = await pg.evaluate("() => [...document.querySelectorAll('.btmenu button')].indexOf(document.activeElement)")
+        await pg.keyboard.press("Escape")
+        if two != 1 or not await pg.evaluate("() => document.querySelector('.btmenu').hidden && document.activeElement.matches('[data-bo]')"):
+            bad.append(f"member page at {width}: the list of further topics does not follow the keyboard")
+        await pg.click("[data-bo]")
+        await pg.click(".billsec h3, .billsec h2")
+        if not await pg.evaluate("() => document.querySelector('.btmenu').hidden"):
+            bad.append(f"member page at {width}: a press elsewhere leaves the list of topics open")
+        await pg.click("[data-bo]")
+        want = await pg.evaluate("() => { const b = [...document.querySelectorAll('.btmenu button')].pop(); return [b.dataset.bt, +b.querySelector('b').textContent] }")
+        await pg.click(".btmenu button:last-child")
+        now = await pg.evaluate("() => [document.querySelector('.btopics [aria-pressed=true]').dataset.bt, +(document.querySelector('.bres').textContent.match(/\\d+/) || [1])[0]]")
+        if now != want:
+            bad.append(f"member page at {width}: choosing a further topic shows {now} instead of {want}")
+        # the distribution by topic is on the page, and a topic in it leads to its bills
+        t = await pg.evaluate("() => { const a = [...document.querySelectorAll('.pushbox a.tr')]; if (a.length < 3) return null; a[1].click(); return a[1].getAttribute('href').split('-').pop() }")
+        await until("t => t && document.querySelector('.btopics [aria-pressed=true]').dataset.bt === t", "a topic in the distribution does not lead to its bills", t)
+        await until(see, "the bills of a topic in the distribution are not on the screen", ".billsec")
+        # an issue: opened, on the screen
+        await pg.evaluate("() => document.querySelector('#mkTabs a').click()")
+        await pg.wait_for_timeout(200)
+        q = await pg.evaluate("() => { const a = document.querySelector('.sumst[href*=-votes-]'); a?.click(); return a?.getAttribute('href').split('-').pop() }")
+        if q:
+            await until(see, "the issue is not on the screen", f"details.iss[open][data-i='{q}'] summary")
+            await pg.go_back()
+            await until("() => !document.querySelector('.mkp[data-mp=\"\"]').hidden", "back does not return to the first part")
+        # an address with a topic, opened from outside; and one that does not exist
+        await pg.goto("about:blank")
+        await pg.goto(f"{base}#k{k}/mk-{rebel}-votes")
+        ag = file(rebel)["ins"][k]["ag"]
+        await until("n => document.querySelectorAll('.agv li').length === n", f"{ag} votes against the party are not all there", ag)
+        await pg.goto("about:blank")
+        await pg.goto(f"{base}#k{k}/mk-{out[0]}-order")
+        await until("n => +document.querySelector('.ordbox .gauge b')?.textContent === n && document.querySelectorAll('.ordbox .orsl > li').length >= n", "the removals are not all there", out[1])
+        # the one with the most removals is far above the average: in that colour, with the average marked, and in words
+        if not await pg.evaluate("() => { const g = document.querySelector('.ordbox .gauge.vs.hi'), u = g?.querySelector('.pbarx u').getBoundingClientRect(), b = g?.querySelector('.pbarx').getBoundingClientRect(); return !!g && g.innerText.includes('מהממוצע') && u.left > b.left && u.right < b.right }"):
+            bad.append(f"member page at {width}: the removals are not shown against the average")
+        await pg.goto("about:blank")
+        await pg.goto(f"{base}#k{k}/mk-{top}-nothing-here")
+        await until("() => document.querySelector('.mkp[data-mp=\"\"]')?.offsetParent", "a wrong part does not fall back to the first")
+        bad.extend(f"member page at {width}: {e}" for e in errs)
+        await pg.close()
+
+
+async def comparison(br, base, D, bad):
+    """Two members side by side: the role shown is the main one and is short, a permanent committee before a joint or
+    special one, and the committees are compared by the meetings attended, not by how many they belonged to"""
+    k = str(int(D["now"]["knesset"]) - 1)
+    minor = re.compile("משותפת|משנה|מיוחדת")
+    days = lambda r: (date.fromisoformat(r["e"][:10]) - date.fromisoformat(r["s"][:10])).days if r.get("e") else 999
+    both = [p for p in D["people"] if k in p["k"] and p["k"][k].get("track") == "mk" and {r["pos"] for r in p["k"][k]["roles"]} <= {41, 70, 71}]
+    chairs = lambda p, small: [r for r in p["k"][k]["roles"] if r["pos"] == 41 and days(r) >= 90 and bool(minor.search(r.get("org") or "")) == small]
+    L = [p for p in both if chairs(p, True) and chairs(p, False)]
+    if len(L) < 2:
+        return
+    for width in (390, 1280):
+        pg = await br.new_page(viewport={"width": width, "height": 860}, reduced_motion="reduce")
+        await pg.route("**/WebSiteApi/**", lambda r: r.abort())
+        for a, b in zip(L[::2], L[1::2]):
+            await pg.goto("about:blank")
+            await pg.goto(f"{base}#compare-{a['id']}-{b['id']}")
+            for _ in range(100):
+                if await pg.evaluate("() => document.querySelectorAll('.cmprow').length > 5"):
+                    break
+                await pg.wait_for_timeout(100)
+            if await pg.evaluate("k => { const b = document.querySelector(`[data-ck='${k}']`); b?.click(); return !!b }", k):
+                await pg.wait_for_timeout(100)
+            s = await pg.evaluate("() => ({ r: [...document.querySelectorAll('.cmp .side')].map(e => e.querySelectorAll('.f')[1].textContent), t: [...document.querySelectorAll('.cmprow')].map(e => [e.querySelector('.lab').textContent, e.querySelectorAll('.win').length]) })")
+            for p, role in zip((a, b), s["r"]):
+                if role not in ['יו"ר ' + r["org"] for r in chairs(p, False)]:
+                    bad.append(f"comparison at {width}: {p['id']} is shown as {role}")
+            rows = [t for t, _ in s["t"]]
+            if not any("ישיבות ועדה בחודש" in t for t in rows) or any("ועדות" in t for t in rows):
+                bad.append(f"comparison at {width}: the committee rows are wrong: {rows}")
+        await pg.close()
 
 
 async def lobbyists(br, base, bad):
@@ -567,7 +778,7 @@ async def main():
         local = glob.glob(os.path.expanduser("~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell"))
         br = await p.chromium.launch(executable_path=local[0] if local else None)
         await answers(br, base, D, bad)
-        await asyncio.gather(agenda(br, base, bad), every_width(br, base, D, bad), summaries(br, base, D, bad), lobbyists(br, base, bad), long_lists(br, base, D, bad), quick_cards(br, base, D, bad), card_beside(br, base, D, bad), rankings(br, base, D, bad))
+        await asyncio.gather(agenda(br, base, bad), every_width(br, base, D, bad), summaries(br, base, D, bad), order(br, base, bad), person(br, base, D, bad), comparison(br, base, D, bad), lobbyists(br, base, bad), long_lists(br, base, D, bad), quick_cards(br, base, D, bad), card_beside(br, base, D, bad), rankings(br, base, D, bad))
         await fits(br, base, routes, bad)
         await br.close()
         try:   # Firefox lays some things out differently

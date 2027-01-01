@@ -23,6 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from knesset_api import NameMatcher, extract_attendees, http_get, odata_all  # noqa: E402
 from lobbyists import Registry, guests, in_session  # noqa: E402
+from order import in_session as order_in, kept, setup  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 RAW = os.path.join(ROOT, "data", "raw", "protocols")   # not in git; kept between runs like the other raw tables
@@ -304,7 +305,7 @@ def minutes(t):
     return m + (int(b[-1][0]) * 60 + int(b[-1][1]) - at) % 1440 or None
 
 
-def digest(d, t, match, reg=None):
+def digest(d, t, match, reg=None, room=None):
     ev = parse(t)
     if d["kind"] == "c" and not any(e[0] == "turn" and e[1] in ("יור", "ור") for e in ev):
         # nobody is marked as the chair: the list of those present says who it was
@@ -391,6 +392,8 @@ def digest(d, t, match, reg=None):
             out["lob"], out["rep"], _ = in_session(d["id"], t, reg, begin, parse)
     else:
         out["items"] = [{"t": x["t"], "sp": x["sp"][:40], "w": round(x["w"] / tot * 100)} for x in items if not re.search(r"מסמכים שהונחו", x["t"][0])]
+    if room:   # who was called to order, warned and sent out, and recesses after a commotion (order.py)
+        out["ord"] = kept(order_in(t, d["kind"], ev, *room)[0])
     return out
 
 
@@ -423,6 +426,7 @@ def main():
     have = json.load(open(STATE)) if os.path.exists(STATE) else {}
     docs = [d for d in documents(held, set(sat)) if again or have.get(str(d["id"])) != d["at"]]
     match, reg = matcher(), Registry()
+    who_is, members = setup()
     os.makedirs(OUT, exist_ok=True)
 
     def one(d):
@@ -441,7 +445,7 @@ def main():
         for d, t in ex.map(one, docs):
             if not t:
                 continue
-            json.dump(digest(d, t, match, reg), open(os.path.join(OUT, f"{d['id']}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+            json.dump(digest(d, t, match, reg, (who_is, members.get(str(kn), []))), open(os.path.join(OUT, f"{d['id']}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
             have[str(d["id"])] = d["at"]
             n += 1
     json.dump(dict(sorted(have.items())), open(STATE, "w"), separators=(",", ":"))
@@ -453,7 +457,9 @@ def main():
         pl.append([i, sat[i], J["mins"], top["t"][0][:140] if top else ""])
     # how many lobbyists were in each session of a committee, for the lists of sessions
     lob = {i: len(J["lob"]) for i in sorted(have) if os.path.exists(p := os.path.join(OUT, f"{i}.json")) and (J := json.load(open(p, encoding="utf-8"))).get("lob")}
-    json.dump({"ids": sorted(map(int, have)), "pl": pl, "lob": lob}, open(INDEX, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    # and how many were sent out of each
+    out = {i: gone for i in sorted(have) if os.path.exists(p := os.path.join(OUT, f"{i}.json")) and (gone := sum(e["k"] == "out" for e in json.load(open(p, encoding="utf-8")).get("ord", [])))}
+    json.dump({"ids": sorted(map(int, have)), "pl": pl, "lob": lob, "out": out}, open(INDEX, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(n, "sessions read,", len(have), "in all")
 
 

@@ -6,6 +6,7 @@ Runs at the end of build_pages.py, and on its own after editing the site by hand
     python pipeline/stamp_assets.py
 """
 import hashlib
+import json
 import os
 import re
 
@@ -19,6 +20,8 @@ def stamp():
     for a in ASSETS:
         with open(os.path.join(SITE, a), "rb") as fh:
             ver[a] = hashlib.sha1(fh.read()).hexdigest()[:10]
+    with open(os.path.join(SITE, "d", "core.json"), encoding="utf-8") as fh:
+        now = int(json.load(fh)["now"]["knesset"])
     for page in PAGES:
         path = os.path.join(SITE, page)
         if not os.path.exists(path):
@@ -28,6 +31,8 @@ def stamp():
         new = html
         for a, v in ver.items():
             new = re.sub(re.escape(a) + r'(\?v=[0-9a-f]*)?(?=["\'])', f"{a}?v={v}", new)
+        # which Knesset sits now: shell.js needs it before the data is here
+        new = re.sub(r'(<meta id="dMore" data-now=")\d*(")', rf"\g<1>{now}\g<2>", new)
         if new != html:
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(new)

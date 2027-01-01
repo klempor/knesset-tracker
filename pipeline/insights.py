@@ -109,7 +109,7 @@ def of_knesset(k, people, V, B, bname):
                     best[key] = z
         one[p] = {"n": took[p], "ag": against[p], **{key: [z[2], z[0]] for key, z in best.items() if z}}
         if cases.get(p):
-            one[p]["last"] = [[d, name(b), STAGE[st], s] for d, b, st, s in cases[p][-3:][::-1]]
+            one[p]["last"] = [[d, name(b), STAGE[st], s, b] for d, b, st, s in cases[p][::-1]]     # every one, for their own page
 
     # ---- bills together, across the line between coalition and opposition
     who = {}

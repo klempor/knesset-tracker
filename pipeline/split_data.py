@@ -27,7 +27,7 @@ CELL = 64
 OLD = ("faction", "mkFrom", "mkTo", "mkDays", "regDays", "minDays", "track", "score", "rank", "of", "side",
        "blocRank", "blocOf", "bloc", "mkBloc", "interim", "partial", "voteRate", "alt", "minTo")
 # fields of the sitting Knesset that only a person's own page (or the comparison) shows
-OWN = ("cmtList", "committees", "rec")
+OWN = ("cmtList", "committees", "rec", "hand")
 TOP = ("govs", "pastCommittees")
 
 
@@ -109,6 +109,11 @@ def split():
     for k, g in (D.get("govs") or {}).items():
         for m in g.get("members") or []:
             role.setdefault(m["pid"], {})[k] = (m.get("titles") or [m.get("roles")])[0] or ""
+    # how many times each was sent out of a debate, called to order and warned, and brought on a recess (order.py)
+    told, f = {}, os.path.join(OUT, "order.json")
+    for k, x in (json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}).items():
+        for p, *n in x["mk"]:
+            told.setdefault(p, {})[k] = [*n[:3], n[4]]
     years = D.get("expenseYears") or []
     full = next((y for y in reversed(years) if "(" not in y), years[-1] if years else None)
     core["people"], more["people"] = [], {}
@@ -118,6 +123,8 @@ def split():
             rest["govRole"] = role[p["id"]]
         if p["id"] in per:
             rest["ins"] = per[p["id"]]
+        if p["id"] in told:
+            rest["ord"] = told[p["id"]]
         if p.get("expenses"):
             rest["expenses"] = p["expenses"]
             c["expenses"] = [{f: e.get(f) for f in ("period", "total", "n", "rank", "of")}

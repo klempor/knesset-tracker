@@ -67,6 +67,18 @@ def main():
             bad.append("d/lobbyists.json: a client has no field, or two")
         if any(a.get("ev") not in ("label", "client", "firm", "said", "hand") or a.get("id", LB["l"][0]["id"]) not in ids for s in LB["s"].values() for a in s["lob"]):
             bad.append("d/lobbyists.json: somebody is shown without a ground")
+        # who was sent out: everybody in the tables is known, and each removal has the words it was read from
+        OR = json.load(open(os.path.join(SITE, "d", "order.json")))
+        mks = {p["id"] for p in D["people"]}
+        if not OR or any(m[0] not in mks for x in OR.values() for m in x["mk"]):
+            bad.append("d/order.json: empty, or somebody in it is not a member")
+        for k, x in OR.items():
+            for key, n in [(f"{k}-{m[0]}", m[1] + m[5]) for m in x["mk"] if m[1] + m[5]] + [(f"{k}-g{i // 10}", sum(g[2] + g[6] for g in x["g"][i:i + 10])) for i in range(0, len(x["g"]), 10)]:
+                f = os.path.join(SITE, "d", "o", f"{key}.json")
+                L = json.load(open(f)) if os.path.exists(f) else []
+                L = [e for y in L for e in y] if "-g" in key else L
+                if len(L) != n or not all(e.get("q") and e.get("doc") for e in L) or sum(bool(e.get("cx")) for e in L) < len(L) * .9:
+                    bad.append(f"d/o/{key}.json: not the removals that were counted")
         # a session's link opens that session (session_url.py), or there is none
         day = json.load(open(os.path.join(SITE, "d", "day.json")))
         links = [(c["id"], c.get("url")) for d in day["days"].values() for c in d["cm"]]

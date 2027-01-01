@@ -11,6 +11,7 @@ on:
       - "site/index.html"
       - "tests/**"
       - "pipeline/lobbyists.py"
+      - "pipeline/order.py"
       - ".github/workflows/test.yml"
   workflow_dispatch: {}
 
@@ -34,6 +35,8 @@ jobs:
           python-version: "3.12"
       - name: Who is taken for a lobbyist
         run: python tests/lobbyists_test.py
+      - name: Who was sent out of a debate
+        run: python tests/order_test.py
       - run: pip install playwright==1.66.1
       - run: playwright install --with-deps chromium firefox
       - name: Every page on every screen, and the first seconds of loading
