@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pipeline"))
 from collections import Counter  # noqa: E402
 
-from order import FAMILY, Who, for_minutes, hand, kept, plain, read, same_guest  # noqa: E402
+from order import Who, for_minutes, hand, kept, read, same_guest  # noqa: E402
 
 PEOPLE = [(1, "מירב בן ארי", 2), (2, "אלמוג כהן", 1), (3, "טלי גוטליב", 2), (4, "יאיא (יאיר) פינק", 1), (5, "בנימין נתניהו", 1), (6, "יצחק פינדרוס", 1), (7, "קארין אלהרר", 2),
           (8, "שמחה רוטמן", 1), (9, "יצחק קרויזר", 1), (10, "חנמאל דורפמן", 1), (11, "אלי כהן", 1), (12, "לימור סון הר מלך", 2), (13, "גלעד קריב", 1), (14, "יבגני סובה", 1), (15, "אחמד טיבי", 1), (16, "שרן מרים השכל", 2), (17, "אושר שקלים", 1)]
@@ -160,9 +160,31 @@ def main():
     # one guest in two spellings, and two people
     same("one guest", same_guest({"n": "אסף גרינבאום", "r": "איגוד הבמאים"}, {"n": "אסף גרינבוים", "r": "נציג, איגוד הבמאים"}), True)
     same("two guests", same_guest({"n": "מיכל לביא", "r": "תושבת הנגב"}, {"n": "מיכל פליישר", "r": "איגוד התסריטאים"}), False)
-    # who is not ranked
-    for r, want in (("אחות של סמל דביר ז\"ל שנפל ב-7 באוקטובר", True), ("משפחה שכולה", True), ("אביו של החטוף", True), ("ראש לשכת עורכי הדין", False), ("החזית הפרלמנטרית, אימהות בחזית", False), ("מנכ\"ל, איגוד נהגי המוניות", False)):
-        same(r, bool(FAMILY.search(plain(r))), want)
+    # the chair stops one person by name, and the order is for another
+    for name, words in (("איציק בונצל", "רגע איציק. נא לצאת מן הוועדה."), ("יהודה כהן", "יהודה, בבקשה לא לעזור לי. נא לצאת בבקשה.")):
+        E = go(f"g|{name}|אל תעני לי.", C + words, "g|דלית כסלו ספקטור|זה בדיוק מה שאתם עושים.")
+        same(words, [e.get("n") for e in E if e["k"] == "out" and e.get("how") == "name"], [])
+    same("a call after it is theirs", short(go("s|קארין אלהרר|תספיקי.", C + "רגע, קארין. את בקריאה שנייה.")), [("call", 7, "name")])
+    same("one more and you are out", short(go("g|מרב סבירסקי|תתנצל.", C + "מרב, התפרצות נוספת ואת תצאי. אני מתנצל.")), [("warn", "מרב סבירסקי", "name")])
+    # one guest whom the protocol spells in two ways
+    G = [("שפרה שחר", "מנכ\"לית"), ("מצליח שבתאי", "נהגי המוניות"), ("אילה מצגר", "")]
+    same("a surname misspelled", short(go("g|שפרה שחם|עשיתם את זה?", C + "די, שפרה, תצאי החוצה.", guests=G)), [("out", "שפרה שחר", "name")])
+    same("the note misspells", short(go("g|אילה מצגר|איפה החוק?", C + "סדרנים, תוציאו אותה.", "g|אילה מצגר|ביי. (איליה מצגר יוצאת מאולם הוועדה)", guests=G)), [("out", "אילה מצגר", "name")])
+    same("the note turns the name round", short(go("g|מצליח שבתאי|הייתה ועדה.", C + "צא החוצה לחמש דקות.", "g|מצליח שבתאי|בסדר. (שבתאי מצליח יוצא מאולם הוועדה)", guests=G)), [("out", "מצליח שבתאי", "name")])
+    same("two people, not one", len({e["n"] for e in go("g|דנה לוי|לא.", C + "דנה לוי, צאי החוצה.", "g|דני לוי|למה?", C + "דני לוי, צא החוצה.", guests=[("דני לוי", "א")])}), 2)
+    # said twice, and one removal: nobody saw them leave and they went on talking, or they came in only to vote
+    outs = lambda *T, **kw: sum(e["k"] == "out" for e in go(*T, **kw))
+    OUT, MORE, REST = C + "קארין, קריאה שלישית, צאי החוצה.", "s|קארין אלהרר|אני לא יוצאת.", "s|יבגני סובה|אני ממשיך."
+    LEAVES = "s|קארין אלהרר|בושה. (חברת הכנסת קארין אלהרר יוצאת מאולם הוועדה)"
+    same("never left", outs(OUT, *[MORE, REST] * 20, OUT), 1)
+    same("quiet for long, and sent out again", outs(OUT, MORE, *[REST] * 40, MORE, OUT), 2)
+    same("left, came back, and sent out again", outs(OUT, LEAVES, *[MORE, REST] * 20, OUT), 2)
+    same("only to vote", outs(OUT, LEAVES, *[REST] * 20, C + "נא להכניס את קארין אלהרר להצבעה.", "s|קארין אלהרר|נגד.", C + "נא להוציא את קארין אלהרר."), 1)
+    same("another one came to vote", outs(OUT, LEAVES, *[REST] * 20, C + "נא להכניס את מירב בן ארי להצבעה.", MORE, C + "נא להוציא את קארין אלהרר."), 2)
+    for words in ("אל תפריעי לי, את תצאי החוצה.", "אני אקרא אותך שלוש קריאות ואת תצאי."):
+        same(words, outs("s|קארין אלהרר|בריון.", C + words), 0)
+    # a break because of a gag order is not a commotion
+    same("gag order", [e["k"] for e in go("s|קארין אלהרר|הוא העסיק אותו.", C + "קארין, די.", "s|קארין אלהרר|מדברים עליו.", C + "קארין, די. אני מוציא את הישיבה להפסקה.", C + "שבנו. היועץ המשפטי יאמר כמה דברים על צו איסור הפרסום.")], [])
 
     print("\n".join(bad) or "order: all as they should be")
     sys.exit(bool(bad))

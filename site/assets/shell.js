@@ -9,14 +9,14 @@ window.SHELL = (() => {
   const S = {
     ready: false, pressed: null,
     // #k25/party-25-name -> { era: '25', v: 'party', arg: '25-name', tab: null }
-    parse() {
-      let h; try { h = decodeURIComponent(location.hash.slice(1)) } catch (e) { h = '' }
+    parse(hash = location.hash) {
+      let h; try { h = decodeURIComponent(hash.slice(1)) } catch (e) { h = '' }
       h = h || 'home';
       const em = h.match(/^k(\d+)\/?(.*)$/), era = em ? em[1] : null; if (em) h = em[2] || 'home';
       let v = h, arg = null, tab = null, item = null;
       const m = h.match(/^(mk|party|committee|rankings|compare|press|embed|schedule|insights|lobbyists)-(.+)$/); if (m) { v = m[1]; arg = m[2] }
       // #mk-30812-bills-crime: a person, a part of their page, a topic in it
-      if (v === 'mk') { const q = arg.match(/^(\d+)(?:-([a-z]+))?(?:-([a-z_]+))?$/); if (q) { arg = q[1]; tab = q[2] || null; item = q[3] || null } }
+      if (v === 'mk') { const q = arg.match(/^(\d+)(?:-([a-z]+))?(?:-([a-z_]+|\d{4}))?$/); if (q) { arg = q[1]; tab = q[2] || null; item = q[3] || null } }
       if (v === 'ministers') v = 'government';
       if (v === 'mks' || v === 'parties') { tab = v; v = 'plenum' }
       if (!VIEWS.includes(v)) v = 'home';

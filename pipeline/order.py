@@ -62,12 +62,18 @@ OBJ = re.compile(rf"{_B}(?:אותך|אותו|אותה|את){_E}")
 WILL = re.compile(rf"{_B}ש?(?:אוציא|נוציא|ארחיק|יוציאו) אותך{_E}|{_B}(?:אתה|את) (?:תצא|תצאי|תהיה בחוץ|תהיי בחוץ)|{_B}להוציא אותך|{_B}(?:להרחיק אותך)|שאוציא אותך")
 NOT = re.compile(rf"{_B}ו?(?:לא|אל|בלי|אין|מבלי|שלא)(?: [א-ת]+)? (?:[א-ת]?להוציא|מוציאה?|אוציא|תצאי?|לצאת|צאי?|להרחיק|הוצאתי|יוצאת?|נוציא|תוציאו?|יוציאו|החוצה|קוראת?|קראתי|אקרא)")
 IF = re.compile(rf"{_B}(?:ו?אם|בפעם הבאה|הפעם הבאה|פעם הבאה|ב?עוד (?:שנייה|שניה|רגע|דקה) (?:אתה|את|אני)|אם היית|ו?עוד (?:פעם|הערה|מילה|קריאה|משפט|צעקה|דקה|שנייה|שניה|רגע|התפרצות|הפרעה|[א-ת]+ אח[תד])|כי (?:אתה |את )?תצאי?|או ש|אחרת|איאלץ|אאלץ|אצטרך|אהיה חייבת?|ייאלץ|תיכף|תכף|עוד מעט|עומדת?|כל מי|כל אחד|כאשר|אילו|לו){_E}"
-                rf"|{_B}(?:מי ש|לפני ש|כש[א-ת]|במקום ש|או ש|ח\"כ ש|עד ש)|{_B}(?:ב[א-ת]+|[א-ת]+|ה[א-ת]+) הבאה{_E}|{_B}על כל {_E}|{_B}כל (?:הערה|הפרעה|מילה)")
+                rf"|{_B}(?:מי ש|לפני ש|כש[א-ת]|במקום ש|או ש|ח\"כ ש|עד ש)|{_B}(?:ב[א-ת]+|[א-ת]+|ה[א-ת]+) הבאה{_E}|{_B}על כל {_E}|{_B}כל (?:הערה|הפרעה|מילה)|{_B}[א-ת]+ נוספת,? ו?(?:את|אתה|אני){_E}"
+                rf"|{_B}(?:שלוש|שלושה) קריאות,? ו(?:את|אתה|אז){_E}|^אל תפריעי? לי, (?:את|אתה) תצאי?{_E}")
+# somebody who was sent out is brought in to vote, by the chair or by the secretary who reads the names
+CALL_IN = re.compile(r"(?:להכניס|לקרוא|לאפשר)(?: גם)? (?:את |ל)|\(קור(?:א|את) בשם ")
 WISH = re.compile(rf"{_B}(?:רוצה לצאת|לא רוצה|לא הייתי רוצה|חבל ש|אל תגרמ|אל תאלצ|אתה רוצה ש|את רוצה ש|רוצה ש(?:אני )?(?:אוציא|יוציאו)|מחפשת?|מבקשת? שיוציאו)")
 ERRAND = re.compile(r"(?:^|[ ,])ו?(?:דברו?|תדברי?|תבררי?|תבדקי?|תבדוק|תתקשרי?|תתייעצי?|תביאי?|תחשבי?|תחשוב)(?![א-ת])|להיפגש אית|ל?פגוש אות")     # sent out to do something
 LATER = re.compile(r"^(?:עוד רגע|עוד שנייה|עוד שניה|פעם אחרונה|אזהרה אחרונה|זו אזהרה)")      # right after the order: it is still a warning
 YOU_F = re.compile(rf"{_B}את (?!ה|חברת|זאת)[א-ת]+[הת]{_E}|{_B}(?:תפסיקי|תפריעי|תצאי|צאי|גברתי){_E}")
 YOU_M = re.compile(rf"{_B}(?:אתה|אדוני|תפסיק|תפריע|תצא|צא){_E}")
+# a name that stops somebody who is not the one sent out: "רגע, איציק. נא לצאת", "יהודה, לא לעזור לי. נא לצאת"
+ASIDE = re.compile(rf"^(?:רק )?(?:רגע|שנייה|שניה),? [^ ]+(?: [^ ]+)?[.!,]?$|{_B}(?:לא|אל|בלי) (?:לעזור|תעזור|תעזרי|עזרה){_E}")
+GAG = re.compile(r"איסור ה?פרסום|איסורי ה?פרסום|חיסיון|חסוי")     # a break because of what may not be said in public, not a commotion
 PAST = re.compile(rf"{_B}(?:הוצאתי|הוצאנו|הרחקתי|יצא|יצאת|הוצאת){_E}")
 PLURAL = re.compile(rf"{_B}(?:צאו|תצאו|אתכם|אותם|אותן|כולכם|כולם|שניכם|חברים|רבותיי?|אנשים|הם|משפחות|האורחים){_E}")
 
@@ -136,6 +142,14 @@ def for_minutes(s):
 
 def plain(s):
     return s.replace("״", '"').replace("”", '"').replace("“", '"').replace("׳", "'").replace("’", "'").replace("''", '"')
+
+
+def one_off(a, b):
+    """Two words that differ by one letter: another, one more or one less"""
+    if len(a) > len(b):
+        a, b = b, a
+    i = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), len(a))
+    return a != b and len(b) - len(a) < 2 and a[i + (len(a) == len(b)):] == b[i + 1:]
 
 
 def split(s):
@@ -309,7 +323,33 @@ def read(ev, guests, listed, who_is, members=(), plenum=False):
             memo[n] = who_is.of(n, roles, there, plenum)
         return memo[n]
 
-    R = Room([e[2] for e in ev if e[0] == "turn" and e[2] and not re.match(r"^קריא(?:ה|ות)", e[2])] + list(listed) + [n for n, _ in guests if len(n) < 40], match, members, who_is.sex)
+    # one guest whom the protocol writes in two ways: the list has "שפרה שחר", and over some of her words "שפרה שחם"
+    invited = [n for n in dict.fromkeys([*listed, *(n for n, _ in guests if len(n) < 40)]) if not match(n)]
+
+    def twin(n, among, first=False):
+        """The name in the list that this is another spelling of: the same words in another order, or one letter more,
+        less or other in the surname (first: or in the first name)"""
+        w = key_of(re.sub(rf"^(?:{TITLE} )+", "", plain(n))).split()
+        if len(w) < 2 or match(n):
+            return None
+        K = {}
+        for m in among:
+            v = key_of(re.sub(rf"^(?:{TITLE} )+", "", plain(m))).split()
+            if v == w:
+                return None
+            off = [z for z in zip(v, w) if z[0] != z[1]]
+            if sorted(v) == sorted(w) or len(v) == len(w) and len(off) == 1 and (first or v[0] == w[0]) and min(map(len, off[0])) > 2 and one_off(*off[0]):
+                K["g:" + " ".join(v)] = m
+        return next(iter(K.items())) if len(K) == 1 else None
+
+    def key_in(n):
+        t = match(n) or twin(n, invited)
+        return t[0] if isinstance(t, tuple) else t
+
+    R = Room([e[2] for e in ev if e[0] == "turn" and e[2] and not re.match(r"^קריא(?:ה|ות)", e[2])] + list(listed) + [n for n, _ in guests if len(n) < 40], key_in, members, who_is.sex)
+    for n in invited:       # shown as the list has it
+        if R.keys.get(n) in R.show:
+            R.show[R.keys[n]] = n
     turns = [e for e in ev if e[0] == "turn"]
     who = [R.keys.get(e[2]) for e in turns]
     chair = [e[1] in CHAIR for e in turns]
@@ -347,10 +387,12 @@ def read(ev, guests, listed, who_is, members=(), plenum=False):
                 return k
         return None
 
-    def before(S, n, i, sex):
+    def before(S, n, i, sex, kind="call"):
         """The name in the short sentences that led to this one: "יאיא פינק, תודה רבה. אתה נקרא לסדר. נא לצאת." """
         for x in reversed(S[max(0, n - 4):n]):
             if len(x.split()) > 9 or x.endswith("?") or re.search(r"תמשיכ|המשיכ|רשות הדיבור", x):
+                return None
+            if kind == "out" and ASIDE.search(x):
                 return None
             if re.match(r"כן, [^ ]+(?: [^ ]+)?[.!]?$", x):
                 return None                      # somebody is given the floor
@@ -394,11 +436,30 @@ def read(ev, guests, listed, who_is, members=(), plenum=False):
             return who[a]                        # a heckler, and the speaker goes on
         return None
 
+    def same_time(key, i):
+        """The last removal of this person, when an order at turn i is not a new one but the same one going on: they were
+        not seen leaving and went on talking all along, or they were called in only to vote"""
+        x = next((x for x in reversed(out) if x["key"] == key and x["k"] == "out"), None)
+        if not x or any(y["k"] == "halt" and y["i"] > x["last"] for y in out):
+            return None
+        if not x.get("seen"):
+            own = [x["last"], *(j for j in range(x["last"] + 1, i) if who[j] == key), i]
+            if len(own) > 2 and max(b - a for a, b in zip(own, own[1:])) <= (8 if x.get("m") else 15):
+                return x
+        for j in range(max(x["last"] + 1, i - 12), i):
+            t = " ".join(turns[j][3])
+            m = CALL_IN.search(t)
+            if m and any(key in K for _, K, _ in R.find(plain(t[m.start():])[:90])):
+                return x
+        return None
+
     def add(k, i, s, key, how, **kw):
         if key:    # said again to the same person; after they left, a new order is a new removal
             prev = next((x for x in reversed(out) if x["key"] == key and x["k"] == k and i - x["last"] <= (6 if k != "out" or x.get("seen") else 30)), None)
             if not prev and k == "out" and out and out[-1]["k"] == k and not out[-1]["key"] and i - out[-1]["last"] <= 3:
                 prev = out[-1]
+            if not prev and k == "out":
+                prev = same_time(key, i)
         else:
             prev = next((x for x in reversed(out) if x["k"] == k and i - x["last"] <= 3), None)
         if prev and (k != "call" or not kw.get("n") or not prev.get("n") or kw["n"] == prev["n"]):
@@ -517,7 +578,7 @@ def read(ev, guests, listed, who_is, members=(), plenum=False):
                 bare = kind == "out" and not (go or throw or now)
                 other = re.search(r"מוציאה? (?:אותו|אותה)", t)     # "Merav, second call. I am taking her out": somebody else
                 if not key and not other and not (bare and not re.search("שלישית", " ".join(S[max(0, n - 2):n]))):
-                    key = before(S, n, i, sex)
+                    key = before(S, n, i, sex, kind)
                 if not key and not bare and n + 1 < len(S) and ALSO.search(S[n + 1]) and len(S[n + 1].split()) <= 7:
                     key = named(S[n + 1], i, sex)
                 if not key and not sex and n and len(S[n - 1].split()) <= 9:
@@ -541,6 +602,9 @@ def read(ev, guests, listed, who_is, members=(), plenum=False):
             K = []
             for part in re.split(r",| ו(?=[א-ת]+ )", m[1]) if MANY.match(m[2]) else [m[1]]:
                 k = match(re.sub(rf"^(?:{TITLE} )+", "", part.strip())) or next(iter([recent(K_, i) for _, K_, strong in R.find(part) if strong]), None)
+                if not k:    # "איליה מצגר" who left is "אילה מצגר" who was speaking
+                    k = (twin(part.strip(), {turns[j][2] for j in range(max(0, i - 30), i + 1) if turns[j][2] and not match(turns[j][2])}, True) or [None])[0]
+                    k = next((R.keys[n] for n in R.keys if "g:" + key_of(re.sub(rf"^(?:{TITLE} )+", "", plain(n))) == k), k) if k else None
                 K.append(k or ("g:" + key_of(re.sub(rf"^(?:{TITLE} )+", "", part)) if len(key_of(part).split()) > 1 and not re.search("^יש |^מי |האורחים|הדובר|^(?:חברי|חברות) |רבים|נוספים", part.strip()) else None))
             for k in K:
                 if not k:
@@ -587,6 +651,8 @@ def read(ev, guests, listed, who_is, members=(), plenum=False):
         told = stop(S[max(0, n - 4):n + 2])
         alone = lambda k, j: all(chair[z] or who_of(z) in (k, None) for z in range(j + 1, i))     # nobody else spoke since
         told = told or next((k for j in reversed(said_at) for k in [stop(said_at[j])] if k and alone(k, j)), None)
+        if GAG.search(" ".join(x or "" for j in range(max(0, i - 6), min(len(turns), i + 3)) if chair[j] for x in turns[j][3])):
+            continue
         if MOVED.search(" ".join(S[max(0, n - 3):n + 3] + said_at.get(i - 1, []) + said_at.get(i - 2, []))):
             continue
         said = said or any(RIOT.search(" ".join(L)) for j, L in said_at.items() if i - j <= 4 and len(" ".join(turns[j][3]).split()) <= 40) and not OTHER.search(near)
@@ -878,7 +944,6 @@ def scan():
 
 OUT = "site/d/order.json"
 PER = "site/d/o"        # <knesset>-<member>.json and <knesset>-g.json: each removal with its quotation
-FAMILY = re.compile(r"(?<![א-ת])(?:אימ[אוה]|אמא|אמו|אבא|אבי[והם]?|אם|אב|הור[הי]|אחות(?:ו|ה)?|אחי[והם]?|אח|בן דוד|בת דודה|סבא|סבתא|דוד|דודה|בת זוג|בן זוג|אשתו|בעלה|משפחת|משפחות|משפחה|בן משפחה|בת משפחה|אלמנ[הת]|אלמן|שכול[הי]?|חטופ[הי]?|חטופים|נפגעת?|ניצולת?|שורדת?|מתמודדת?|נכה|הלומת?|פצועה?)(?![א-ת])|יתומ|יתום|ז\"ל|הי\"ד|שנפל|שנרצח|שנהרג|שנחטף")
 
 
 def same_guest(a, b):
@@ -986,10 +1051,8 @@ def compose():
         for p, m in M:
             if m["l"]:
                 files[f"{k}-{p}"] = m["l"][::-1]
-        # every guest who was sent out. Families of the fallen, of the
-        # murdered and of the hostages, and people who came to tell what happened to them, are not ranked
-        # When the protocol does not say who somebody is, they may be one of them, so they are only counted
-        g = [x for x in G if x["s"] and any(z["r"] for z in x["as"]) and not any(FAMILY.search(plain(z["r"])) for z in x["as"])]
+        # every guest who was sent out, whoever they are: nobody is left out because of their role
+        g = [x for x in G if x["s"]]
         g.sort(key=lambda x: (*rank(x["c"]), x["as"][0]["n"]))
         for n in range(0, len(g), PACK):
             files[f"{k}-g{n // PACK}"] = [x["l"][::-1] for x in g[n:n + PACK]]

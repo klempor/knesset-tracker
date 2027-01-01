@@ -4,7 +4,7 @@
    lobbyists with the protocols. Nobody is called a lobbyist here without a ground for it, and the ground
    is written by every appearance. */
 window.LOBBY = (() => {
-  const { $, $$, esc, fmt, dt, billUrl, httpsU, safeUrl, getData, pager, nowK } = APP;
+  const { $, $$, esc, fmt, dt, billUrl, httpsU, safeUrl, getData, pager, nowK, paged } = APP;
   let J = null, L = [], BYID = {}, FIRMS = [], ALONE = [], SES = [], CL = [], OUT = [], FL = [], tab = 'firms', q = '', top = 0, back = false;
   const url = u => safeUrl(httpsU(u));
   const n1 = (n, one, many) => n === 1 ? one : `${fmt(n, 0)} ${many}`;
@@ -109,7 +109,7 @@ window.LOBBY = (() => {
       ${f ? sect(f.l.length === 1 ? 'השדלן/ית' : 'השדלנים', `<div class="lbg">${f.l.map(y => mate(y, f)).join('')}</div>`) : ''}
       ${sect('פעילות בוועדות', V.length ? `${pick ? `<div class="lbflt" id="lbAct">${[['', V.length], ...K.slice(0, 6)].map(([c, n]) => `<button type="button" data-c="${esc(c)}">${esc(c || 'כל הוועדות')} <small>${n}</small></button>`).join('')}</div>` : ''}<div class="lbvs"></div>` : '<p class="sub">לא זוהו ישיבות.</p>')}`;
     const put = c => { const e = $('.lbvs', box); if (!e) return; $$('.lbflt button', box).forEach(y => y.setAttribute('aria-pressed', y.dataset.c === c));
-      pager(e, V.filter(v => !c || v.s.cn === c).map(meet(!!f && f.l.length > 1)), { n: 10, step: 30, word: 'ישיבות', key: `lbv${name}|${c}` }) };
+      pager(e, V.filter(v => !c || v.s.cn === c).map(meet(!!f && f.l.length > 1)), { n: 10, key: `lbv${name}|${c}` }) };
     $$('.lbflt button', box).forEach(b => b.addEventListener('click', () => put(b.dataset.c)));
     $$('.lbst button', box).forEach(b => b.addEventListener('click', () => { put(b.dataset.c); $('#lbAct').scrollIntoView({ block: 'start' }) }));   // a committee's bar opens its sessions
     put(''); return name;
@@ -130,14 +130,14 @@ window.LOBBY = (() => {
     const B = $('#lbList'), none = '<p class="sub">לא נמצא. נסו חלק מהשם.</p>';
     if (tab === 'clients') {
       const C = CL.filter(c => hit(c.n));
-      B.innerHTML = C.length ? '<ul class="lbcls"></ul>' : none; if (C.length) pager($('.lbcls', B), C.map(client), { n: 30, step: 60, word: 'לקוחות', key: 'lbc' + q });
+      B.innerHTML = C.length ? '<ul class="lbcls"></ul>' : none; if (C.length) pager($('.lbcls', B), C.map(client), { n: 20, key: 'lbc' + q });
       return;
     }
     // a search for a person finds the person, and not the firm they work in
     const M = q ? L.filter(x => x.f && !x.left && hit(x.n)) : [], F = FIRMS.filter(f => hit(f.n) || f.c.some(hit)), A = ALONE.filter(x => hit(x.n) || x.c.some(hit)), O = OUT.filter(o => hit(o.n));
-    B.innerHTML = `${M.length ? `<h2 class="lbh2">שדלנים</h2><div class="lbg">${M.map(worker).join('')}</div>` : ''}${F.length ? `<h2 class="lbh2">חברות</h2><div class="lbg">${F.map(firm).join('')}</div>` : ''}${A.length ? `<h2 class="lbh2">שדלנים עצמאיים</h2><div class="lbg">${A.map(solo).join('')}</div>` : ''}
+    B.innerHTML = `${M.length ? `<h2 class="lbh2">שדלנים</h2>${paged(M.map(worker), 12, 'div', 'lbg', 'lbm' + q)}` : ''}${F.length ? `<h2 class="lbh2">חברות</h2>${paged(F.map(firm), 12, 'div', 'lbg', 'lbf' + q)}` : ''}${A.length ? `<h2 class="lbh2">שדלנים עצמאיים</h2>${paged(A.map(solo), 12, 'div', 'lbg', 'lba' + q)}` : ''}
       ${O.length ? `<details class="lbout"${q ? ' open' : ''}><summary>הוצגו כשדלנים בוועדות, ולא נמצאים ברשימה הנוכחית <small>${O.length}</small></summary><div class="lbg"></div></details>` : ''}${M.length + F.length + A.length + O.length ? '' : none}`;
-    if (O.length) pager($('.lbout .lbg', B), O.map(other), { n: 20, step: 50, word: 'אנשים', key: 'lbo' + q });
+    if (O.length) pager($('.lbout .lbg', B), O.map(other), { n: 12, key: 'lbo' + q });
   }
   function main(box) {
     const now = L.filter(x => !x.left);
@@ -170,12 +170,11 @@ window.LOBBY = (() => {
   }
 
   // ---- on a committee's page: who came to it most
+  let CMT = null;
   async function committee(id, k) {
-    await load();
-    const S = SES.filter(s => String(s.ci) === String(id) && s.k === String(k)); if (!S.length) return '';
-    const P = {}; S.forEach(s => s.lob.forEach(a => { (P[a.id || a.as || a.n] ||= { a, n: 0 }).n++ }));
-    const R = Object.values(P).sort((a, b) => b.n - a.n), li = ({ a, n }) => `<li><span>${person(a)}<small>${BYID[a.id] ? esc(BYID[a.id].f || 'שדלן/ית עצמאי/ת') : `${esc(a.r || '')} · לא ברשימה הנוכחית`}</small></span><b>${n1(n, 'ישיבה אחת', 'ישיבות')}</b></li>`;
-    return `<section class="box lbcm"><h3>שדלנים בוועדה <small>הכנסת ה-${esc(k)} · זוהו ב${S.length === 1 ? 'ישיבה אחת' : `-${S.length} ישיבות`}</small></h3><ul>${R.slice(0, 8).map(li).join('')}</ul>${R.length > 8 ? `<details class="lbmore"><summary>עוד ${R.length - 8}</summary><ul>${R.slice(8).map(li).join('')}</ul></details>` : ''}<p class="lby"><a href="#lobbyists">לכל השדלנים ←</a></p></section>`;
+    const C = await (CMT ||= getData('d/lobby_committees.json', 2, { cache: 'no-cache' }).catch(e => { CMT = null; throw e })), [n, R] = C.c[`${k}-${id}`] || []; if (!n) return '';
+    const li = ([who, times, r]) => { const x = C.l[who]; return `<li><span><a class="lbn" href="${ref(who)}">${esc(x ? x[0] : who)}</a><small>${x ? esc(x[1] || 'שדלן/ית עצמאי/ת') : `${esc(r || '')} · לא ברשימה הנוכחית`}</small></span><b>${n1(times, 'ישיבה אחת', 'ישיבות')}</b></li>` };
+    return `<section class="box lbcm"><h3>שדלנים בוועדה <small>הכנסת ה-${esc(k)} · זוהו ב${n === 1 ? 'ישיבה אחת' : `-${n} ישיבות`}</small></h3>${paged(R.map(li), 8, 'ul')}<p class="lby"><a href="#lobbyists">לכל השדלנים ←</a></p></section>`;
   }
   return { page, committee, load, rows: () => L.filter(x => !x.left).map(x => ({ ...x, at: x.at })), all: () => SES, name: a => BYID[a.id]?.n || a.n, why: a => WHY[a.ev]?.(a) || '' };
 })();

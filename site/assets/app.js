@@ -27,9 +27,10 @@ const hoverable = () => matchMedia('(hover:hover) and (pointer:fine)').matches;
 const sheetMode = () => matchMedia('(hover:none),(max-width:640px)').matches;
 // a filter changes what the page shows, not where the reader stands: the next draw leaves this element where it was
 // on the screen, also when something above it came or went
-let STAY = null;
+let STAY = null, VIA = false, BACK = false; const LEFT = {};   // VIA: a link was pressed. BACK: this page was reached by going back. LEFT: where each page was left
 const goStay = (h, el) => { STAY = { el, top: el.getBoundingClientRect().top }; go(h) };
-const go = h => { if (location.hash !== h) location.hash = h; else route() };
+const via = () => { VIA = true; setTimeout(() => { VIA = false }, 300) };   // (a press may lead nowhere)
+const go = h => { if (location.hash !== h) { via(); location.hash = h } else route() };
 const toast = t => { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.append(el); setTimeout(() => el.remove(), 2400) };
 const pageUrl = h => location.origin + location.pathname + h;
 // people have small static pages (p/<id>.html) whose link previews show their own card on WhatsApp, Facebook and X
@@ -686,7 +687,7 @@ function homeSections() {
     $('#expMore').href = `#k${expK(ey)}/rankings-exp`;
     $('#expSub').textContent = `בתקופה ${ey} (הדוח האחרון שהכנסת פרסמה) ${st.n} חברי כנסת הוציאו ${nis(st.total)} מתקציב הקשר עם הציבור. ההוצאה החציונית: ${nis(st.median)} לחבר כנסת.`;
     $('#expTop').innerHTML = rows.slice(0, 6).map(({ p, e }, i) => `<a class="row" href="#mk-${p.id}"><span class="n">${i + 1}</span>${av(p)}<span><b>${esc(p.name)}</b><small>${esc(curFaction(p))}${e.n ? ` · ${fmt(e.n, 0)} רכישות` : ''}</small></span><span class="val num">${esc(nis(e.total))}</span></a>`).join('');
-    const cat = {}; rows.forEach(({ e }) => e.items.forEach(([n, v]) => cat[n] = (cat[n] || 0) + v)); const cs = Object.entries(cat).sort((a, b) => b[1] - a[1]).slice(0, 8); const cm = cs[0]?.[1] || 1;
+    const cs = D.expenseTop || [], cm = cs[0]?.[1] || 1;
     $('#expCat').innerHTML = cs.map(([n, v]) => `<div class="fr"><span>${esc(n)}</span><div class="t"><i data-w="${v / cm * 100}" style="width:0"></i></div><b>${esc(nis(v))}</b></div>`).join('');
   }
 }
@@ -784,7 +785,7 @@ const renderMks = () => {
   let L = P.filter(p => p.k[MK]); if (MK === NOW.knesset) L = L.filter(p => NMNOW[p.id]); if (q) L = L.filter(p => p.name.includes(q)); if (MF) L = L.filter(p => facOf(p) === MF);
   const key = { score: p => asT(p.k[MK], 'mk')?.score ?? -1, vote: p => p.k[MK].voteRate ?? -1, bills: p => p.k[MK].bills.lead, laws: p => p.k[MK].bills.law, exp: p => p.expenses?.[0]?.total ?? -1, seat: p => -(NMNOW[p.id]?.seat ?? 999) };
   L.sort(s === 'name' ? (a, b) => a.name.localeCompare(b.name, 'he') : (a, b) => key[s](b) - key[s](a));
-  $('#mc').textContent = L.length + ' חברי כנסת'; pager($('#mgrid'), L.map(p => pcard(p, MK)), { n: q || MF ? L.length : 24, step: 48, word: 'חברי כנסת', key: `mks${MK}${s}` });
+  $('#mc').textContent = L.length + ' חברי כנסת'; pager($('#mgrid'), L.map(p => pcard(p, MK)), { n: 24, key: `mks${MK}${s}${MF}|${q}` });
   if (!L.length) $('#mgrid').innerHTML = '<p>לא נמצאו תוצאות.</p>';
 };
 
@@ -1014,9 +1015,7 @@ async function issueBills(d) {
     const line = r => { const plus = vs => (vs === 0) === (r.dir > 0);
       return `<li><b class="inote">${esc(r.note)}</b><a href="https://main.knesset.gov.il/Activity/Legislation/Laws/Pages/LawBill.aspx?t=lawsuggestionssearch&lawitemid=${encodeURIComponent(r.bid)}" target="_blank" rel="noopener">${esc(r.name)}</a>
         <span class="vch">${r.v.map(([dd, stg, sd, ag]) => `<span class="${sd ? 'a' : 'f'}" title="${esc(dt(dd))}">${STG[stg] || stg}: ${sd ? 'נגד' : 'בעד'}</span>${ag ? '<span class="ag">נגד הסיעה</span>' : ''}`).join('')}<span class="dir">כלומר בכיוון ${esc(plus(r.v[r.v.length - 1][2]) ? q.plus : q.minus)}</span></span></li>` };
-    const N = 8;
-    box.innerHTML = list.length ? `<ul class="vbills">${list.slice(0, N).map(line).join('')}</ul>${list.length > N ? `<button type="button" class="linkbtn vmore">כל ${list.length} ההצעות</button>` : ''}` : '<p class="tsub">לא נמצאו ההצבעות.</p>';
-    box.querySelector('.vmore')?.addEventListener('click', e => { box.querySelector('.vbills').innerHTML = list.map(line).join(''); e.target.remove() });
+    box.innerHTML = list.length ? paged(list.map(line), 8, 'ul', 'vbills') : '<p class="tsub">לא נמצאו ההצבעות.</p>';
   } catch (e) { delete box.dataset.done; box.innerHTML = '<p class="tsub">לא הצלחנו לטעון את ההצבעות.</p>' }
 }
 document.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('details.iss') && d.open) issueBills(d) }, true);
@@ -1024,7 +1023,10 @@ document.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('
 const CATMED = {};
 const catMed = (period, name) => { const key = period + '|' + name; if (key in CATMED) return CATMED[key]; return CATMED[key] = D.expenseMedians?.[period]?.[name] || null };
 const expBox = p => {
-  const E = p.expenses || []; if (!E.length) return ''; const y = E[0]; const st = D.expenseStats[y.period]; const top = y.items.slice(0, 7), itMax = Math.max(1, ...top.map(i => i[1])); const yrs = [...E].reverse(); const mx = Math.max(...yrs.map(e => e.total), 1);
+  const E = p.expenses || []; if (!E.length) return ''; const y = E[0];
+  // every purchase comes with the person's own file, when this part of the page is opened (mkTab)
+  if (!y.items) return '<div id="mkExp"></div>';
+  const st = D.expenseStats[y.period]; const top = y.items.slice(0, 7), itMax = Math.max(1, ...top.map(i => i[1])); const yrs = [...E].reverse(); const mx = Math.max(...yrs.map(e => e.total), 1);
   return sec('הוצאות לשכה', esc(y.period), `<p style="margin:0 0 14px;color:var(--mute);font-size:15px">לכל חבר כנסת יש תקציב שנתי להוצאות לשכה וקשר עם הציבור: פרסום, סקרים, ייעוץ, כיבוד, ציוד ועוד. הנתונים מקובצי האקסל שהכנסת מפרסמת (גולמיים, לא מבוקרים).</p>
   ${(() => { const more = y.rank && y.of ? Math.round((y.of - y.rank) / Math.max(1, y.of - 1) * 100) : null; const c = more == null ? 'var(--mute)' : heat(100 - more); const ratio = st?.median ? y.total / st.median : null;
     return `<div class="expm"><div class="expv"><b class="num" style="color:${c}">${esc(nis(y.total))}</b><span>${more == null ? '' : more >= 50 ? `${gx(p, 'הוציא', 'הוציאה')} יותר מ-<b style="color:${c}">${more}%</b> מחברי הכנסת` : `${gx(p, 'הוציא', 'הוציאה')} פחות מ-<b style="color:${c}">${100 - more}%</b> מחברי הכנסת`}${ratio ? ` · ${ratio >= 1 ? `פי ${fmt(ratio, 1)} מהחציון` : `${Math.round(ratio * 100)}% מהחציון`} (${esc(nis(st.median))})` : ''}</span></div>
@@ -1042,7 +1044,7 @@ const history = (p, k) => { const ks = Object.keys(p.k).sort().reverse(); if (!k
 // the bills of one person in one Knesset, from b/<id>.json (written by the pipeline, loaded on demand)
 const STAGE = { 4: ['חוק', 'law'], 3: ['קריאה ראשונה', 'first'], 2: ['טרומית', 'prelim'], 1: ['הוגשה', 'filed'] };
 const ROLE = { 1: ['יוזם ראשון', 'יוזמת ראשונה'], 2: ['יוזם שותף', 'יוזמת שותפה'], 3: ['הצטרף', 'הצטרפה'] };
-let BF = { role: 0, adv: false, n: 15, topic: '' };
+let BF = { role: 0, adv: false, topic: '' };
 const TOPN = () => innerWidth < 640 ? 3 : 5;
 async function billsBox(p, k) {
   const box = $('#billsBox'); if (!box) return;
@@ -1064,14 +1066,13 @@ async function billsBox(p, k) {
     box.innerHTML = `<div class="bfilt"><div class="seg sm">${[[0, 'הכול', all.length], [1, gx(p, 'יוזם ראשון', 'יוזמת ראשונה'), cnt(1)], [2, gx(p, 'יוזם שותף', 'יוזמת שותפה'), cnt(2)], [3, gx(p, 'הצטרף', 'הצטרפה'), cnt(3)]].filter(([r, , n]) => !r || n).map(([r, l, n]) => `<button type="button" data-br="${r}" aria-pressed="${BF.role === r}">${l} <small>${n}</small></button>`).join('')}</div><label class="tgl"><input type="checkbox" id="bAdv" ${BF.adv ? 'checked' : ''}> רק הצעות שהתקדמו</label></div>
     ${topics(base)}
     <p class="bres" role="status">${L.length === 1 ? 'הצעה אחת' : `${fmt(L.length, 0)} הצעות`}${BF.topic ? ` בנושא <b>${esc(TL[BF.topic] || BF.topic)}</b>` : ''}${late && BF.topic ? ` · ל-${fmt(late, 0)} מהן ${gx(p, 'הצטרף', 'הצטרפה')} אחרי ההגשה` : ''}</p>
-    <ul class="blist">${L.slice(0, BF.n).map(([id, name, role, st, desc, date, ni, num, b8]) => `<li><span class="bst ${STAGE[st][1]}">${STAGE[st][0]}</span><div><a href="https://main.knesset.gov.il/Activity/Legislation/Laws/Pages/LawBill.aspx?t=lawsuggestionssearch&lawitemid=${encodeURIComponent(id)}" target="_blank" rel="noopener">${esc(name)}</a><small>${b8 && b8 !== 'other' && !BF.topic ? `<span class="btag">${esc(TL[b8] || '')}</span> ` : ''}${esc(ROLE[role][p.female ? 1 : 0])}${ni > 1 ? ` · ${fmt(ni, 0)} יוזמים` : ''}${num ? ` · פ/${esc(num)}` : ''}${desc && st < 4 ? ` · ${esc(desc)}` : ''}${date && st === 4 ? ` · פורסם ברשומות ${esc(dt(date))}` : ''}</small></div></li>`).join('') || '<li><div><small>אין הצעות בסינון הזה.</small></div></li>'}</ul>
-    ${L.length > BF.n ? `<button class="btn sm ghost2" type="button" id="bMore">עוד ${fmt(Math.min(50, L.length - BF.n), 0)} מתוך ${fmt(L.length - BF.n, 0)} ←</button>` : ''}
+    <ul class="blist"></ul>
     <details class="smym"><summary>מה נספר בציון</summary><p class="sub" style="font-size:14px;margin:4px 0 0">הצעות ש${gx(p, 'הגיש כיוזם ראשון', 'הגישה כיוזמת ראשונה')} (לחודש כהונה), וכל הצעה שעברה קריאה טרומית או הפכה לחוק, גם ${gx(p, 'כשותף', 'כשותפה')} ליוזמה. הצטרפות להצעה אחרי שהוגשה לא נספרת: זו חתימה, לא עבודת חקיקה. הנתונים: מאגר הכנסת.</p></details>`;
+    pager($('.blist', box), L.length ? L.map(([id, name, role, st, desc, date, ni, num, b8]) => `<li><span class="bst ${STAGE[st][1]}">${STAGE[st][0]}</span><div><a href="https://main.knesset.gov.il/Activity/Legislation/Laws/Pages/LawBill.aspx?t=lawsuggestionssearch&lawitemid=${encodeURIComponent(id)}" target="_blank" rel="noopener">${esc(name)}</a><small>${b8 && b8 !== 'other' && !BF.topic ? `<span class="btag">${esc(TL[b8] || '')}</span> ` : ''}${esc(ROLE[role][p.female ? 1 : 0])}${ni > 1 ? ` · ${fmt(ni, 0)} יוזמים` : ''}${num ? ` · פ/${esc(num)}` : ''}${desc && st < 4 ? ` · ${esc(desc)}` : ''}${date && st === 4 ? ` · פורסם ברשומות ${esc(dt(date))}` : ''}</small></div></li>`) : ['<li><div><small>אין הצעות בסינון הזה.</small></div></li>'], { n: 15 });
     if (focus) $(focus, box)?.focus({ preventScroll: true });
   };
   box.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (b.id === 'bMore') { const n = BF.n; BF.n += 50; draw(); $(`.blist li:nth-child(${n + 1}) a`, box)?.focus({ preventScroll: true }) }
-    else if ('br' in d) { BF.role = +d.br; BF.n = 15; draw(`[data-br="${d.br}"]`) }
+    if ('br' in d) { BF.role = +d.br; draw(`[data-br="${d.br}"]`) }
     else if ('bo' in d) menu(b.getAttribute('aria-expanded') !== 'true');
     else if ('bt' in d) pick(d.bt) };
   // the list of further topics: under its button, never past the edge of the card; a press elsewhere or Esc closes it
@@ -1083,9 +1084,9 @@ async function billsBox(p, k) {
   box.onkeydown = e => { const m = $('.btmenu:not([hidden])', box); if (!m) return;
     if (e.key === 'Escape') { menu(false); $('[data-bo]', box).focus() }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const L = $$('button', m), i = L.indexOf(document.activeElement); L[e.key === 'ArrowDown' ? (i + 1) % L.length : (i < 1 ? L.length : i) - 1].focus() } };
-  const pick = t => { BF.topic = t; BF.n = 15; draw(`.btopics [data-bt="${CSS.escape(t)}"]`); window.history.replaceState(null, '', mkHref(p, 'bills', t)); const r = $('.btopics', box)?.getBoundingClientRect(); if (r && r.top < 70) $('.billsec')?.scrollIntoView({ block: 'start' }) };
-  box.onchange = e => { if (e.target.id === 'bAdv') { BF.adv = e.target.checked; BF.n = 15; draw('#bAdv') } };
-  box.show = t => { BF = { role: 0, adv: false, n: 15, topic: t }; draw() };
+  const pick = t => { BF.topic = t; draw(`.btopics [data-bt="${CSS.escape(t)}"]`); window.history.replaceState(null, '', mkHref(p, 'bills', t)); const r = $('.btopics', box)?.getBoundingClientRect(); if (r && r.top < 70) $('.billsec')?.scrollIntoView({ block: 'start' }) };
+  box.onchange = e => { if (e.target.id === 'bAdv') { BF.adv = e.target.checked; draw('#bAdv') } };
+  box.show = t => { BF = { role: 0, adv: false, topic: t }; draw() };
   draw();
 }
 let MKK = null, MKP = null;
@@ -1114,7 +1115,7 @@ function mkPage(id, tab, item) {
       ${sm ? `<div class="box mkseat"><h3>המקום במליאה <small>${esc(seatText(sm))}</small></h3>${seatMini(new Set([p.id]), p.id)}<p style="margin:10px 0 0"><a class="more" href="#plenum" data-seat-focus="${p.id}">לראות במליאה ←</a></p></div>` : ''}
       <div class="box"><h3>אימות ושיתוף</h3><p style="font-size:14px;margin:0">מספר זיהוי במאגר הכנסת: <b>${p.id}</b></p>${p.siteId || (D.government || []).find(x => x.pid === p.id)?.siteId ? `<p style="font-size:14px;margin:8px 0 0"><a class="more" href="https://main.knesset.gov.il/mk/apps/mk/mk-personal-details/${encodeURIComponent(p.siteId || (D.government || []).find(x => x.pid === p.id).siteId)}" rel="noopener" target="_blank">לדף באתר הכנסת ${IC.ext.replace('<svg', '<svg width="15" height="15"')}</a></p>` : ''}<p style="font-size:14px;margin:8px 0 0"><a class="more" href="#press-${p.id}">הטמעת הכרטיס בכתבה ←</a></p></div></div>` : ''}${live[i + 2] ? `<a class="mknext" href="${mkHref(p, live[i + 2][0])}">הבא: ${live[i + 2][1]} ←</a>` : `<a class="mknext" href="${mkHref(p, '')}">→ חזרה לסקירה</a>`}</div>`).join('')}
   </div></div>`;
-  MKP = { p, k, live: live.map(t => t[0]) }; BF = { role: 0, adv: false, n: 15, topic: '' };
+  MKP = { p, k, live: live.map(t => t[0]) }; BF = { role: 0, adv: false, topic: '' };
   if (p.ins) extra().then(X => { const e = $('#pins'); if (e) e.outerHTML = X.personBox(p, k) }).catch(() => { });
   $$('[data-kk]').forEach(b => b.addEventListener('click', () => { const t = b.closest('.hist') ? '' : $('#mkTabs [aria-current]')?.dataset.mt; MKK = b.dataset.kk; mkPage(id, t); animate($('#mkBody')); $('.kseg')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }));
   $('#shareBtn').addEventListener('click', () => shareModal(p));
@@ -1131,7 +1132,10 @@ function mkTab(tab, item, still) {
   if (t === 'bills' && $('#billsBox')) { const ok = item && Object.hasOwn(D.topics?.labels || {}, item) ? item : '', b = $('#billsBox');
     if (b.show) { if (ok !== BF.topic) b.show(ok) } else { BF.topic = ok; if (!b.dataset.on) { b.dataset.on = 1; billsBox(p, k) } }
     if (ok) at = $('.billsec') }
-  if (t === 'order') { const b = $('#mkOrd'); if (!b.dataset.on) { b.dataset.on = 1; extra().then(X => X.orderBox(b, p, k)).catch(() => { delete b.dataset.on; b.innerHTML = '<p class="sub">לא הצלחנו לטעון. נסו שוב.</p>' }) } }
+  if (t === 'more' && $('#mkExp')) { const e = $('#mkExp'); e.innerHTML = '<p class="sub">טוען…</p>';
+    loadPerson(p.id).then(() => { if (e.isConnected) { e.outerHTML = expBox(p); animate(box) } }).catch(() => { e.innerHTML = '<p class="sub">ההוצאות לא נטענו. נסו שוב.</p>' }) }
+  if (t === 'order') { const b = $('#mkOrd'); b.want = item; if (b.show && item) { b.show(item); return b }
+    if (!b.dataset.on) { b.dataset.on = 1; extra().then(X => X.orderBox(b, p, k, y => window.history.replaceState(null, '', mkHref(p, 'order', y)))).then(() => { if (b.want && !b.closest('.mkp').hidden) b.show?.(b.want) }).catch(() => { delete b.dataset.on; b.innerHTML = '<p class="sub">לא הצלחנו לטעון. נסו שוב.</p>' }) } }
   if (t === 'votes' && item) { at = $(`details.iss[data-i="${CSS.escape(item)}"]`, box); if (at) { const f = at.parentElement.closest('details'); if (f) f.open = true; at.open = true } }
   if (at) requestAnimationFrame(() => at.scrollIntoView({ block: 'start' }));
   else if (!still) { const r = $('#mkTabs').getBoundingClientRect(); if (r.top < 70 || r.top > innerHeight * .7) $('#mkTabs').scrollIntoView({ block: 'start' }) }
@@ -1272,7 +1276,8 @@ function partyPage(key) {
   ${Object.keys(p.pillars || {}).length ? `<div class="box" style="margin-bottom:30px"><h3>ציון המפלגה לפי תחומים <small>ממוצע הציונים של חברי הכנסת בסיעה בכל תחום</small></h3><div class="pls">${pillRows({ track: 'mk', pillars: p.pillars })}</div></div>` : ''}
   ${(() => { const T = { i: {}, v: {}, si: {}, sv: {}, is: {} }; ms.forEach(m => { const t = m.k[k]?.topics; for (const [a, z] of Object.entries(t?.is || {})) { const o = T.is[a] = T.is[a] || [0, 0, 0]; o[0] += z[0]; o[1] += z[1]; o[2] += z[2] } if (!t) return; for (const [a, n] of Object.entries(t.i || {})) T.i[a] = (T.i[a] || 0) + n; for (const [a, [f, g]] of Object.entries(t.v || {})) { const o = T.v[a] = T.v[a] || [0, 0]; o[0] += f; o[1] += g } for (const [a, n] of Object.entries(t.si || {})) T.si[a] = (T.si[a] || 0) + n; for (const [a, [f, g]] of Object.entries(t.sv || {})) { const o = T.sv[a] = T.sv[a] || [0, 0]; o[0] += f; o[1] += g } }); const pb = pushBox(null, { topics: T }, k, true); return topicBox(null, { topics: T }, k, true) + (pb ? sec('חקיקה', `הכנסת ה-${k}`, pb) : '') })()}
   <h2 style="font-size:32px;margin-bottom:6px">חברי הסיעה</h2><p class="sub" style="margin:0 0 16px">לפי הציון${p.interim ? ' (ביניים)' : ''}: כל הפעילות של כל אחד, מושווית לחברי הגוש שלו. שרים נמדדים במסלול נפרד.</p>
-  <div class="pgrid">${ms.map(m => pcard(m, k)).join('')}</div>`;
+  <div class="pgrid"></div>`;
+  pager($('#partyBody .pgrid'), ms.map(m => pcard(m, k)), { n: 24, key: `party${key}` });
 }
 
 // ======================================================================================
@@ -1345,7 +1350,7 @@ function rankFind() {
   sel.innerHTML = '<option value="">כל הסיעות</option>' + fs.map(f => `<option${f === RF ? ' selected' : ''}>${esc(f)}</option>`).join('');
   $('#rankQ').value = RQ;
   const q = RQ.trim(), L = ROWS.filter(r => (!q || r.n.includes(q)) && (!RF || r.f === RF));
-  pager($('#rankList'), L.map(r => r.h), { n: q || RF ? L.length : 30, step: 50, word: 'בדירוג', key: `rank${RK}${KN()}${RBL}` });
+  pager($('#rankList'), L.map(r => r.h), { n: 20, key: `rank${RK}${KN()}${RBL}${RF}|${q}` });
   $('#rankCount').textContent = q || RF ? (L.length ? `${L.length} מתוך ${ROWS.length}` : 'אין תוצאות') : '';
   if (!sel.dataset.on) { sel.dataset.on = 1;
     $('#rankQ').addEventListener('input', e => { RQ = e.target.value; rankFind() });
@@ -1447,24 +1452,47 @@ const dtt = s => { if (!s) return ''; const d = new Date(s); return d.toLocaleDa
 const cancelled = x => !!x.off || (!!x.status && x.status !== 'פעילה');
 const billUrl = id => `https://main.knesset.gov.il/Activity/Legislation/Laws/Pages/LawBill.aspx?t=lawsuggestionssearch&lawitemid=${encodeURIComponent(id)}`;
 // a long list, a part at a time: H are its rows as HTML, and rest the rows that are still on the server.
-// How far each list was opened is kept, so that going back finds it as it was left.
-const OPENED = {};
-function pager(el, H, { n, step, word, key, rest, done }) {
-  if (el.nextElementSibling?.classList.contains('morebtn')) el.nextElementSibling.remove();
-  let at = 0; const all = () => H.length + (rest?.n || 0);
-  const put = to => { el.insertAdjacentHTML('beforeend', H.slice(at, to).join('')); at = Math.min(to, H.length); if (at > n) OPENED[key] = at };
-  el.innerHTML = ''; put(Math.min(Math.max(n, OPENED[key] || 0), H.length)); if (at >= all()) return;
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn morebtn';
-  const name = () => { const k = Math.min(step, all() - at); b.innerHTML = `${k === all() - at ? `עוד ${k}` : `עוד ${k} מתוך ${fmt(all() - at, 0)}`} ${word}` };
-  name(); el.after(b);
-  b.addEventListener('click', async () => {
-    if (rest && at + step > H.length) {
-      b.disabled = true; b.textContent = 'טוען…';
-      try { H = H.concat(await rest.load()); rest = null } catch (e) { b.textContent = 'לא נטען. לנסות שוב'; return } finally { b.disabled = false }
+// Long lists come a page at a time, with the numbers of the pages under them: nothing on the site opens into a scroll.
+// The page is kept, so that going back finds the list as it was left; a link that leads to it anew starts at the first.
+const OPENED = {}, LISTS = new Map(); let LID = 0;
+const keep = (key, at) => { if (key) OPENED[key] = { at, v: parseHash().v } }, kept = key => OPENED[key]?.at || 0;
+document.addEventListener('click', e => { const a = e.target.closest?.('a[href*="#"]'); if (!a || a.target === '_blank') return; via(); LEFT[location.hash] = scrollY; const { v } = parseHash(a.hash); for (const k in OPENED) if (OPENED[k].v === v) delete OPENED[k] }, true);
+// the first page, the last, and the ones beside the page that is open
+const pageNav = (at, of) => {
+  if (of < 2) return '';
+  const N = [...Array(of).keys()].filter(i => !i || i === of - 1 || Math.abs(i - at) < 2 || of < 7 || at < 3 && i < 4 || at > of - 4 && i > of - 5);
+  const b = (i, t, more) => `<button type="button" data-pg="${i}"${more}>${t}</button>`;
+  return b(at - 1, '→<span> הקודם</span>', ` aria-label="לעמוד הקודם"${at ? '' : ' disabled'}`) + N.map((i, j) => (j && i - N[j - 1] > 1 ? '<i aria-hidden="true">…</i>' : '') + b(i, i + 1, ` aria-label="עמוד ${i + 1} מתוך ${of}"${i === at ? ' aria-current="page"' : ''}`)).join('') + b(at + 1, '<span>הבא </span>←', ` aria-label="לעמוד הבא"${at < of - 1 ? '' : ' disabled'}`);
+};
+const navHTML = (at, of) => `<nav class="pgs" aria-label="עמודים ברשימה">${pageNav(at, of)}</nav>`;
+// another page starts at its top, and the keyboard goes on from there
+const toTop = el => { const f = el.firstElementChild, r = el.getBoundingClientRect(); if (f) { if (!f.matches('a')) f.tabIndex = -1; f.focus({ preventScroll: true }) } if (r.top < 70 || r.top > innerHeight * .6) el.scrollIntoView({ block: 'start' }) };
+// a list as a part of a longer text: the rows H, n at a time, in a <tag class=cls>
+function paged(H, n, tag, cls, key) {
+  const open = `<${tag}${cls ? ` class="${cls}"` : ''}>`; if (H.length <= n + 1) return `${open}${H.join('')}</${tag}>`;
+  const id = ++LID, of = Math.ceil(H.length / n), at = Math.min(kept(key), of - 1); LISTS.set(id, { H, n, key });
+  if (LISTS.size > 200) for (const k of LISTS.keys()) if (k < id - 100 && !$(`[data-pl="${k}"]`)) LISTS.delete(k);
+  return `<div class="pgl" data-pl="${id}">${open}${H.slice(at * n, at * n + n).join('')}</${tag}>${navHTML(at, of)}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('.pgl > .pgs > [data-pg]'); if (!b) return; const nav = b.parentElement, el = nav.previousElementSibling, { H, n, key } = LISTS.get(+nav.parentElement.dataset.pl), at = +b.dataset.pg;
+  el.innerHTML = H.slice(at * n, at * n + n).join(''); nav.innerHTML = pageNav(at, Math.ceil(H.length / n)); keep(key, at); toTop(el);
+});
+// a list in a place of its own. rest: { n, load } rows that are fetched only when a page needs them; done: after each page
+function pager(el, H, { n, key, rest, done }) {
+  if (el.nextElementSibling?.matches('.pgs')) el.nextElementSibling.remove();
+  el.insertAdjacentHTML('afterend', navHTML(0, 1)); const nav = el.nextElementSibling, of = () => Math.ceil((H.length + (rest?.n || 0)) / n);
+  const show = async (at, press) => {
+    at = Math.max(0, Math.min(at, of() - 1));
+    if (rest && at * n + n > H.length) {
+      nav.innerHTML = '<span class="pgw">טוען…</span>';
+      try { H = H.concat(await rest.load()); rest = null } catch (e) { nav.innerHTML = `<button type="button" data-pg="${at}">לא נטען. לנסות שוב</button>`; return }
     }
-    const i = el.children.length; put(at + step); const f = el.children[i]; if (f) { if (!f.matches('a')) f.tabIndex = -1; f.focus({ preventScroll: true }) }
-    if (at >= all()) b.remove(); else name(); done?.();
-  });
+    el.innerHTML = H.slice(at * n, at * n + n).join(''); nav.innerHTML = pageNav(at, of()); nav.hidden = of() < 2; keep(key, at); if (press) toTop(el); done?.(at);
+  };
+  nav.addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b) show(+b.dataset.pg, true) });
+  // what is known already is on the screen at once, whatever page is being fetched
+  el.innerHTML = H.slice(0, n).join(''); show(kept(key));
 }
 const putSched = c => {
   const S = c.sessions || [];
@@ -1474,9 +1502,9 @@ const putSched = c => {
   const box = $('#cmtBody .schedbox'); if (!box) return;
   const O = c.older, L = S.length || O ? `<h3>לוח הישיבות <small>${held + (O?.held || 0)} ישיבות התקיימו בכנסת ה-${NOW.knesset} · ${next} מתוכננות</small></h3>${up.length ? '<h4 class="sh4">ישיבות קרובות</h4><ul class="sched"></ul>' : ''}${past.length || O ? '<h4 class="sh4">ישיבות שהתקיימו</h4><ul class="sched"></ul>' : ''}` : '<h3>לוח הישיבות</h3><p class="sub" style="margin:0">עדיין לא התקיימו או נקבעו ישיבות.</p>';
   box.innerHTML = L; const U = $$('.sched', box), told = () => extra().then(X => X.deco($('#cmtBody'))).catch(() => { });
-  if (up.length) pager(U[0], up.map(row), { n: 5, step: 10, word: 'ישיבות קרובות', key: `up${c.id}` });
+  if (up.length) pager(U[0], up.map(row), { n: 5, key: `up${c.id}` });
   // the earlier ones are in a file of their own, fetched when asked for
-  if (past.length || O) pager(U[U.length - 1], past.map(row), { n: 5, step: 15, word: 'ישיבות', key: `past${c.id}`, done: told,
+  if (past.length || O) pager(U[U.length - 1], past.map(row), { n: 6, key: `past${c.id}`, done: told,
     rest: O && { n: O.n, load: () => getData(`d/c/${c.id}.json`, 2, { cache: 'no-cache' }).then(R => R.filter(x => !S.some(y => y.id === x.id)).map(row)) } });
 };
 const SCHED = '<div class="box schedbox" style="margin-top:22px"></div>';
@@ -1485,7 +1513,7 @@ function pastCommitteesView() {
   const k = KN(), L = D.pastCommittees?.[k] || [];
   const H = L.map(c => { const ch = c.chair.map(id => BY[id]).filter(Boolean);
     return `<a class="ccard" href="#committee-${c.id}"><div class="meta">ועדה · הכנסת ה-${k}</div><h3>${esc(c.name)}</h3>${ch.length ? `<div style="display:flex;gap:10px;align-items:center">${av(ch[0], 'sm')}<span class="meta">${ch.length > 1 ? 'יושבי ראש' : 'יו"ר'}: <b style="color:var(--ink)">${esc(ch.map(x => x.name).join(', '))}</b></span></div>` : ''}<div class="meta">${fmt(c.sessions, 0)} ישיבות · ${c.members.length} חברים לאורך הכנסת</div>${compBar(c.members)}</a>` });
-  pager($('#cgrid'), H, { n: 24, step: 40, word: 'ועדות', key: `cmt${KN()}` }); if (!H.length) $('#cgrid').innerHTML = '<p class="sub">אין נתונים על הוועדות של הכנסת הזאת.</p>';
+  pager($('#cgrid'), H, { n: 12, key: `cmt${KN()}` }); if (!H.length) $('#cgrid').innerHTML = '<p class="sub">אין נתונים על הוועדות של הכנסת הזאת.</p>';
 }
 function pastCommitteePage(id) {
   const k = KN(), c = (D.pastCommittees?.[k] || []).find(x => String(x.id) === String(id)); if (!c) { $('#cmtBody').innerHTML = '<p>הוועדה לא נמצאה.</p>'; return }
@@ -1493,7 +1521,8 @@ function pastCommitteePage(id) {
   const att = id => c.att?.[id] ?? 0; const ms = c.members.filter(id => BY[id]).sort((a, b) => c.chair.includes(b) - c.chair.includes(a) || att(b) - att(a));
   $('#cmtBody').innerHTML = `<a class="back" href="#committees">→ כל הוועדות</a><p class="kick" style="color:var(--gold3,#8f6f2f)">ארכיון · הכנסת ה-${k}</p><h1 style="font-size:clamp(30px,4.4vw,50px)">${esc(c.name)}</h1><p class="sub" style="margin:10px 0 18px">${fmt(c.sessions, 0)} ישיבות בכנסת ה-${k} · ${c.members.length} חברי כנסת היו חברים בה לאורך הכנסת. ליד כל אחד: בכמה מהישיבות ${'נכח'}, לפי רשימת הנוכחים בפרוטוקולים.</p>
   ${compBar(c.members)}
-  <div class="mgrid" style="margin-top:20px">${ms.map(id => mcard(BY[id], k, `${c.chair.includes(id) ? '<b style="display:inline;color:var(--blue)">יו"ר הוועדה</b> · ' : ''}${fmt(att(id), 0)} ישיבות${c.sessions ? ` (${fmt(att(id) / c.sessions * 100, 0)}%)` : ''}`)).join('')}</div>`;
+  <div class="mgrid" style="margin-top:20px"></div>`;
+  pager($('#cmtBody .mgrid'), ms.map(id => mcard(BY[id], k, `${c.chair.includes(id) ? '<b style="display:inline;color:var(--blue)">יו"ר הוועדה</b> · ' : ''}${fmt(att(id), 0)} ישיבות${c.sessions ? ` (${fmt(att(id) / c.sessions * 100, 0)}%)` : ''}`)), { n: 24, key: `sat${id}` });
 }
 function committeesView() {
   $('#cmtDay').hidden = ARCH();
@@ -1502,7 +1531,7 @@ function committeesView() {
   const L = NOW.committees || []; const now = nowIL(); const nextOf = c => (c.sessions || []).filter(x => x.start >= now && !cancelled(x)).sort((a, b) => a.start.localeCompare(b.start))[0];
   const H = L.map(c => { const ch = c.chair.map(id => BY[id]).filter(Boolean); const co = c.members.filter(id => NM[id]?.coalition === true).length; const nx = nextOf(c); const last = (c.sessions || []).find(x => x.start < now && !cancelled(x));
     return `<a class="ccard" href="#committee-${c.id}"><div class="meta">${esc(c.type || 'ועדה')}${c.current === false ? ` · סיימה את עבודתה${c.to ? ` ב-${dt(c.to)}` : ''}` : ''}</div><h3>${esc(c.name)}</h3>${ch.length ? `<div style="display:flex;gap:10px;align-items:center">${av(ch[0], 'sm')}<span class="meta">יו"ר: <b style="color:var(--ink)">${esc(ch.map(x => x.name).join(', '))}</b></span></div>` : noChair(c)}<div class="meta">${c.members.length ? `${c.members.length} חברים · ${co} מהקואליציה` : c.current === false ? '' : 'ההרכב טרם פורסם'}</div>${c.members.length ? compBar(c.members) : ''}${nx ? `<div class="meta" style="color:var(--blue);font-weight:600">הישיבה הבאה: ${esc(dtt(nx.start))}${nx.topics[0] ? ' – ' + esc(nx.topics[0].slice(0, 70)) : ''}</div>` : last ? `<div class="meta">ישיבה אחרונה: ${esc(dt(last.start))}${last.topics[0] ? ' – ' + esc(last.topics[0].slice(0, 70)) : ''}</div>` : ''}</a>` });
-  pager($('#cgrid'), H, { n: 24, step: 40, word: 'ועדות', key: `cmt${KN()}` }); if (!H.length) $('#cgrid').innerHTML = '<p class="sub">אין עדיין ועדות.</p>';
+  pager($('#cgrid'), H, { n: 12, key: `cmt${KN()}` }); if (!H.length) $('#cgrid').innerHTML = '<p class="sub">אין עדיין ועדות.</p>';
 }
 // no chair today: who was the last one, or that none was chosen yet
 const noChair = c => { const p = c.was && BY[c.was.pid]; return p ? `<div style="display:flex;gap:10px;align-items:center;margin:10px 0">${av(p, 'sm')}<span class="meta">יו"ר עד ${dt(c.was.to)}: <b style="color:var(--ink)">${esc(p.name)}</b></span></div>` : c.current === false ? '' : '<div class="meta">עוד לא נבחר יו"ר</div>' };
@@ -1536,7 +1565,7 @@ const download = (name, text, type = 'text/csv;charset=utf-8') => { const u = UR
 const DL = {
   mks: () => download(`knesset-members-${D.generated}.csv`, csv([['מזהה כנסת', 'שם', 'סיעה', 'קואליציה/אופוזיציה', 'מקום במליאה', 'תפקיד', 'ציון כנסת 25', 'מקום', 'מתוך', 'השתתפות בהצבעות כנסת 25 %', 'הצעות חוק כנסת 25', 'חוקים כנסת 25', 'שאילתות כנסת 25', 'השתתפות בהצבעות כנסת 26 %', 'הצעות חוק כנסת 26', 'דוא"ל', 'טלפון'], ...P.filter(p => NM[p.id]).map(p => { const m = NM[p.id], a = p.k['25'], b = p.k['26']; return [p.id, p.name, m.faction, sideLabel(m), seatText(m), roleLine(p), a?.score ?? '', a?.rank ?? '', a?.of ?? '', a?.voteRate ?? '', a?.bills.init ?? '', a?.bills.law ?? '', a?.queries.n ?? '', b?.voteRate ?? '', b?.bills.init ?? '', p.contact?.email || '', p.contact?.phone || ''] })])),
   k25: () => download(`knesset-25-${D.generated}.csv`, csv([['מזהה כנסת', 'שם', 'סיעה', 'מסלול', 'ציון', 'מקום', 'מתוך', 'ימי כהונה', 'השתתפות בהצבעות %', 'הצבעות', 'מתוך הצבעות', 'הצעות חוק', 'טרומית', 'ראשונה', 'חוקים', 'שאילתות', 'הצעות לסדר', 'ועדות'], ...P.filter(p => p.k['25']).map(p => { const x = p.k['25']; return [p.id, p.name, x.faction, x.track, x.score ?? '', x.rank ?? '', x.of ?? '', x.mkDays, x.voteRate ?? '', x.votesIn, x.votesHeld, x.bills.init, x.bills.prelim, x.bills.first, x.bills.law, x.queries.n, x.motions.n, x.committees.length] })])),
-  exp: () => download(`knesset-expenses-${D.generated}.csv`, csv([['מזהה כנסת', 'שם', 'תקופה', 'סה"כ ₪', 'רכישות', 'מקום', 'מתוך'], ...P.flatMap(p => (p.expenses || []).map(e => [p.id, p.name, e.period, e.total, e.n ?? '', e.rank ?? '', e.of ?? '']))])),
+  exp: async () => { await loadSpent(); download(`knesset-expenses-${D.generated}.csv`, csv([['מזהה כנסת', 'שם', 'תקופה', 'סה"כ ₪', 'רכישות', 'מקום', 'מתוך'], ...P.flatMap(p => (p.expenses || []).map(e => [p.id, p.name, e.period, e.total, e.n ?? '', e.rank ?? '', e.of ?? '']))])) },
   lob: async () => { const X = await lobby(); await X.load(); download(`lobbyists-${D.generated}.csv`, csv([['מספר באתר הכנסת', 'שם', 'חברה', 'חבר בגוף בוחר של', 'לקוח'], ...X.rows().flatMap(x => x.c.map(c => [x.id, x.n, x.f || 'עצמאי', x.party || '', c]))])) },
   lobs: async () => { const X = await lobby(); await X.load(); download(`lobbyists-sessions-${D.generated}.csv`, csv([['ישיבה', 'כנסת', 'תאריך', 'ועדה', 'נושא', 'שם ברשימת השדלנים', 'שם בפרוטוקול', 'תפקיד בפרוטוקול', 'איך זוהה', 'לקוח', 'מילים', 'פרוטוקול'], ...X.all().flatMap(s => s.lob.map(a => [s.id, s.k, s.d.slice(0, 10), s.cn, s.t.map(t => t[0]).join(' | '), a.id ? X.name(a) : '', a.n, a.r || '', X.why(a), a.c || '', a.w ?? '', s.doc]))])) },
   gov: () => download(`government-${D.generated}.csv`, csv([['מזהה כנסת', 'שם', 'תפקידים', 'סיעה', 'חבר/ת כנסת', 'מאז', 'טלפון לשכה'], ...GOV.map(g => [g.pid, g.name, (g.titles || [g.roles]).join(' · '), g.faction || '', g.isMk ? 'כן' : 'לא', g.since, (D.government || []).find(x => x.pid === g.pid)?.phone || ''])])),
@@ -1606,12 +1635,12 @@ function menuSheet() {
 const parseHash = SHELL.parse;   // assets/shell.js, which runs before this file
 // what a page needs beyond d/core.json: the rest of the data, or the details of the people on it
 function needs({ era, v, arg }) {
+  if (v === 'compare') return String(arg ?? '').split('-').map(Number).filter(id => BY[id] && !FULL.has(id)).map(id => () => loadPerson(id)).concat(MORE || !D || (era || KN()) === NOW.knesset ? [] : [loadMore]);
   if (MORE) return [];
   const k = era || (D ? KN() : null);
   if (D && k !== NOW.knesset && KS().includes(k)) return [loadMore];
   if (v === 'party' && D && !String(arg).startsWith(NOW.knesset + '-')) return [loadMore];
   if (v === 'mk' || v === 'embed') return BY[+arg] && !FULL.has(+arg) ? [() => loadPerson(+arg)] : [];
-  if (v === 'compare') return String(arg ?? '').split('-').map(Number).filter(id => BY[id] && !FULL.has(id)).map(id => () => loadPerson(id));
   return [];
 }
 let ASK = 0;
@@ -1694,8 +1723,9 @@ const getData = async (u, tries = 2, opt = {}) => {
     const r = await fetch(i ? u + (u.includes('?') ? '&' : '?') + 'r=' + Date.now() : u, i ? { cache: 'reload' } : opt); if (!r.ok) throw new Error(u + ' ' + r.status); return await r.json();
   } catch (e) { if (i + 1 >= tries) throw e; console.warn('trying a fresh copy', e) }
 };
-const fill = (p, x) => { if (!p || !x) return; if (x.expenses) p.expenses = x.expenses; if (x.govRole) p.govRole = x.govRole; if (x.ins) p.ins = x.ins; if (x.ord) p.ord = x.ord; for (const [k, o] of Object.entries(x.k || {})) if (p.k[k]) Object.assign(p.k[k], o); FULL.add(p.id) };
-const loadPerson = id => PERS[id] ||= getData(`d/p/${id}.json?v=${encodeURIComponent(D.generated)}`).then(x => fill(BY[id], x)).catch(e => { delete PERS[id]; throw e });
+const fill = (p, x) => { if (!p || !x) return; if (x.expenses) p.expenses = x.expenses; if (x.govRole) p.govRole = x.govRole; if (x.ins) p.ins = x.ins; if (x.ord) p.ord = x.ord; for (const [k, o] of Object.entries(x.k || {})) if (p.k[k]) Object.assign(p.k[k], o) };
+const loadPerson = id => PERS[id] ||= getData(`d/p/${id}.json?v=${encodeURIComponent(D.generated)}`).then(x => { fill(BY[id], x); FULL.add(id) }).catch(e => { delete PERS[id]; throw e });
+const loadSpent = () => getData(`d/expenses.json?v=${encodeURIComponent(D.generated)}`).then(m => P.forEach(p => { if (m[p.id]) p.expenses = m[p.id] }));
 const loadMore = quiet => MOREP ||= getData($('#dMore').content, 2, quiet === true ? { priority: 'low' } : {}).then(m => {
   D.govs = m.govs; D.pastCommittees = m.pastCommittees; P.forEach(p => fill(p, m.people[p.id])); MORE = true;
   if (homeDone) homeSections(), animate($('#v-home'));
@@ -1703,7 +1733,7 @@ const loadMore = quiet => MOREP ||= getData($('#dMore').content, 2, quiet === tr
 // the agendas and the insights are a script of their own (assets/extra.js), fetched when first needed
 let XP = null, LP = null;
 const part = (meta, name) => new Promise((ok, no) => {
-  window.APP ||= { $, $$, esc, fmt, dt, av, plogo, gx, heat, clamp, now: nowIL, billUrl, httpsU, safeUrl, person: id => BY[id], people: () => P, fcol, getData, pager, KN, ARCH, go, nowK: () => NOW.knesset };
+  window.APP ||= { $, $$, esc, fmt, dt, av, plogo, gx, heat, clamp, now: nowIL, billUrl, httpsU, safeUrl, back: () => BACK, person: id => BY[id], people: () => P, fcol, getData, pager, paged, KN, ARCH, go, nowK: () => NOW.knesset };
   const s = document.createElement('script'); s.src = $(meta).content; s.onload = () => ok(window[name]); s.onerror = () => { s.remove(); no(new Error(name)) }; document.head.append(s);
 });
 const extra = () => XP ||= part('#dExtra', 'EXTRA').catch(e => { XP = null; throw e });
@@ -1738,7 +1768,15 @@ function replay() {
 }
 // the menu and the search work from here on, even before the data
 $('#tabMore').addEventListener('click', menuSheet); SHELL.menus = true; SHELL.replay('#tabMore, #openPalette');
-addEventListener('hashchange', route);
+addEventListener('hashchange', () => { BACK = !VIA; VIA = false; const y = BACK && LEFT[location.hash]; route(); if (y > 200) returnTo(y) });
+// whoever goes back finds the place they left, once the page is as long as it was; a touch of theirs comes first
+function returnTo(y) {
+  const at = location.hash, t0 = performance.now(), E = ['wheel', 'touchstart', 'keydown', 'pointerdown']; let on = true; const stop = () => { on = false; E.forEach(e => removeEventListener(e, stop)) };
+  E.forEach(e => addEventListener(e, stop, { passive: true }));
+  const look = () => { if (!on || location.hash !== at) return stop(); const late = performance.now() - t0 > 5000;
+    if (late || !document.body.matches('.drawing,.waiting') && document.documentElement.scrollHeight - innerHeight >= y) { scrollTo({ top: y, behavior: 'instant' }); return stop() } setTimeout(look, 40) };
+  setTimeout(look, 60);
+}
 addEventListener('claude:export', e => { if (!P.length) return; e.detail.setRows('#mgrid', P.map(p => { const k = latestK(p), x = p.k[k]; return { 'שם': p.name, 'כנסת': k, 'מפלגה': x.faction, 'ציון': x.score ?? '', 'השתתפות בהצבעות %': x.voteRate ?? '', 'הצעות חוק': x.bills.init, 'חוקים': x.bills.law, 'דוא"ל': p.contact?.email || '' } })) });
 load().catch(e => { console.error(e); waiting(false); loadFailed($('.view:not([hidden])') || $('main')) });
 })();

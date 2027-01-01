@@ -44,6 +44,8 @@ def main():
         if [p["id"] for p in core["people"]] != ids or sorted(more["people"]) != sorted(map(str, ids)) \
                 or core["presence"] != D["presence"] or core["generated"] != D["generated"]:
             bad.append("d/: does not match data.json, run pipeline/split_data.py")
+        if json.load(open(os.path.join(SITE, "d", "expenses.json"))) != {str(p["id"]): p["expenses"] for p in D["people"] if p.get("expenses")}:
+            bad.append("d/expenses.json: does not match data.json, run pipeline/split_data.py")
         for p, c in zip(D["people"], core["people"]):
             rest = more["people"].get(str(p["id"]), {"k": {}})
             if any({**c["k"][k], **rest["k"][k]} != x for k, x in p["k"].items()):
@@ -65,6 +67,9 @@ def main():
         fields = [c for f in LB["fl"] for c in f[2]]
         if len(fields) != len(set(fields)) or not {c for x in LB["l"] for c in x["c"]} <= set(fields):
             bad.append("d/lobbyists.json: a client has no field, or two")
+        LC = json.load(open(os.path.join(SITE, "d", "lobby_committees.json")))
+        if sum(c[0] for c in LC["c"].values()) != len(LB["s"]) or set(LC["l"]) != set(map(str, ids)):
+            bad.append("d/lobby_committees.json: does not match d/lobbyists.json, run pipeline/lobbyists.py")
         if any(a.get("ev") not in ("label", "client", "firm", "said", "hand") or a.get("id", LB["l"][0]["id"]) not in ids for s in LB["s"].values() for a in s["lob"]):
             bad.append("d/lobbyists.json: somebody is shown without a ground")
         # who was sent out: everybody in the tables is known, and each removal has the words it was read from

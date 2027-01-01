@@ -536,6 +536,17 @@ def compose():
            "l": [{k: v for k, v in x.items() if v is not None} for x in L],
            "s": {str(i): {**x, "lob": [{k: v for k, v in y.items() if k != "id" or v in known} for y in x["lob"]]} for i, x in sorted(ses.items(), key=lambda t: t[1]["d"], reverse=True)}}
     save(OUT, out)
+    # the box on a committee's page needs who came to it and how often, and not every session of every committee:
+    # {"l": {id: [name, firm]}, "c": {"<knesset>-<committee>": [sessions, [[id or name, times, role], ...]]}}
+    by = {}
+    for x in out["s"].values():
+        c = by.setdefault(f"{x['k']}-{x['ci']}", [0, {}])
+        c[0] += 1
+        for y in x["lob"]:
+            c[1].setdefault(y.get("id") or y.get("as") or y["n"], [0, y.get("r", "")])[0] += 1
+    save(os.path.join(os.path.dirname(OUT), "lobby_committees.json"), {
+        "l": {str(x["id"]): [x["n"], x.get("f") or ""] for x in out["l"]},
+        "c": {k: [n, [[w, t, *([r] if isinstance(w, str) else [])] for w, (t, r) in sorted(P.items(), key=lambda z: -z[1][0])]] for k, (n, P) in by.items()}})
     n = [y for x in ses.values() for y in x["lob"]]
     print(len(reg.today), "lobbyists,", len(ses), "sessions,", len(n), "appearances,", sum(not (y.get("lab") or TRADE.search(y.get("r", "")) or "לובינג" in y.get("r", "")) for y in n), "of them not written as lobbyists")
 

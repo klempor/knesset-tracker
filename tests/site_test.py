@@ -299,7 +299,7 @@ async def summaries(br, base, D, bad, width=390):
     r = None
     for _ in range(50):
         await pg.wait_for_timeout(100)
-        await pg.evaluate("id => { const d = document.querySelector(`[data-sid=\"${id}\"] .smyd`); if (d) d.open = true; else if (!document.querySelector(`[data-sid=\"${id}\"]`)) [...document.querySelectorAll('.schedbox .morebtn')].pop()?.click() }", c[1])
+        await pg.evaluate("id => { const d = document.querySelector(`[data-sid=\"${id}\"] .smyd`); if (d) d.open = true; else if (!document.querySelector(`[data-sid=\"${id}\"]`)) [...document.querySelectorAll('.schedbox .pgs:last-of-type > button')].pop()?.click() }", c[1])
         r = await pg.evaluate("id => { const b = document.querySelector(`[data-sid=\"${id}\"] .smy`); return b && b.querySelector('.sst') ? { t: b.textContent, a: !!b.querySelector('.smy-n a'), n: b.querySelectorAll('.says li').length, w: b.clientWidth } : null }", c[1])
         if r:
             break
@@ -322,6 +322,19 @@ async def summaries(br, base, D, bad, width=390):
     await pg.close()
 
 
+# every row of a list that comes in pages: [box, rows in it, what to take of a row], from its first page to its last
+WALK = """async ([box, row, take]) => { const f = eval(take), out = [], at = () => [...document.querySelector(box).querySelectorAll('.pgs > button')]; let most = 0;
+  const first = at().find(b => b.dataset.pg === '0' && !b.ariaLabel.includes('הקודם')); if (first && !first.ariaCurrent) { first.click(); await new Promise(r => setTimeout(r, 30)) }
+  for (let i = 0; i < 90; i++) { for (let t = 0; t < 100 && document.querySelector(box).querySelector('.pgw'); t++) await new Promise(r => setTimeout(r, 50));
+    const L = [...document.querySelector(box).querySelectorAll(row)].map(f); most = Math.max(most, L.length); out.push(...L);
+    const next = at().pop(); if (!next || next.disabled) break; next.click(); await new Promise(r => setTimeout(r, 25)) }
+  return [out, most] }"""
+
+
+async def walk(pg, box, row, take="e => e.textContent"):
+    return await pg.evaluate(WALK, [box, row, take])
+
+
 async def order(br, base, bad):
     """The removals: every list opens, in order, the quotations are there, nothing sticks out, and a session says who"""
     J = json.load(open(os.path.join(SITE, "d", "order.json"), encoding="utf-8"))
@@ -339,14 +352,24 @@ async def order(br, base, bad):
                 bad.append(f"the removals of Knesset {k} are not on the page at {width}")
                 await pg.close()
                 continue
-            n = await pg.evaluate("() => [...document.querySelectorAll('#insOrder .orside')].map(s => [...s.querySelectorAll('.orr .v b')].map(b => +b.textContent.replace(/,/g, '')))")
+            n = [(await walk(pg, f"#insOrder .orside:nth-child({i})", ".orr > li > .v b", "e => +e.textContent.replace(/,/g, '')"))[0] for i in (1, 2)]
             if len(n) != 2 or any(z != sorted(z, reverse=True) for z in n) or sum(map(len, n)) != sum(m[1] + m[5] > 0 for m in x["mk"]):
                 bad.append(f"Knesset {k}: the members are not in order, or some are missing: {[len(z) for z in n]}")
+            await pg.click("#insOrder [data-v=mk]")
+            # back at the first page: the one with the most removals
+            await pg.evaluate("() => document.querySelectorAll('#insOrder .pgs [aria-label^=\"עמוד 1 \"]').forEach(b => b.click())")
             await pg.evaluate("() => { document.querySelector('#insOrder [data-inc]').open = true }")
             try:
-                await pg.wait_for_selector("#insOrder [data-inc] .talk .tk-o", timeout=8000)
+                await pg.wait_for_selector("#insOrder [data-inc] .talk .tk-o", state="attached", timeout=8000)
             except Exception:
                 bad.append(f"Knesset {k}: a member's removals do not open")
+            # only the last ones are here, and a link leads to all of them on the member's page
+            got = await pg.evaluate("() => { const d = document.querySelector('#insOrder [data-inc]'); return [d.querySelectorAll('.orsl > li').length, +d.closest('li').querySelector('.v b').textContent, d.querySelector('.orall')?.getAttribute('href')] }")
+            if got[0] > 4 or got[1] > 4 and not re.fullmatch(r"#mk-\d+-order-list", got[2] or ""):
+                bad.append(f"Knesset {k}: the removals of one member open as {got}")
+            # none of several is opened before it is asked for, and the number below is the number above
+            if await pg.evaluate("() => { const d = document.querySelector('#insOrder [data-inc]'), I = [...d.querySelectorAll('.inc')]; return I.length > 1 && I.some(i => i.open) || !!d.querySelector('.orall') && !d.querySelector('.orall').previousElementSibling.textContent.includes(`מתוך ${d.closest('li').querySelector('.v b').textContent} הרחקות`) }"):
+                bad.append(f"Knesset {k}: a removal opens by itself, or the numbers of them differ")
             # the exchange before it: at least three turns in nearly all of them
             few = await pg.evaluate("() => { const T = [...document.querySelectorAll('#insOrder .talk')]; return [T.length, T.filter(t => t.children.length < 4).length] }")
             if not few[0] or few[1] > max(1, few[0] * .1):
@@ -375,7 +398,8 @@ async def order(br, base, bad):
     await pg.goto(base + "#schedule")
     await ready(pg)
     t = await pg.evaluate("""async id => { const d = document.createElement('details'); d.innerHTML = `<summary>x</summary><div class="smy" data-sum="${id}"></div>`; document.body.append(d);
-      for (let i = 0; i < 60 && !d.querySelector('.orsl'); i++) { d.open = false; await new Promise(r => setTimeout(r, 60)); d.open = true; await new Promise(r => setTimeout(r, 90)) } return d.querySelectorAll('.orsl > li').length }""", i)
+      for (let i = 0; i < 60 && !d.querySelector('.orsl'); i++) { d.open = false; await new Promise(r => setTimeout(r, 60)); d.open = true; await new Promise(r => setTimeout(r, 90)) } d.id = 'tst'; return 1 }""", i)
+    t = len((await walk(pg, "#tst .pgl" if n > 6 else "#tst", ".orsl > li"))[0]) if t else 0
     if t < n:
         bad.append(f"session {i} shows {t} removals of {n}")
     await pg.close()
@@ -463,10 +487,40 @@ async def person(br, base, D, bad):
         await pg.goto("about:blank")
         await pg.goto(f"{base}#k{k}/mk-{rebel}-votes")
         ag = file(rebel)["ins"][k]["ag"]
-        await until("n => document.querySelectorAll('.agv li').length === n", f"{ag} votes against the party are not all there", ag)
+        await until("() => document.querySelector('.agv li')", "no votes against the party")
+        if (got := len((await walk(pg, ".agv", "li"))[0])) != ag:
+            bad.append(f"member page at {width}: {got} votes against the party of {ag}")
         await pg.goto("about:blank")
         await pg.goto(f"{base}#k{k}/mk-{out[0]}-order")
-        await until("n => +document.querySelector('.ordbox .gauge b')?.textContent === n && document.querySelectorAll('.ordbox .orsl > li').length >= n", "the removals are not all there", out[1])
+        await until("n => +document.querySelector('.ordbox .gauge b')?.textContent === n && document.querySelector('.ordbox .orsl > li')", "the removals are not there", out[1])
+        inc = json.load(open(os.path.join(SITE, "d", "o", f"{k}-{out[0]}.json"), encoding="utf-8"))
+        day = "e => e.querySelector('small').textContent.match(/\\d\\d\\.\\d\\d\\.\\d{4}/)[0].split('.').reverse().join('-')"
+        got, most = await walk(pg, ".orlist", ".orsl > li", day)
+        if got != [x["d"] for x in inc] or most > 10:
+            bad.append(f"member page at {width}: {len(got)} incidents of {len(inc)}, {most} at once")
+        # one year, then dates, then the address of a year and the address of the list
+        y = sorted({x["d"][:4] for x in inc})[0]
+        await pg.click(f".oryr [data-y='{y}']")
+        got, _ = await walk(pg, ".orlist", ".orsl > li", day)
+        if got != [x["d"] for x in inc if x["d"][:4] == y] or not pg.url.endswith(f"-order-{y}"):
+            bad.append(f"member page at {width}: the year {y} shows {len(got)} incidents, at {pg.url}")
+        a, z = inc[len(inc) * 2 // 3]["d"], inc[len(inc) // 3]["d"]
+        await pg.fill("[data-dt=from]", a)
+        await pg.fill("[data-dt=to]", z)
+        got, _ = await walk(pg, ".orlist", ".orsl > li", day)
+        if got != [x["d"] for x in inc if a <= x["d"] <= z] or await pg.evaluate("() => document.querySelectorAll('.oryr [aria-pressed=true]').length"):
+            bad.append(f"member page at {width}: {a} to {z} shows {len(got)} incidents")
+        await pg.fill("[data-dt=from]", "2001-01-01")
+        await pg.fill("[data-dt=to]", "2001-01-02")
+        if await pg.evaluate("() => [document.querySelectorAll('.orlist .orsl > li').length, document.querySelectorAll('.orlist .pgs button').length, document.querySelector('.orlist .bres').textContent.startsWith('לא נמצאו') ? 0 : 1].some(Boolean)"):
+            bad.append(f"member page at {width}: dates with nothing in them still show something")
+        for end, pressed in ((y, y), ("list", "")):
+            await pg.goto("about:blank")
+            await pg.goto(f"{base}#k{k}/mk-{out[0]}-order-{end}")
+            await until("y => document.querySelector('.oryr [aria-pressed=true]')?.dataset.y === y", f"the address -order-{end} does not show it", pressed)
+            await until(see, f"the address -order-{end} does not lead to the list", ".orf")
+        if await pg.evaluate("() => document.documentElement.scrollWidth > innerWidth"):
+            bad.append(f"member page at {width}: the list of incidents is wider than the page")
         # the one with the most removals is far above the average: in that colour, with the average marked, and in words
         if not await pg.evaluate("() => { const g = document.querySelector('.ordbox .gauge.vs.hi'), u = g?.querySelector('.pbarx u').getBoundingClientRect(), b = g?.querySelector('.pbarx').getBoundingClientRect(); return !!g && g.innerText.includes('מהממוצע') && u.left > b.left && u.right < b.right }"):
             bad.append(f"member page at {width}: the removals are not shown against the average")
@@ -529,7 +583,10 @@ async def lobbyists(br, base, bad):
 
     await pg.goto(base + "#lobbyists")
     await until("() => document.querySelectorAll('.lbf').length")
-    n = await pg.evaluate("() => [...document.querySelectorAll('.lbf .lbno b')].map(e => +e.textContent)")
+    n, most = await walk(pg, "#lbList .pgl", ".lbf .lbno b", "e => +e.textContent")
+    if most > 13:
+        bad.append(f"{most} firms of lobbyists at once")
+    await pg.evaluate("() => document.querySelector('#lbList .pgs [aria-label^=\"עמוד 1 \"]')?.click()")
     if n != sorted(n, reverse=True) or sum(n) != sum(bool(x.get("f")) for x in now):
         bad.append(f"the firms of lobbyists are not in order, or some are missing: {n}")
     if await pg.evaluate("() => !!document.querySelector('#lbBody :is(.lbv, q)')"):
@@ -559,10 +616,7 @@ async def lobbyists(br, base, bad):
         if (n.get(got) != max(n.values())) if n else got:
             bad.append(f"the card of {x['n']} says {got}, and the sessions {n}")
     met = sum(any(y.get("id") in ids for y in s["lob"]) for s in J["s"].values())
-    for _ in range(40):
-        if not await pg.evaluate("() => { const b = document.querySelector('.lbvs + .morebtn'); b?.click(); return !!b }"):
-            break
-    d = await pg.evaluate("() => [...document.querySelectorAll('.lbv time')].map(e => e.dateTime)")
+    d, _ = await walk(pg, ".lbz:last-of-type", ".lbv time", "e => e.dateTime")
     if len(d) != met or d != sorted(d, reverse=True):
         bad.append(f"the page of {big} shows {len(d)} sessions of {met}, or not from the newest")
     order = await pg.evaluate("() => [document.querySelector('.lbst.s-c'), ...document.querySelectorAll('#lbBody h2')].map(e => e?.matches('h2') ? e.textContent : e && 'stats')")
@@ -574,10 +628,7 @@ async def lobbyists(br, base, bad):
         bad.append(f"the committee {big} came to most shows {got} sessions of {most}")
     f = await pg.evaluate("() => { const b = document.querySelectorAll('.lbst.s-c button')[1]; if (!b) return null; b.click(); return [b.dataset.c, +b.querySelector('b').textContent] }")
     if f:
-        for _ in range(40):
-            if not await pg.evaluate("() => { const b = document.querySelector('.lbvs + .morebtn'); b?.click(); return !!b }"):
-                break
-        c = await pg.evaluate("() => [...document.querySelectorAll('.lbv > summary small')].map(e => e.textContent)")
+        c, _ = await walk(pg, ".lbz:last-of-type", ".lbv > summary small")
         if len(c) != f[1] or not all(f[0] in x for x in c):
             bad.append(f"the choice of {f[0]} on the page of {big} shows {len(c)} sessions of {f[1]}")
 
@@ -598,7 +649,7 @@ async def lobbyists(br, base, bad):
         bad.append("the search among the lobbyists is lost on the way back")
     await pg.goto(base + "#home")
     await pg.goto(base + "#lobbyists")
-    if not await until("() => document.querySelector('#lbQ')?.value === '' && document.querySelectorAll('#lbList .lbf').length > 30"):
+    if not await until("() => document.querySelector('#lbQ')?.value === '' && document.querySelectorAll('#lbList .lbf').length > 12"):
         bad.append("an old search among the lobbyists is still there on a new visit")
 
     # a search for a person finds the person, and leads to their page
@@ -618,7 +669,7 @@ async def lobbyists(br, base, bad):
     s = next(((i, s) for i, s in J["s"].items() if os.path.exists(os.path.join(SITE, "d", "s", f"{i}.json"))), None)
     if s:
         await pg.goto(f"{base}#committee-{s[1]['ci']}")
-        t = await until("""id => { const d = document.querySelector(`[data-sid="${id}"] .smyd`); if (d) d.open = true; else document.querySelector('.schedbox .sched:last-of-type + .morebtn')?.click(); return d?.querySelector('.smy .lbsl')?.textContent }""", s[0])
+        t = await until("""id => { const d = document.querySelector(`[data-sid="${id}"] .smyd`); if (d) d.open = true; else [...document.querySelectorAll('.schedbox .pgs:last-of-type > button')].pop()?.click(); return d?.querySelector('.smy .lbsl')?.textContent }""", s[0])
         if not t or s[1]["lob"][0]["n"] not in t:
             bad.append(f"session {s[0]} does not show its lobbyists: {str(t)[:80]}")
         if not await until("() => document.querySelector('#cmtBody .lbcm li')?.textContent"):
@@ -629,28 +680,64 @@ async def lobbyists(br, base, bad):
 
 
 async def long_lists(br, base, D, bad):
-    """A long list shows its beginning, and its button brings the rest, all of it and nothing twice."""
+    """A long list comes a page at a time: each page is short, and together they are all of it and nothing twice. Going
+    back finds the page that was open, and a link from the menu starts from the first."""
     now, old = D["now"]["knesset"], str(int(D["now"]["knesset"]) - 1)
     big = max(D["now"]["committees"], key=lambda c: len(c.get("sessions") or []))
     seats = len({m["pid"] for m in D["now"]["members"]})
-    for h, q, total in ((f"#k{now}/mks", "#mgrid .pc", seats), (f"#k{now}/rankings-score", "#rankList .rl-row", None),
-                        (f"#k{old}/committees", "#cgrid .ccard", len((D.get("pastCommittees") or {}).get(old) or [])),
-                        (f"#k{now}/committee-{big['id']}", ".schedbox [data-sid]", len(big.get("sessions") or []))):
+    for h, box, q, total in ((f"#k{now}/mks", "#sec-list", "#mgrid .pc", seats), (f"#k{now}/rankings-score", "#v-rankings", "#rankList .rl-row", None),
+                             (f"#k{old}/committees", "#v-committees", "#cgrid .ccard", len((D.get("pastCommittees") or {}).get(old) or [])),
+                             (f"#k{now}/committee-{big['id']}", ".schedbox", ".sched:last-of-type [data-sid]", None)):
         pg = await br.new_page(viewport={"width": 390, "height": 900})
         await pg.route("**/WebSiteApi/**", lambda r: r.abort())
         await pg.goto(base + h)
         await ready(pg)
-        await pg.wait_for_timeout(1500)
-        count = "q => { const L = [...document.querySelectorAll(q)]; return [L.length, new Set(L.map(e => e.dataset.sid || e.getAttribute('href'))).size] }"
-        first = (await pg.evaluate(count, q))[0]
-        for _ in range(60):
-            if not await pg.evaluate("() => { const b = document.querySelector('.view:not([hidden]) .morebtn'); if (b && !b.disabled) b.click(); return !!b }"):
-                break
-            await pg.wait_for_timeout(150)
-        n, own = await pg.evaluate(count, q)
-        if n != own or n < first or first > 40 or (total is not None and n != total):
-            bad.append(f"{h}: the list begins with {first} and ends with {n} ({own} different), of {total}")
+        await pg.wait_for_timeout(1200)
+        L, most = await walk(pg, box, q, "e => e.dataset.sid || e.getAttribute('href')")
+        if len(L) != len(set(L)) or most > 24 or not L or (total is not None and len(L) != total):
+            bad.append(f"{h}: {len(L)} rows ({len(set(L))} different) of {total}, {most} at once")
+        if await pg.evaluate("() => document.documentElement.scrollWidth > innerWidth"):
+            bad.append(f"{h}: the numbers of the pages are wider than the screen")
+        if await pg.evaluate("() => [...document.querySelectorAll('.pgs')].some(n => new Set([...n.querySelectorAll('button')].filter(b => b.offsetParent).map(b => b.offsetTop)).size > 1)"):
+            bad.append(f"{h}: the numbers of the pages take two lines on a phone")
         await pg.close()
+    pg = await br.new_page(viewport={"width": 390, "height": 900}, reduced_motion="reduce")
+    await pg.goto(f"{base}#k{old}/rankings-score")
+    await ready(pg)
+    await pg.wait_for_selector("#rankList + .pgs", timeout=15000)
+    one = "() => [document.querySelector('#rankList .n')?.textContent, document.querySelector('#rankList + .pgs [aria-current]')?.textContent, document.querySelector('#rankList')?.getBoundingClientRect().top >= 0]"
+    await pg.click("#rankList + .pgs [aria-label='לעמוד הבא']")
+    if (got := await pg.evaluate(one)) != ["21", "2", True]:
+        bad.append(f"rankings: the second page is {got}")
+    await pg.click("#rankList .rl-row")
+    await pg.wait_for_selector("#mkTabs", timeout=8000)
+    await pg.go_back()
+    await pg.wait_for_timeout(700)
+    if (got := await pg.evaluate(one))[:2] != ["21", "2"]:
+        bad.append(f"rankings: going back finds {got} and not the page that was open")
+    await pg.evaluate("() => { const a = document.createElement('a'); a.href = '#home'; document.body.append(a); a.click(); }")
+    await pg.wait_for_timeout(500)
+    await pg.evaluate("() => { const a = document.createElement('a'); a.href = '#rankings-score'; document.body.append(a); a.click(); }")
+    await pg.wait_for_timeout(700)
+    if (got := await pg.evaluate(one))[:2] != ["1", "1"]:
+        bad.append(f"rankings: a new visit begins at {got}")
+    # from a member in the list of removals to all of them, and back to the same place, with the same one open
+    await pg.goto("about:blank")
+    await pg.goto(f"{base}#k{old}/insights-order")
+    await pg.wait_for_selector("#insOrder .orside:nth-child(2) .pgs", timeout=15000)
+    await pg.click("#insOrder .orside:nth-child(2) [aria-label^='עמוד 2 ']")
+    await pg.click("#insOrder .orside:nth-child(2) [data-inc] summary")
+    await pg.wait_for_selector(".orall", timeout=8000)
+    await pg.click(".orall")
+    await pg.wait_for_selector(".orlist .orf", timeout=8000)
+    await pg.go_back()
+    for _ in range(80):
+        await pg.wait_for_timeout(100)
+        if on := await pg.evaluate("() => { const r = document.querySelector('.orall')?.getBoundingClientRect(); return !!r && r.top > 0 && r.top < innerHeight }"):
+            break
+    if not on:
+        bad.append("removals: going back from a member's page loses the place")
+    await pg.close()
 
 
 async def rankings(br, base, D, bad):

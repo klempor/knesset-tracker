@@ -4,7 +4,9 @@
                   about the earlier ones (a quarter of the whole);
   d/p/<id>.json   the details of one person's page;
   d/c/<id>.json   a committee's earlier sessions, fetched when someone asks for more of its schedule;
-  d/more.json     the rest (the archive, all expenses), fetched in the background;
+  d/more.json     the rest (the archive), fetched in the background;
+  d/expenses.json every purchase of every office, a third of the whole: fetched only by whoever downloads it all
+                  (a person's own are in d/p/<id>.json, and the totals are in core.json);
   img/now.webp    the faces of everyone in the plenum and the government in one small picture,
                   instead of 130 separate files. Each place in it is given by its index in core "sprite".
 
@@ -116,7 +118,15 @@ def split():
             told.setdefault(p, {})[k] = [*n[:3], n[4]]
     years = D.get("expenseYears") or []
     full = next((y for y in reversed(years) if "(" not in y), years[-1] if years else None)
-    core["people"], more["people"] = [], {}
+    core["people"], more["people"], spent = [], {}, {}
+    # what all the offices together spent the most on, in the last period (the home page shows it)
+    sums = {}
+    for p in D["people"]:
+        for e in p.get("expenses") or []:
+            if years and e["period"] == years[-1]:
+                for i in e["items"]:
+                    sums[i[0]] = sums.get(i[0], 0) + i[1]
+    core["expenseTop"] = [[c, round(v)] for c, v in sorted(sums.items(), key=lambda t: -t[1])[:8]]
     for p in D["people"]:
         c, rest = {k: v for k, v in p.items() if k not in ("k", "expenses")}, {"k": {}}
         if p["id"] in role:
@@ -137,7 +147,9 @@ def split():
             c["k"][kn] = {f: v for f, v in x.items() if here(f)}
             rest["k"][kn] = {f: v for f, v in x.items() if not here(f)}
         core["people"].append(c)
-        more["people"][str(p["id"])] = rest
+        more["people"][str(p["id"])] = {k: v for k, v in rest.items() if k != "expenses"}
+        if p.get("expenses"):
+            spent[str(p["id"])] = p["expenses"]
         write(os.path.join(OUT, "p", f"{p['id']}.json"), rest)
     # the median member's spending per category: a person's page compares with it
     cats = {}
@@ -151,6 +163,7 @@ def split():
     core["sprite"] = sprite([i for i in ids if i in photos])
     a = write(os.path.join(OUT, "core.json"), core)
     b = write(os.path.join(OUT, "more.json"), more)
+    write(os.path.join(OUT, "expenses.json"), spent)
     print(f"d/core.json {a // 1024} KB, d/more.json {b // 1024} KB, {len(core['people'])} people")
 
 
